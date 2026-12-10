@@ -67,7 +67,7 @@ class ApiClient {
   }
 
   /// Runs [request] and translates any [DioException] into an [ApiError].
-  Future<T> apiCall<T>(
+  Future<Response<T>> apiCall<T>(
     Future<Response<T>> Function(Dio dio) request, {
     String? endpoint,
     bool keyAuthenticated = false,
