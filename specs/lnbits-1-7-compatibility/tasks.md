@@ -1,0 +1,312 @@
+# Tasks: LNbits 1.7.x Compatibility
+
+**Input**: Design documents from `/specs/lnbits-1-7-compatibility/`
+
+**Prerequisites**: `spec.md`, `plan.md`, `research.md`, `data-model.md`,
+`contracts/lnbits-api.md`, `quickstart.md`
+
+**Delivery rule**: every code task ends with a CI test release
+(`.github/workflows/test-release.yml`, arm64-v8a, debug-signed) and a device
+test by the user. **No task may be verified by a local build.** Open the PR to
+`lachispame/lachispa` only after the user confirms the release.
+
+**Order**: tasks are ordered simplest → most complex within the dependency
+graph. `#130` is the easiest release; `#127` is the leverage point; `#122` is the
+largest.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel with other `[P]` tasks (different files)
+- **[Story]**: `US1` login/2FA, `US2` actionable errors/security, `US3`
+  session/wallet recovery, `US4` diagnostics, `OPS` delivery
+
+---
+
+## Phase 1: Setup and delivery channel (OPS)
+
+- [ ] T001 Create `docs/sdd-agents-spec-kit` from `main` and commit the Spec Kit
+      scaffolding (`.specify/`, `.github/skills/speckit-*`,
+      `.opencode/commands/speckit.*`, `.ignore`).
+- [ ] T002 [P] Add `AGENTS.md` with the no-local-build rule, branch → CI test
+      release → device test → PR loop, and spec-driven workflow.
+- [ ] T003 [P] Add `.specify/memory/constitution.md` with the five project
+      principles from the spec-kit constitution.
+- [ ] T004 [P] Add `specs/lnbits-1-7-compatibility/spec.md`, `plan.md`,
+      `research.md`, `data-model.md`, `quickstart.md`,
+      `contracts/lnbits-api.md` and `checklists/requirements.md`.
+- [ ] T005 Add `.github/workflows/test-release.yml`: debug-signed arm64-v8a
+      release on branch push/manual dispatch, prerelease tag
+      `test-<branch>-<sha>`.
+- [ ] T006 Add a conditional `flutter test` step to `test-release.yml` (runs only
+      when `test/` exists) and keep builds on GitHub only.
+- [ ] T007 Open a docs PR to `lachispame/lachispa` for this branch after review;
+      it carries no APK behavior change.
+
+**Checkpoint**: CI can produce a test APK for any branch; SDD artifacts exist.
+
+---
+
+## Phase 2: Quick security win — redact logs (#130, US2) 🎯 easiest
+
+**Goal**: No API key, JWT, password, cookie or sensitive body reaches logcat.
+
+- [ ] T008 [US2] Add a redaction helper (headers + body) in
+      `lib/core/api/api_client.dart` or a small `lib/core/api/redaction.dart`.
+- [ ] T009 [US2] Remove `LogInterceptor`/`print` of headers and bodies in
+      `lib/services/wallet_service.dart`; keep non-sensitive lifecycle logs.
+- [ ] T010 [P] [US2] Remove the `X-Api-Key`/header printing path in
+      `lib/services/invoice_service.dart`.
+- [ ] T011 [P] [US2] Audit and remove secret-bearing prints in
+      `lib/services/auth_service.dart`, `lib/services/user_credentials_service.dart`
+      and `lib/providers/*.dart`.
+- [ ] T012 [US2] Add a focused test asserting redaction of `X-Api-Key`,
+      `Authorization`, `cookie_access_token` and `password` in
+      `test/core/api/redaction_test.dart`.
+- [ ] T013 [US2] **Test release gate**: push branch `fix/130-redact-api-logs`,
+      user installs arm64-v8a prerelease, triggers login/send/receive, confirms
+      no secret appears in `adb logcat` (user-side check).
+
+**Checkpoint**: #130 can be PR'd independently.
+
+---
+
+## Phase 3: Error taxonomy foundation (#127, US2)
+
+**Goal**: One normalized error type and one Dio call wrapper used by all
+services.
+
+- [ ] T014 [US2] Create `lib/core/api/api_error.dart` with `ApiErrorKind`
+      (`unauthenticated`, `forbidden`, `registrationDisabled`,
+      `accountDisabled`, `walletKeyStale`, `rateLimited`, `validation`,
+      `serverError`, `network`, `unknown`), `ApiError` and
+      `ApiError.fromDio(DioException, {String? endpoint})`.
+- [ ] T015 [US2] Extract `detail` from string bodies, `{detail}`, and FastAPI
+      validation lists; preserve endpoint context for 404 classification.
+- [ ] T016 [US2] Create `lib/core/api/api_client.dart` with one Dio
+      configuration (timeouts, User-Agent, proxy, redacted logging) and a generic
+      `apiCall<T>()` that throws `ApiError`.
+- [ ] T017 [US2] Refactor `lib/services/wallet_service.dart` to remove
+      `_handleDioError` and use `apiCall`/`ApiError`.
+- [ ] T018 [P] [US2] Refactor `lib/services/invoice_service.dart` and
+      `lib/services/ln_address_service.dart` similarly. Keep
+      `lib/services/payment_error.dart` for payment semantics.
+- [ ] T019 [US2] Map `ApiErrorKind` to localized strings in the shared UI layer;
+      remove hardcoded English error text from services.
+- [ ] T020 [P] [US2] Add `lib/l10n` keys for the error kinds in `app_es.arb`,
+      `app_en.arb`, `app_de.arb`, `app_fr.arb`, `app_it.arb`, `app_pt.arb`,
+      `app_ru.arb`.
+- [ ] T021 [US2] Add `test/core/api/api_error_test.dart` covering 401, 403
+      registration-disabled, 403 account-disabled, 404 with/without key endpoint,
+      422, 429, 5xx, timeout, malformed body.
+- [ ] T022 [US2] **Test release gate** for branch `fix/127-api-error-mapping`.
+
+**Checkpoint**: all later issues consume `ApiError`; no duplicated handlers.
+
+---
+
+## Phase 4: Login cleanup (#123, US1) — now trivial
+
+**Goal**: One auth request, correct status mapping, no dead probes or preflight.
+
+- [ ] T023 [US1] In `lib/services/auth_service.dart`, delete the endpoint
+      list, `/auth/usr` special case, form-urlencoded branch and the
+      `GET /api/v1/wallets` preflight; call only `POST /api/v1/auth`.
+- [ ] T024 [US1] Map 401 → invalid credentials, 403 → server `detail`,
+      429 → rate limited, 422 → validation, 5xx/timeout → server/network via
+      `ApiError`.
+- [ ] T025 [US1] Keep one `LoginResult` error path; remove the generic
+      "Invalid username or password" fallback for non-401 failures.
+- [ ] T026 [P] [US1] Add login strings to all seven ARBs.
+- [ ] T027 [US1] Add `test/services/auth_service_test.dart` for one-request
+      success, 401, 403, 429, 5xx, timeout and malformed response.
+- [ ] T028 [US1] **Test release gate** for branch `fix/123-login-single-endpoint`
+      against a 1.7.1 instance and a 1.6.x instance.
+
+**Checkpoint**: login has one happy-path request and distinct errors; #122 can
+intercept the 2FA body.
+
+---
+
+## Phase 5: Registration-disabled message (#124, US2)
+
+- [ ] T029 [US2] In `lib/services/auth_service.dart`, stop `_trySignupMethods`
+      on the first explicit 403 from `/api/v1/auth/register`; continue only on
+      404/405.
+- [ ] T030 [US2] Return `ApiErrorKind.registrationDisabled` and preserve the
+      server `detail`; do not follow with `/api/v1/users`.
+- [ ] T031 [US2] Show the actionable message in `lib/screens/5signup_screen.dart`
+      ("server does not allow public registration; ask for an invitation or sign
+      in with an existing account").
+- [ ] T032 [P] [US2] Add the message to all seven ARBs.
+- [ ] T033 [US2] Add a signup test: 403 stops after one request; 200 still
+      succeeds.
+- [ ] T034 [US2] **Test release gate** for `fix/124-registration-disabled` on a
+      1.7.1 default instance and on one with registration enabled.
+
+---
+
+## Phase 6: Session revocation and server version (#126 + #128, US3/US4)
+
+- [ ] T035 [US3] Add `SessionEndReason` and a single logout path in
+      `lib/services/auth_service.dart`; `logout()` deletes only session keys,
+      not `deleteAll()`.
+- [ ] T036 [US3] In `lib/providers/auth_provider.dart`, clear the session only
+      on explicit 401/403/422; keep it on timeout/5xx and expose a retry.
+- [ ] T037 [US3] Show the reason on `lib/screens/4login_screen.dart`: token
+      revoked/server upgrade, account disabled, password changed, user logout.
+- [ ] T038 [P] [US3] Add reason strings to all seven ARBs.
+- [ ] T039 [P] [US4] Add `lib/models/server_info.dart` and a `getServerVersion`
+      call using `apiCall` in `lib/providers/server_provider.dart` (or a small
+      `ServerInfoService`).
+- [ ] T040 [US4] Call `GET /api/v1/status` once after login/session restore with
+      a short timeout; persist per server in `SharedPreferences`; never block.
+- [ ] T041 [US4] Show the version in Settings/About and include it in
+      diagnostics; hide gracefully when absent.
+- [ ] T042 [US3] Tests: 401/403 clear with reason, 500/timeout keep session,
+      version failure is non-fatal.
+- [ ] T043 **Test release gate** (one branch or two) for
+      `fix/126-session-revocation` and `feat/128-server-version`.
+
+**Checkpoint**: JWT rotation after 1.7.1 produces an explained re-login; 5xx does
+not log the user out.
+
+---
+
+## Phase 7: Wallet-key rotation recovery (#125, US3)
+
+- [ ] T044 [US3] Add `initializeWallets(..., bool force = false)` and a
+      `reloadWallets()` in `lib/providers/wallet_provider.dart`; never mark
+      initialized on failure.
+- [ ] T045 [US3] Preserve the preferred wallet by id when it still exists.
+- [ ] T046 [US3] In `lib/services/wallet_service.dart`, classify a 404 on a
+      key-authenticated wallet endpoint as `walletKeyStale` using the endpoint
+      context (not every 404).
+- [ ] T047 [US3] In `refreshPrimaryBalance`, `getWalletTransactions` and other
+      key operations, on `walletKeyStale`: refresh once, retry once, then show
+      the recovery message. No loops, no credential deletion.
+- [ ] T048 [P] [US3] If the Invoice Key QR screen exists (PR #99), warn that the
+      QR must be regenerated after rotation.
+- [ ] T049 [P] [US3] Add recovery strings to all seven ARBs.
+- [ ] T050 [US3] Tests for stale-key classify, one-refresh/one-retry limit,
+      preserved preferred wallet, and no local deletion.
+- [ ] T051 [US3] **Test release gate** for `fix/125-wallet-key-rotation`,
+      including a real `reset-keys` on the test instance.
+
+**Checkpoint**: key reset recovers without app restart and without data loss.
+
+---
+
+## Phase 8: Least-privilege reads (#131, US2)
+
+- [ ] T052 [US2] Inventory read operations in `lib/services/wallet_service.dart`
+      and `lib/services/invoice_service.dart` and match them to LNbits
+      key requirements.
+- [ ] T053 [US2] Use `inKey` for reads that accept the invoice key (for example
+      `GET /api/v1/wallet`); keep `adminKey` for writes.
+- [ ] T054 [US2] Fall back to `adminKey` only when the server rejects the invoice
+      key on an endpoint that genuinely requires admin; log the fallback without
+      keys.
+- [ ] T055 [P] [US2] Ensure `WalletInfo` parsing keeps both keys and never
+      substitutes one for the other.
+- [ ] T056 [US2] Tests for key selection per operation and fallback behavior.
+- [ ] T057 [US2] **Test release gate** for `fix/131-invoice-key-reads`.
+
+**Checkpoint**: normal reads no longer expose admin privileges.
+
+---
+
+## Phase 9: 2FA login and enrollment (#122, US1) — largest
+
+**Goal**: Real 2FA flow, no synthetic tokens.
+
+- [ ] T058 [US1] Extend `LoginResult` in `lib/services/auth_service.dart` with
+      `requiresTwoFactor(challengeToken, enrollmentRequired)`; delete both
+      synthetic-token branches.
+- [ ] T059 [US1] Parse `Set-Cookie: two_factor_challenge` in one method; keep it
+      in memory with a 5-minute expiry; never persist it.
+- [ ] T060 [US1] Discard any response with neither `access_token` nor
+      `two_factor_required` as a malformed success.
+- [ ] T061 [US1] Add 2FA service methods: `verifyTwoFactor(code)`,
+      `startTwoFactorSetup()`, `confirmTwoFactor(code)` using
+      `Authorization: Bearer <challenge>` and `POST /api/v1/auth/2fa/*`.
+- [ ] T062 [US1] Add `lib/screens/4b_two_factor_screen.dart`: 6-digit input,
+      retry on wrong code, back-to-login, expiry handling, QR + secret +
+      recovery-codes confirmation for enrollment.
+- [ ] T063 [US1] Wire `lib/providers/auth_provider.dart`:
+      `login → requiresTwoFactor → screen → verify/confirm → save real session`.
+- [ ] T064 [US1] Update signup handling so a 2FA-required signup enters the same
+      flow; never persist `new_user_*`.
+- [ ] T065 [P] [US1] Add all 2FA strings to the seven ARBs.
+- [ ] T066 [US1] Tests: 2FA-off unchanged, verify success, wrong code, expired
+      challenge, enrollment setup/confirm, signup 2FA, malformed 200.
+- [ ] T067 [US1] **Test release gate** for `feat/122-two-factor-auth` with 2FA
+      off, enrolled, mandatory, and enrollment-required accounts.
+
+**Checkpoint**: no code path can create `session_*` or `new_user_*`; 2FA reaches
+a real wallet.
+
+---
+
+## Phase 10: Password storage migration (#129, US2)
+
+- [ ] T068 [US2] Remove password persistence from
+      `lib/services/user_credentials_service.dart`; keep username/server and
+      session token only.
+- [ ] T069 [US2] Replace "remember password" in `lib/screens/4login_screen.dart`
+      with "keep me signed in" backed by the token.
+- [ ] T070 [US2] On first successful login after upgrade, delete legacy
+      `saved_users_list` and `master_encryption_key` from `SharedPreferences`.
+- [ ] T071 [US2] Remove password/salt/hash prints.
+- [ ] T072 [P] [US2] Update strings in all seven ARBs.
+- [ ] T073 [US2] Tests: no password written, legacy data removed, session still
+      restores.
+- [ ] T074 [US2] **Test release gate** for
+      `security/129-remove-password-storage`, including upgrade from v0.5.0 with
+      saved credentials.
+
+**Checkpoint**: no reversible password remains on device.
+
+---
+
+## Phase 11: Final validation and PRs
+
+- [ ] T075 Run `/speckit.analyze` (or `/speckit.analyze` equivalent in Copilot)
+      and resolve inconsistencies between spec, plan and tasks.
+- [ ] T076 [P] Confirm all seven ARBs contain the new keys and no locale was
+      skipped.
+- [ ] T077 [P] Confirm no `print`/log includes keys, tokens, cookies or
+      passwords.
+- [ ] T078 For each confirmed branch, open a PR to `lachispame/lachispa` with
+      the issue number, test-release tag, device/Android version and the note
+      "validated on CI-built debug-signed arm64-v8a APK, not locally".
+- [ ] T079 Do not merge. Address review feedback and publish a new test release
+      for each code change.
+
+---
+
+## Dependencies and parallelization
+
+```text
+T001-T007 (delivery) ─┬─ T008-T013 (#130)  ── easiest, independent
+                      └─ T014-T022 (#127) ── foundation
+                                            ├─ T023-T028 (#123)
+                                            ├─ T029-T034 (#124)
+                                            ├─ T035-T043 (#126/#128)
+                                            ├─ T044-T051 (#125)
+                                            ├─ T052-T057 (#131) after #125
+                                            └─ T058-T067 (#122) after #123/#127
+T068-T074 (#129) ── separate migration review, after #122 session flow
+```
+
+- `[P]` tasks touch different files and may be done together on one branch.
+- One feature per test release to keep device feedback unambiguous.
+- #128 may be merged with #126 or shipped alone; it has no dependency on the
+  auth hotfix.
+- #132 (remove Boltz screen) and the non-LNbits backlog are outside this
+  feature; track them separately.
+
+## Out of scope
+
+- Server-side LNbits settings, enabling registration, resetting production keys.
+- New payment protocols or BOLT11 redesign.
+- Remote cancellation/deletion of invoices; history hiding stays local.
