@@ -213,7 +213,7 @@ login and error-state foundations are in place.
 
 | Issue | Priority / dependency | Recommendation |
 |---|---|---|
-| [#123](https://github.com/lachispame/lachispa/issues/123) | P0; first | Remove dead login probes and preflight; use supported auth endpoint. |
+| [#123](https://github.com/lachispame/lachispa/issues/123) | P0; after #127 (then trivial) | Remove dead login probes and preflight; use supported auth endpoint. |
 | [#130](https://github.com/lachispame/lachispa/issues/130) | P0 release gate; independent | Stop logging sensitive headers/bodies and remove key-bearing prints. |
 
 #### S-M — Small behavior / diagnostics
