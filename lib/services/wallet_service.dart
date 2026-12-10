@@ -39,7 +39,7 @@ class WalletService {
         requestHeader: false,
         responseHeader: false,
         error: true,
-        logPrint: (obj) => print('[WALLET_SERVICE] $obj'),
+        logPrint: (obj) => _debugLog('[WALLET_SERVICE] $obj'),
       ),
     );
   }

@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, defaultTargetPlatform, TargetPlatform;
 import '../models/lightning_invoice.dart';
 import '../models/decoded_invoice.dart';
+import '../core/api/redaction.dart';
 import '../core/utils/proxy_config.dart';
 import 'app_info_service.dart';
 import 'payment_error.dart';
@@ -69,12 +70,14 @@ class InvoiceService {
     };
     
     _dio.interceptors.add(LogInterceptor(
-      requestBody: _isAndroid,
-      responseBody: true,
-      requestHeader: _isAndroid,
-      responseHeader: _isAndroid,
+      // Never log headers or bodies: they carry X-API-KEY and payment data.
+      requestBody: false,
+      responseBody: false,
+      requestHeader: false,
+      responseHeader: false,
       error: true,
-      logPrint: (obj) => _debugLog('[INVOICE_SERVICE] $obj'),
+      logPrint: (obj) =>
+          _debugLog('[INVOICE_SERVICE] ${redactText(obj.toString())}'),
     ));
     
     _debugLog('[INVOICE_SERVICE] Configured for ${_isAndroid ? "Android" : isWeb ? "Web" : "Desktop"}');
@@ -345,7 +348,7 @@ class InvoiceService {
           _debugLog('[INVOICE_SERVICE] Trying endpoint: $url (${i + 1}/${endpoints.length})');
           _debugLog('[INVOICE_SERVICE] Data: $data');
           _debugLog('[INVOICE_SERVICE] Platform: ${_isAndroid ? "Android" : "Web/Desktop"}');
-          _debugLog('[INVOICE_SERVICE] Headers: $headers');
+          _debugLog('[INVOICE_SERVICE] Headers (redacted): ${redactForLog(headers)}');
           
           // Special logging for fiat endpoints
           if (data.containsKey('fiat_currency') || data.containsKey('currency') || (data.containsKey('extras') && data['extras'] != null)) {
@@ -368,7 +371,7 @@ class InvoiceService {
 
           if (response.statusCode == 201 || response.statusCode == 200) {
             _debugLog('[INVOICE_SERVICE] ✅ Invoice created successfully with: $url');
-            _debugLog('[INVOICE_SERVICE] Response: ${response.data}');
+            _debugLog('[INVOICE_SERVICE] Response (redacted): ${redactForLog(response.data)}');
             
             // Check if the created invoice contains our fiat information
             if (response.data is Map && response.data.containsKey('extra')) {
@@ -408,7 +411,7 @@ class InvoiceService {
     } on DioException catch (e) {
       _debugLog('[INVOICE_SERVICE] DioException: ${e.type}');
       _debugLog('[INVOICE_SERVICE] Error: ${e.message}');
-      _debugLog('[INVOICE_SERVICE] Response: ${e.response?.data}');
+      _debugLog('[INVOICE_SERVICE] Response (redacted): ${redactForLog(e.response?.data)}');
       
       if (e.response?.statusCode == 401) {
         throw Exception('Authentication error. Verify credentials.');
@@ -499,7 +502,7 @@ class InvoiceService {
         }
         
         _debugLog('[INVOICE_SERVICE] Invoice status $paymentHash: ${isPaid ? "PAID" : "PENDING"}');
-        _debugLog('[INVOICE_SERVICE] Datos de respuesta: $data');
+        _debugLog('[INVOICE_SERVICE] Datos de respuesta (redacted): ${redactForLog(data)}');
         
         return isPaid;
       } else {
@@ -590,7 +593,7 @@ class InvoiceService {
 
           if (response.statusCode == 200) {
             _debugLog('[INVOICE_SERVICE] ✅ Invoice decoded successfully with: $url');
-            _debugLog('[INVOICE_SERVICE] Response: ${response.data}');
+            _debugLog('[INVOICE_SERVICE] Response (redacted): ${redactForLog(response.data)}');
             return DecodedInvoice.fromJson(response.data, cleanBolt11);
           }
         } catch (e) {
@@ -621,7 +624,7 @@ class InvoiceService {
     } on DioException catch (e) {
       _debugLog('[INVOICE_SERVICE] DioException decodificando: ${e.type}');
       _debugLog('[INVOICE_SERVICE] Error: ${e.message}');
-      _debugLog('[INVOICE_SERVICE] Response: ${e.response?.data}');
+      _debugLog('[INVOICE_SERVICE] Response (redacted): ${redactForLog(e.response?.data)}');
       
       if (e.response?.statusCode == 401) {
         throw Exception('Authentication error. Verify credentials.');
@@ -800,7 +803,7 @@ class InvoiceService {
           _debugLog('[INVOICE_SERVICE] Trying endpoint $url (${i + 1}/${endpoints.length})');
           _debugLog('[INVOICE_SERVICE] Data: $data');
           _debugLog('[INVOICE_SERVICE] Platform: ${_isAndroid ? "Android" : "Web/Desktop"}');
-          _debugLog('[INVOICE_SERVICE] Headers: $headers');
+          _debugLog('[INVOICE_SERVICE] Headers (redacted): ${redactForLog(headers)}');
 
           final response = await _dio.post(
             url,
@@ -815,7 +818,7 @@ class InvoiceService {
 
           if (response.statusCode == 201 || response.statusCode == 200) {
             _debugLog('[INVOICE_SERVICE] ✅ Payment sent successfully with: $url');
-            _debugLog('[INVOICE_SERVICE] Response: ${response.data}');
+            _debugLog('[INVOICE_SERVICE] Response (redacted): ${redactForLog(response.data)}');
             return response.data;
           }
         } catch (e) {
@@ -849,7 +852,7 @@ class InvoiceService {
     } on DioException catch (e) {
       _debugLog('[INVOICE_SERVICE] DioException enviando pago: ${e.type}');
       _debugLog('[INVOICE_SERVICE] Error: ${e.message}');
-      _debugLog('[INVOICE_SERVICE] Response: ${e.response?.data}');
+      _debugLog('[INVOICE_SERVICE] Response (redacted): ${redactForLog(e.response?.data)}');
       throw PaymentError.fromDio(e);
     } catch (e) {
       _debugLog('[INVOICE_SERVICE] General payment error: $e');
@@ -954,7 +957,7 @@ class InvoiceService {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         _debugLog('[INVOICE_SERVICE] ✅ Payment sent successfully using native LNBits API');
-        _debugLog('[INVOICE_SERVICE] Response: ${response.data}');
+        _debugLog('[INVOICE_SERVICE] Response (redacted): ${redactForLog(response.data)}');
         return response.data;
       } else {
         throw Exception('Payment error: ${response.statusCode} - ${response.data}');
@@ -1249,7 +1252,7 @@ class InvoiceService {
       _configureProxyForDio(lnurlDio);
       
       _debugLog('[INVOICE_SERVICE] Making GET request to: $url');
-      _debugLog('[INVOICE_SERVICE] Headers: ${lnurlDio.options.headers}');
+      _debugLog('[INVOICE_SERVICE] Headers (redacted): ${redactForLog(lnurlDio.options.headers)}');
       
       // Get LNURL-pay metadata
       final response = await lnurlDio.get(url);
@@ -1680,7 +1683,7 @@ class InvoiceService {
       final statusCode = error.response?.statusCode;
       final responseData = error.response?.data?.toString()?.toLowerCase() ?? '';
       
-      _debugLog('[INVOICE_SERVICE] Analyzing error - Status: $statusCode, Data: $responseData');
+      _debugLog('[INVOICE_SERVICE] Analyzing error - Status: $statusCode, Data: ${redactForLog(responseData)}');
       
       // Analyze by status code first
       switch (statusCode) {

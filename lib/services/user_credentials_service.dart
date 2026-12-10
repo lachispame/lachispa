@@ -13,14 +13,6 @@ class UserCredentialsService {
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
   
-  // Helper for safe substring
-  String _safeSubstring(String? str, int start, int? end, {String suffix = '...'}) {
-    if (str == null || str.isEmpty) return str ?? '';
-    if (start >= str.length) return '';
-    final actualEnd = end != null ? (end < str.length ? end : str.length) : str.length;
-    final result = str.substring(start, actualEnd);
-    return end != null && end < str.length ? result + suffix : result;
-  }
   
   // Singleton pattern
   UserCredentialsService._privateConstructor();
@@ -63,9 +55,9 @@ class UserCredentialsService {
         }
         
         await prefs.setString(_masterKeyName, masterKey);
-        print('[UserCredentialsService] New master key generated and saved: ${_safeSubstring(masterKey, 0, 8)}');
+        print('[UserCredentialsService] New master key generated and saved');
       } else {
-        print('[UserCredentialsService] Master key retrieved from SharedPreferences: ${_safeSubstring(masterKey, 0, 8)}');
+        print('[UserCredentialsService] Master key retrieved from SharedPreferences');
         
         // Try to synchronize with SecureStorage
         try {
@@ -76,7 +68,7 @@ class UserCredentialsService {
         }
       }
     } else {
-      print('[UserCredentialsService] Master key retrieved from SecureStorage: ${_safeSubstring(masterKey, 0, 8)}');
+      print('[UserCredentialsService] Master key retrieved from SecureStorage');
     }
     
     return masterKey;
@@ -85,26 +77,19 @@ class UserCredentialsService {
   // Encrypt password with salt (using user data as key)
   Future<Map<String, String>> _encryptPassword(String password, {String? serverUrl, String? username}) async {
     print('[UserCredentialsService] Starting password encryption...');
-    print('[UserCredentialsService] Original password: ${password.length} characters');
     
     final salt = _generateSalt();
     
-    print('[UserCredentialsService] Generated salt: ${_safeSubstring(salt, 0, 8)}');
+    print('[UserCredentialsService] Generated salt');
     print('[UserCredentialsService] ServerUrl: ${serverUrl != null && serverUrl.length > 20 ? serverUrl.substring(0, 20) + '...' : serverUrl}');
     print('[UserCredentialsService] Username: $username');
     
-    // Create encryption key using serverUrl + username + salt
-    final keyMaterial = '${serverUrl ?? ''}||${username ?? ''}||$salt';
-    final keyHash = sha256.convert(utf8.encode(keyMaterial)).toString();
-    
-    print('[UserCredentialsService] Generated key hash: ${_safeSubstring(keyHash, 0, 16)}');
     
     // Simple encryption: password + verification hash
     final verificationHash = sha256.convert(utf8.encode(password + salt)).toString().substring(0, 16);
     final passwordToEncrypt = password + '||' + verificationHash;
     final encryptedPassword = base64Encode(utf8.encode(passwordToEncrypt));
     
-    print('[UserCredentialsService] Encrypted password: ${_safeSubstring(encryptedPassword, 0, 8)}');
     print('[UserCredentialsService] Encryption completed successfully');
     
     return {
@@ -235,8 +220,6 @@ class UserCredentialsService {
       }
       
       print('[UserCredentialsService] User found. RememberPassword: ${user.rememberPassword}');
-      print('[UserCredentialsService] PasswordHash: ${_safeSubstring(user.passwordHash, 0, 8)}');
-      print('[UserCredentialsService] Salt: ${_safeSubstring(user.salt, 0, 8)}');
       
       if (!user.rememberPassword) {
         print('[UserCredentialsService] User does not have remember_password enabled');
@@ -248,7 +231,7 @@ class UserCredentialsService {
       final decryptedPassword = await _decryptStoredPassword(user.passwordHash, user.salt, serverUrl, username);
       
       if (decryptedPassword != null) {
-        print('[UserCredentialsService] Password decrypted successfully: ${decryptedPassword.length} characters');
+        print('[UserCredentialsService] Password decrypted successfully');
         // DO NOT print the real password for security
         return decryptedPassword;
       } else {
@@ -265,16 +248,8 @@ class UserCredentialsService {
   Future<String?> _decryptStoredPassword(String encryptedPassword, String salt, String serverUrl, String username) async {
     try {
       print('[UserCredentialsService] Starting password decryption...');
-      print('[UserCredentialsService] Encrypted password received: ${_safeSubstring(encryptedPassword, 0, 8)}');
-      print('[UserCredentialsService] Salt received: ${_safeSubstring(salt, 0, 8)}');
-      print('[UserCredentialsService] ServerUrl: ${_safeSubstring(serverUrl, 0, 20)}');
       print('[UserCredentialsService] Username: $username');
       
-      // Create the same key used for encryption (using serverUrl + username + salt)
-      final keyMaterial = '$serverUrl||$username||$salt';
-      final keyHash = sha256.convert(utf8.encode(keyMaterial)).toString();
-      
-      print('[UserCredentialsService] Recreated key hash: ${_safeSubstring(keyHash, 0, 16)}');
       
       // Decrypt: decode base64 and extract password
       final decryptedData = utf8.decode(base64Decode(encryptedPassword));
@@ -309,7 +284,6 @@ class UserCredentialsService {
         }
       } else {
         print('[UserCredentialsService] Separator || not found in decrypted data');
-        print('[UserCredentialsService] Data received: "${_safeSubstring(decryptedData, 0, 50)}"');
         return null;
       }
     } catch (e) {
