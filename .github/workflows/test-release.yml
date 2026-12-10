@@ -1,0 +1,97 @@
+name: Test release (arm64-v8a)
+
+# Builds a debug-signed arm64-v8a APK from a branch and publishes it as a
+# prerelease so it can be installed and tested on a real device.
+#
+# Nothing is compiled locally in this project: this workflow is the build and
+# acceptance path. Final releases stay in release.yml and are tag-driven.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore:
+      - main
+    paths-ignore:
+      - '**.md'
+      - 'specs/**'
+      - '.specify/**'
+      - '.github/skills/**'
+      - '.opencode/**'
+      - '.ignore'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: test-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.9'
+          channel: 'stable'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run tests (when present)
+        run: |
+          if [ -d test ]; then
+            flutter test
+          else
+            echo "No test/ directory yet; skipping."
+          fi
+
+      # android/app/build.gradle.kts signs release builds with the debug
+      # keystore, which is exactly what we want for an installable test build.
+      - name: Build arm64-v8a APK (debug-signed release)
+        run: flutter build apk --release --split-per-abi
+
+      - name: Prepare APK and tag
+        id: meta
+        run: |
+          BRANCH="${GITHUB_REF_NAME//\//-}"
+          SHORT_SHA="$(git rev-parse --short=7 HEAD)"
+          TAG="test-${BRANCH}-${SHORT_SHA}"
+          mkdir -p release-apks
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+            "release-apks/lachispa-${TAG}-arm64-v8a.apk"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "branch=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          echo "sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Create test prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: 'Test ${{ steps.meta.outputs.branch }} (${{ steps.meta.outputs.sha }})'
+          prerelease: true
+          generate_release_notes: false
+          body: |
+            Build de prueba generado automáticamente desde GitHub Actions.
+
+            - Rama: `${{ steps.meta.outputs.branch }}`
+            - Commit: `${{ steps.meta.outputs.sha }}`
+            - Arquitectura: `arm64-v8a`
+            - Firma: debug (instalable, no apta para tiendas)
+            - Flutter: 3.41.9
+
+            Instalar el APK, probar el cambio y, si funciona, abrir el PR
+            contra `lachispame/lachispa`.
+          files: |
+            release-apks/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
