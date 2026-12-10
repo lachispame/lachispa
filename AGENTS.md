@@ -78,9 +78,10 @@ The expected loop for every change is:
 
 1. Create the branch from `main` and implement the scoped change.
 2. Push the branch.
-3. Run the **Test release (arm64-v8a)** workflow (`.github/workflows/test-release.yml`)
-   for that branch. It builds a debug-signed `arm64-v8a` APK and publishes it as
-   a prerelease named after the branch and commit.
+3. Run the **Test release (arm64-v8a)** workflow **in the maintainer's fork**
+   (`Delgado74/lachispa`, workflow `main`), passing the branch name as input.
+   This workflow is personal tooling: it lives only in the fork's `main` and is
+   **never** committed to a feature branch or included in an upstream PR.
 4. Send the prerelease link to the user. Wait for device-test confirmation.
 5. If the user confirms, open the PR against `lachispame/lachispa` with:
    - the issue number,

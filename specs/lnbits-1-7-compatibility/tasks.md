@@ -6,7 +6,7 @@
 `contracts/lnbits-api.md`, `quickstart.md`
 
 **Delivery rule**: every code task ends with a CI test release
-(`.github/workflows/test-release.yml`, arm64-v8a, debug-signed) and a device
+(the maintainer's fork workflow, arm64-v8a, debug-signed) and a device
 test by the user. **No task may be verified by a local build.** Open the PR to
 `lachispame/lachispa` only after the user confirms the release.
 
@@ -34,11 +34,12 @@ largest.
 - [ ] T004 [P] Add `specs/lnbits-1-7-compatibility/spec.md`, `plan.md`,
       `research.md`, `data-model.md`, `quickstart.md`,
       `contracts/lnbits-api.md` and `checklists/requirements.md`.
-- [ ] T005 Add `.github/workflows/test-release.yml`: debug-signed arm64-v8a
-      release on branch push/manual dispatch, prerelease tag
-      `test-<branch>-<sha>`.
-- [ ] T006 Add a conditional `flutter test` step to `test-release.yml` (runs only
-      when `test/` exists) and keep builds on GitHub only.
+- [ ] T005 Ensure the **maintainer's fork** (`Delgado74/lachispa:main`) has the
+      manual `Test release (arm64-v8a)` workflow with a free-text branch input.
+      This workflow is personal tooling and MUST NOT be added to a feature
+      branch or upstream PR.
+- [ ] T006 Keep the conditional `flutter test` step in the fork workflow (runs
+      only when `test/` exists) so builds stay on GitHub only.
 - [ ] T007 Open a docs PR to `lachispame/lachispa` for this branch after review;
       it carries no APK behavior change.
 

@@ -32,12 +32,14 @@ Record the instance version from `GET /api/v1/status` before testing.
 
 ## 2. Build a test release
 
-Push the branch (the workflow runs automatically when non-doc files change), or
-trigger it manually:
+The workflow is **manual only** and lives only in the maintainer's fork
+(`Delgado74/lachispa:main`). It is never committed to a feature branch or an
+upstream PR. Push the branch to the fork, then dispatch it:
 
 ```sh
-gh workflow run test-release.yml --repo lachispame/lachispa --ref <branch>
-gh run list --repo lachispame/lachispa --workflow "Test release (arm64-v8a)" --limit 5
+gh workflow run test-release.yml --repo Delgado74/lachispa --ref main \
+  -f branch=<branch>
+gh run list --repo Delgado74/lachispa --workflow "Test release (arm64-v8a)" --limit 5
 ```
 
 Then open the prerelease whose title is
