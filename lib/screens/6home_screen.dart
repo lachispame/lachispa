@@ -18,7 +18,6 @@ import '7ln_address_screen.dart';
 import '9receive_screen.dart';
 import '10send_screen.dart';
 import '14fixed_float_screen.dart';
-import '15boltz_screen.dart';
 import '16currency_settings_screen.dart';
 import '17settings_screen.dart';
 
@@ -1817,20 +1816,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                           context,
                           MaterialPageRoute(
                             builder: (context) => const SettingsScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    
-                    _buildDrawerItem(
-                      icon: Icons.currency_exchange,
-                      title: 'Boltz',
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const BoltzScreen(),
                           ),
                         );
                       },

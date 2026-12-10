@@ -864,31 +864,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Abre Fixed Float dentro de la aplicación';
 
   @override
-  String get boltz_loading => 'Cargando Boltz...';
-
-  @override
-  String get boltz_description =>
-      'Intercambios atómicos sin confianza\nde Bitcoin y Lightning';
-
-  @override
-  String get boltz_webview_error =>
-      'WebView no disponible en esta plataforma.\nSe abrirá en navegador externo.';
-
-  @override
-  String get boltz_open_button => 'Abrir Boltz';
-
-  @override
-  String boltz_error_opening(String error) {
-    return 'Error abriendo Boltz: $error';
-  }
-
-  @override
-  String get boltz_external_browser => 'Se abrirá Boltz en navegador externo';
-
-  @override
-  String get boltz_within_app => 'Abre Boltz dentro de la aplicación';
-
-  @override
   String get add_note_optional => 'Añadir una nota (opcional)';
 
   @override

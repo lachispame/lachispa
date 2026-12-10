@@ -1686,48 +1686,6 @@ abstract class AppLocalizations {
   /// **'Abre Fixed Float dentro de la aplicación'**
   String get fixed_float_within_app;
 
-  /// No description provided for @boltz_loading.
-  ///
-  /// In es, this message translates to:
-  /// **'Cargando Boltz...'**
-  String get boltz_loading;
-
-  /// No description provided for @boltz_description.
-  ///
-  /// In es, this message translates to:
-  /// **'Intercambios atómicos sin confianza\nde Bitcoin y Lightning'**
-  String get boltz_description;
-
-  /// No description provided for @boltz_webview_error.
-  ///
-  /// In es, this message translates to:
-  /// **'WebView no disponible en esta plataforma.\nSe abrirá en navegador externo.'**
-  String get boltz_webview_error;
-
-  /// No description provided for @boltz_open_button.
-  ///
-  /// In es, this message translates to:
-  /// **'Abrir Boltz'**
-  String get boltz_open_button;
-
-  /// No description provided for @boltz_error_opening.
-  ///
-  /// In es, this message translates to:
-  /// **'Error abriendo Boltz: {error}'**
-  String boltz_error_opening(String error);
-
-  /// No description provided for @boltz_external_browser.
-  ///
-  /// In es, this message translates to:
-  /// **'Se abrirá Boltz en navegador externo'**
-  String get boltz_external_browser;
-
-  /// No description provided for @boltz_within_app.
-  ///
-  /// In es, this message translates to:
-  /// **'Abre Boltz dentro de la aplicación'**
-  String get boltz_within_app;
-
   /// No description provided for @add_note_optional.
   ///
   /// In es, this message translates to:

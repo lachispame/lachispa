@@ -855,31 +855,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get fixed_float_within_app => 'Открывает Fixed Float в приложении';
 
   @override
-  String get boltz_loading => 'Загрузка Boltz...';
-
-  @override
-  String get boltz_description =>
-      'Атомные свопы Bitcoin и Lightning\nбез доверия';
-
-  @override
-  String get boltz_webview_error =>
-      'WebView недоступен на этой платформе.\nОткроется во внешнем браузере.';
-
-  @override
-  String get boltz_open_button => 'Открыть Boltz';
-
-  @override
-  String boltz_error_opening(String error) {
-    return 'Ошибка открытия Boltz: $error';
-  }
-
-  @override
-  String get boltz_external_browser => 'Откроет Boltz во внешнем браузере';
-
-  @override
-  String get boltz_within_app => 'Открывает Boltz в приложении';
-
-  @override
   String get add_note_optional => 'Добавить заметку (необязательно)';
 
   @override

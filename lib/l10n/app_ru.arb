@@ -188,7 +188,6 @@
   "copy_invoice_button": "Копировать счёт",
   "invoice_copied_message": "Счёт скопирован в буфер обмена",
 
-
   "no_wallet_error": "Нет доступного основного кошелька",
   "invalid_session_error": "Нет активной сессии",
   "send_error_prefix": "Ошибка обработки отправки: ",
@@ -270,21 +269,6 @@
   },
   "fixed_float_external_browser": "Откроет Fixed Float во внешнем браузере",
   "fixed_float_within_app": "Открывает Fixed Float в приложении",
-
-  "boltz_loading": "Загрузка Boltz...",
-  "boltz_description": "Атомные свопы Bitcoin и Lightning\nбез доверия",
-  "boltz_webview_error": "WebView недоступен на этой платформе.\nОткроется во внешнем браузере.",
-  "boltz_open_button": "Открыть Boltz",
-  "boltz_error_opening": "Ошибка открытия Boltz: {error}",
-  "@boltz_error_opening": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "boltz_external_browser": "Откроет Boltz во внешнем браузере",
-  "boltz_within_app": "Открывает Boltz в приложении",
 
   "add_note_optional": "Добавить заметку (необязательно)",
 
