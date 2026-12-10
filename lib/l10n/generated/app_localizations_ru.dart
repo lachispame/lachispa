@@ -968,4 +968,34 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get qr_scanner_instructions =>
       'Наведите камеру на QR-код\nчтобы сканировать счёт или адрес';
+
+  @override
+  String get api_error_unauthenticated => 'Неверные учётные данные';
+
+  @override
+  String get api_error_forbidden => 'У вас нет прав на эту операцию';
+
+  @override
+  String get api_error_registration_disabled => 'Этот сервер не разрешает публичную регистрацию';
+
+  @override
+  String get api_error_account_disabled => 'Эта учётная запись отключена на сервере';
+
+  @override
+  String get api_error_wallet_key_stale => 'Ключ вашего кошелька больше недействителен. Перезагрузите кошелёк.';
+
+  @override
+  String get api_error_rate_limited => 'Слишком много попыток. Подождите и повторите.';
+
+  @override
+  String get api_error_validation => 'Сервер отклонил отправленные данные';
+
+  @override
+  String get api_error_server => 'Сервер сейчас недоступен';
+
+  @override
+  String get api_error_network => 'Не удаётся подключиться к серверу. Проверьте соединение.';
+
+  @override
+  String get api_error_unknown => 'Неожиданная ошибка сервера';
 }

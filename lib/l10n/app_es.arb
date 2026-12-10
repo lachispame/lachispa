@@ -361,5 +361,15 @@
   "share_ready_message": "Listo para compartir",
   "lnurl_copied_message": "LNURL copiado al portapapeles",
   "qr_scanner_title": "Escanear QR",
-  "qr_scanner_instructions": "Apunta la cámara al código QR\npara escanear la factura o dirección"
+  "qr_scanner_instructions": "Apunta la cámara al código QR\npara escanear la factura o dirección",
+  "api_error_unauthenticated": "Credenciales inválidas",
+  "api_error_forbidden": "No tienes permiso para esta operación",
+  "api_error_registration_disabled": "Este servidor no permite el registro público",
+  "api_error_account_disabled": "Esta cuenta está deshabilitada en el servidor",
+  "api_error_wallet_key_stale": "La clave de tu billetera ya no es válida. Recarga la billetera.",
+  "api_error_rate_limited": "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
+  "api_error_validation": "El servidor rechazó los datos enviados",
+  "api_error_server": "El servidor no está disponible en este momento",
+  "api_error_network": "No se puede conectar con el servidor. Revisa tu conexión.",
+  "api_error_unknown": "Error inesperado del servidor"
 }

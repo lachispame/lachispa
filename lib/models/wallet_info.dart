@@ -1,3 +1,5 @@
+import '../core/api/api_error.dart';
+
 /// Lightning Network wallet information
 class WalletInfo {
   final String id;
@@ -83,9 +85,12 @@ class WalletBalance {
 
 class WalletException implements Exception {
   final String message;
-  
-  WalletException(this.message);
-  
+
+  /// Normalized classification when the failure came from the API layer.
+  final ApiError? apiError;
+
+  WalletException(this.message, {this.apiError});
+
   @override
   String toString() => 'WalletException: $message';
 }

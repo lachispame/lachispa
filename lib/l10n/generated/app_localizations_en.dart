@@ -964,4 +964,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get qr_scanner_instructions =>
       'Point the camera at the QR code\nto scan the invoice or address';
+
+  @override
+  String get api_error_unauthenticated => 'Invalid credentials';
+
+  @override
+  String get api_error_forbidden => 'You do not have permission for this operation';
+
+  @override
+  String get api_error_registration_disabled => 'This server does not allow public registration';
+
+  @override
+  String get api_error_account_disabled => 'This account is disabled on the server';
+
+  @override
+  String get api_error_wallet_key_stale => 'Your wallet key is no longer valid. Reload the wallet.';
+
+  @override
+  String get api_error_rate_limited => 'Too many attempts. Wait a moment and try again.';
+
+  @override
+  String get api_error_validation => 'The server rejected the submitted data';
+
+  @override
+  String get api_error_server => 'The server is unavailable right now';
+
+  @override
+  String get api_error_network => 'Cannot reach the server. Check your connection.';
+
+  @override
+  String get api_error_unknown => 'Unexpected server error';
 }

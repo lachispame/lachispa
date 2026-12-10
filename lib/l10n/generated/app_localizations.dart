@@ -1883,6 +1883,17 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Apunta la cámara al código QR\npara escanear la factura o dirección'**
   String get qr_scanner_instructions;
+
+  String get api_error_unauthenticated;
+  String get api_error_forbidden;
+  String get api_error_registration_disabled;
+  String get api_error_account_disabled;
+  String get api_error_wallet_key_stale;
+  String get api_error_rate_limited;
+  String get api_error_validation;
+  String get api_error_server;
+  String get api_error_network;
+  String get api_error_unknown;
 }
 
 class _AppLocalizationsDelegate

@@ -989,4 +989,34 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get qr_scanner_instructions =>
       'Kamera auf den QR-Code richten\num Rechnung oder Adresse zu scannen';
+
+  @override
+  String get api_error_unauthenticated => 'Ungültige Anmeldedaten';
+
+  @override
+  String get api_error_forbidden => 'Du hast keine Berechtigung für diesen Vorgang';
+
+  @override
+  String get api_error_registration_disabled => 'Dieser Server erlaubt keine öffentliche Registrierung';
+
+  @override
+  String get api_error_account_disabled => 'Dieses Konto ist auf dem Server deaktiviert';
+
+  @override
+  String get api_error_wallet_key_stale => 'Dein Wallet-Schlüssel ist nicht mehr gültig. Lade das Wallet neu.';
+
+  @override
+  String get api_error_rate_limited => 'Zu viele Versuche. Warte einen Moment und versuche es erneut.';
+
+  @override
+  String get api_error_validation => 'Der Server hat die gesendeten Daten abgelehnt';
+
+  @override
+  String get api_error_server => 'Der Server ist derzeit nicht verfügbar';
+
+  @override
+  String get api_error_network => 'Der Server ist nicht erreichbar. Prüfe deine Verbindung.';
+
+  @override
+  String get api_error_unknown => 'Unerwarteter Serverfehler';
 }

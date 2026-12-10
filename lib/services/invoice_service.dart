@@ -5,6 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, defaultTargetPlatform, TargetPlatform;
 import '../models/lightning_invoice.dart';
 import '../models/decoded_invoice.dart';
+import '../core/api/api_client.dart';
+import '../core/api/api_error.dart';
 import '../core/api/redaction.dart';
 import '../core/utils/proxy_config.dart';
 import 'app_info_service.dart';
@@ -17,71 +19,32 @@ void _debugLog(String message) {
 }
 
 class InvoiceService {
-  final Dio _dio = Dio();
+  static const _androidTimeout = Duration(seconds: 30);
+  static const _defaultTimeout = Duration(seconds: 20);
+
+  final ApiClient _client;
+  Dio get _dio => _client.dio;
 
   bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  InvoiceService() {
-    _configureDio();
-  }
-
-  void _configureDio() {
-    final isWeb = kIsWeb;
-    
-    _dio.options.headers['Content-Type'] = 'application/json';
-    _dio.options.headers['User-Agent'] = _isAndroid 
-        ? AppInfoService.getUserAgent('Android') 
-        : isWeb 
-          ? AppInfoService.getUserAgent('Web')
-          : AppInfoService.getUserAgent();
-    
-    // Longer timeouts for proxy and Android devices
-    _dio.options.connectTimeout = _isAndroid 
-        ? const Duration(seconds: 30) 
-        : const Duration(seconds: 20);
-    _dio.options.receiveTimeout = _isAndroid 
-        ? const Duration(seconds: 30) 
-        : const Duration(seconds: 20);
-    _dio.options.sendTimeout = _isAndroid 
-        ? const Duration(seconds: 30) 
-        : const Duration(seconds: 20);
-    
-    ProxyConfig.configureProxy(_dio, enableLogging: false);
-    
-    if (ProxyConfig.hasSystemProxy()) {
-      _debugLog('[INVOICE_SERVICE] Using system proxy configuration');
-    }
-    
-    // Android WebView requires specific headers to avoid request blocking
-    if (_isAndroid) {
-      _dio.options.headers['Accept'] = 'application/json';
-      _dio.options.headers['Cache-Control'] = 'no-cache';
-      _dio.options.headers.remove('Accept-Encoding');
-      _dio.options.headers.remove('Connection');
-      _dio.options.headers.remove('DNT');
-      _dio.options.headers.remove('Upgrade-Insecure-Requests');
-    }
-    
-    _dio.options.followRedirects = true;
-    _dio.options.maxRedirects = _isAndroid ? 3 : 5;
-    _dio.options.validateStatus = (status) {
-      return status != null && status >= 200 && status < 400;
-    };
-    
-    _dio.interceptors.add(LogInterceptor(
-      // Never log headers or bodies: they carry X-API-KEY and payment data.
-      requestBody: false,
-      responseBody: false,
-      requestHeader: false,
-      responseHeader: false,
-      error: true,
-      logPrint: (obj) =>
-          _debugLog('[INVOICE_SERVICE] ${redactText(obj.toString())}'),
-    ));
-    
-    _debugLog('[INVOICE_SERVICE] Configured for ${_isAndroid ? "Android" : isWeb ? "Web" : "Desktop"}');
-  }
+  InvoiceService()
+      : _client = ApiClient(
+          connectTimeout:
+              (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+                  ? _androidTimeout
+                  : _defaultTimeout,
+          androidRequestHeaders:
+              !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
+          userAgentPlatform: (() {
+            if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+              return 'Android';
+            }
+            if (kIsWeb) return 'Web';
+            return null;
+          })(),
+          acceptRedirectsAsSuccess: true,
+        );
 
   void _configureProxyForDio(Dio dio, {bool enableLogging = false}) {
     ProxyConfig.configureProxy(dio, enableLogging: enableLogging);
@@ -384,19 +347,25 @@ class InvoiceService {
             return LightningInvoice.fromJson(response.data);
           }
         } catch (e) {
-          _debugLog('[INVOICE_SERVICE] ❌ Failed $url: $e');
-          lastException = e is Exception ? e : Exception(e.toString());
-          
-          if (e.toString().contains('405')) {
-            _debugLog('[INVOICE_SERVICE] 405 - Method not allowed: $url');
+          if (e is DioException) {
+            final statusCode = e.response?.statusCode;
+            _debugLog('[INVOICE_SERVICE] ❌ Failed $url: status=$statusCode');
+
+            // 404/405: this endpoint is not available, try the next fallback.
+            if (statusCode == 404 || statusCode == 405) {
+              _debugLog('[INVOICE_SERVICE] Endpoint not available: $url');
+              continue;
+            }
+
+            final apiError = ApiError.fromDio(e, endpoint: url);
+            // A server answer (401/403/422/5xx...) is definitive.
+            if (e.response != null) throw apiError;
+            lastException = apiError;
             continue;
           }
-          
-          if (e.toString().contains('401')) {
-            _debugLog('[INVOICE_SERVICE] 401 - Authentication error');
-            throw Exception('Authentication error. Verify credentials.');
-          }
-          
+
+          _debugLog('[INVOICE_SERVICE] ❌ Failed $url: $e');
+          lastException = e is Exception ? e : Exception(e.toString());
           continue;
         }
       }
@@ -410,24 +379,10 @@ class InvoiceService {
       }
     } on DioException catch (e) {
       _debugLog('[INVOICE_SERVICE] DioException: ${e.type}');
-      _debugLog('[INVOICE_SERVICE] Error: ${e.message}');
-      _debugLog('[INVOICE_SERVICE] Response (redacted): ${redactForLog(e.response?.data)}');
-      
-      if (e.response?.statusCode == 401) {
-        throw Exception('Authentication error. Verify credentials.');
-      } else if (e.response?.statusCode == 400) {
-        throw Exception('Invalid invoice data: ${e.response?.data}');
-      } else if (e.response?.statusCode == 405) {
-        throw Exception('Method not allowed. Server does not support invoice creation on this endpoint.');
-      } else if (e.response?.statusCode == 520) {
-        throw Exception('Server error (520). Amount may be too large or server is overloaded.');
-      } else if (e.response?.statusCode == 422) {
-        throw Exception('Invalid amount. May exceed server limits.');
-      } else {
-        throw Exception('Server error (${e.response?.statusCode ?? 'unknown'}): ${e.message}');
-      }
+      throw ApiError.fromDio(e, endpoint: 'createInvoice');
     } catch (e) {
       _debugLog('[INVOICE_SERVICE] General error: $e');
+      if (e is ApiError) rethrow;
       throw Exception('Unexpected error: $e');
     }
   }
@@ -596,19 +551,23 @@ class InvoiceService {
             return DecodedInvoice.fromJson(response.data, cleanBolt11);
           }
         } catch (e) {
-          _debugLog('[INVOICE_SERVICE] ❌ Failed $url: $e');
-          lastException = e is Exception ? e : Exception(e.toString());
-          
-          if (e.toString().contains('404')) {
-            _debugLog('[INVOICE_SERVICE] 404 - Endpoint not available: $url');
+          if (e is DioException) {
+            final statusCode = e.response?.statusCode;
+            _debugLog('[INVOICE_SERVICE] ❌ Failed $url: status=$statusCode');
+
+            if (statusCode == 404 || statusCode == 405) {
+              _debugLog('[INVOICE_SERVICE] Endpoint not available: $url');
+              continue;
+            }
+
+            final apiError = ApiError.fromDio(e, endpoint: url);
+            if (e.response != null) throw apiError;
+            lastException = apiError;
             continue;
           }
-          
-          if (e.toString().contains('401')) {
-            _debugLog('[INVOICE_SERVICE] 401 - Authentication error');
-            throw Exception('Authentication error. Verify credentials.');
-          }
-          
+
+          _debugLog('[INVOICE_SERVICE] ❌ Failed $url: $e');
+          lastException = e is Exception ? e : Exception(e.toString());
           continue;
         }
       }
@@ -622,20 +581,10 @@ class InvoiceService {
       }
     } on DioException catch (e) {
       _debugLog('[INVOICE_SERVICE] DioException decodificando: ${e.type}');
-      _debugLog('[INVOICE_SERVICE] Error: ${e.message}');
-      _debugLog('[INVOICE_SERVICE] Response (redacted): ${redactForLog(e.response?.data)}');
-      
-      if (e.response?.statusCode == 401) {
-        throw Exception('Authentication error. Verify credentials.');
-      } else if (e.response?.statusCode == 400) {
-        throw Exception('Invalid BOLT11 invoice: ${e.response?.data}');
-      } else if (e.response?.statusCode == 422) {
-        throw Exception('Incorrect invoice format.');
-      } else {
-        throw Exception('Error decoding invoice (${e.response?.statusCode ?? 'unknown'}): ${e.message}');
-      }
+      throw ApiError.fromDio(e, endpoint: 'decodeInvoice');
     } catch (e) {
       _debugLog('[INVOICE_SERVICE] General decode error: $e');
+      if (e is ApiError) rethrow;
       throw Exception('Unexpected error decoding invoice: $e');
     }
   }

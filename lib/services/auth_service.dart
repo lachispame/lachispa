@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../core/api/api_error.dart';
 import '../core/api/redaction.dart';
 import '../core/utils/proxy_config.dart';
 import 'app_info_service.dart';
@@ -135,16 +136,24 @@ class AuthService {
             return _processLoginResponse(response.data, baseUrl, username);
           }
         } on DioException catch (e) {
-          _debugLog('[AUTH_SERVICE] Error at $endpoint: ${e.response?.statusCode}');
-          
-          if (e.response?.statusCode == 401) {
-            _debugLog('[AUTH_SERVICE] Invalid credentials');
-          } else if (e.response?.statusCode == 403) {
-            _debugLog('[AUTH_SERVICE] Access denied');
-          } else if (e.response?.statusCode == 404) {
+          final statusCode = e.response?.statusCode;
+          _debugLog('[AUTH_SERVICE] Error at $endpoint: $statusCode');
+
+          // A definitive rejection is not an endpoint problem: stop probing and
+          // return the classified error so the UI can explain it.
+          if (statusCode == 400 ||
+              statusCode == 401 ||
+              statusCode == 403 ||
+              statusCode == 422 ||
+              statusCode == 429 ||
+              (statusCode != null && statusCode >= 500)) {
+            return _loginError(e);
+          }
+
+          if (statusCode == 404) {
             _debugLog('[AUTH_SERVICE] Endpoint not found');
           }
-          
+
           continue;
         }
       }
@@ -152,7 +161,7 @@ class AuthService {
       return LoginResult.error('Invalid username or password');
 
     } on DioException catch (e) {
-      return _handleDioError(e);
+      return _loginError(e);
     } catch (e) {
       return LoginResult.error('Unexpected error: ${e.toString()}');
     }
@@ -207,31 +216,13 @@ class AuthService {
     }
   }
 
-  LoginResult _handleDioError(DioException e) {
-    switch (e.type) {
-      case DioExceptionType.connectionTimeout:
-      case DioExceptionType.receiveTimeout:
-        return LoginResult.error('Connection timeout');
-      
-      case DioExceptionType.connectionError:
-        return LoginResult.error('Connection error. Check server');
-      
-      case DioExceptionType.badResponse:
-        final statusCode = e.response?.statusCode;
-        if (statusCode == 401 || statusCode == 403) {
-          return LoginResult.error('Invalid username or password');
-        } else if (statusCode == 404) {
-          return LoginResult.error('Server not found');
-        } else {
-          return LoginResult.error('Server error ($statusCode)');
-        }
-      
-      case DioExceptionType.cancel:
-        return LoginResult.error('Operation cancelled');
-      
-      default:
-        return LoginResult.error('Connection error: ${e.message}');
-    }
+  LoginResult _loginError(DioException e) {
+    final apiError = ApiError.fromDio(
+      e,
+      endpoint: e.requestOptions.path,
+    );
+    _debugLog('[AUTH_SERVICE] $apiError');
+    return LoginResult.error(apiError.fallbackMessage, apiError: apiError);
   }
 
   Future<void> saveSession({
@@ -325,7 +316,7 @@ class AuthService {
       return await _trySignupMethods(baseUrl, username, password, serverUrl);
 
     } on DioException catch (e) {
-      return _handleDioError(e);
+      return _loginError(e);
     } catch (e) {
       return LoginResult.error('Unexpected error: ${e.toString()}');
     }
@@ -544,6 +535,7 @@ class LoginResult {
   final String? serverUrl;
   final String? username;
   final String? error;
+  final ApiError? apiError;
 
   LoginResult._({
     required this.isSuccess,
@@ -552,6 +544,7 @@ class LoginResult {
     this.serverUrl,
     this.username,
     this.error,
+    this.apiError,
   });
 
   factory LoginResult.success({
@@ -569,10 +562,11 @@ class LoginResult {
     );
   }
 
-  factory LoginResult.error(String error) {
+  factory LoginResult.error(String error, {ApiError? apiError}) {
     return LoginResult._(
       isSuccess: false,
       error: error,
+      apiError: apiError,
     );
   }
 }

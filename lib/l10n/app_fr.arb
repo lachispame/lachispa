@@ -361,5 +361,15 @@
   "share_ready_message": "Prêt à partager",
   "lnurl_copied_message": "LNURL copié dans le presse-papiers",
   "qr_scanner_title": "Scanner QR",
-  "qr_scanner_instructions": "Pointez la caméra vers le code QR\npour scanner la facture ou l'adresse"
+  "qr_scanner_instructions": "Pointez la caméra vers le code QR\npour scanner la facture ou l'adresse",
+  "api_error_unauthenticated": "Identifiants invalides",
+  "api_error_forbidden": "Vous n'avez pas la permission pour cette opération",
+  "api_error_registration_disabled": "Ce serveur n'autorise pas l'inscription publique",
+  "api_error_account_disabled": "Ce compte est désactivé sur le serveur",
+  "api_error_wallet_key_stale": "Votre clé de portefeuille n'est plus valide. Rechargez le portefeuille.",
+  "api_error_rate_limited": "Trop de tentatives. Patientez un instant et réessayez.",
+  "api_error_validation": "Le serveur a rejeté les données envoyées",
+  "api_error_server": "Le serveur est indisponible pour le moment",
+  "api_error_network": "Impossible de joindre le serveur. Vérifiez votre connexion.",
+  "api_error_unknown": "Erreur inattendue du serveur"
 }

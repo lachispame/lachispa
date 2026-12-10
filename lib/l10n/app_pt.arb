@@ -361,5 +361,15 @@
   "share_ready_message": "Pronto para compartilhar",
   "lnurl_copied_message": "LNURL copiado para a área de transferência",
   "qr_scanner_title": "Escanear QR",
-  "qr_scanner_instructions": "Aponte a câmera para o código QR\npara escanear a fatura ou endereço"
+  "qr_scanner_instructions": "Aponte a câmera para o código QR\npara escanear a fatura ou endereço",
+  "api_error_unauthenticated": "Credenciais inválidas",
+  "api_error_forbidden": "Não tem permissão para esta operação",
+  "api_error_registration_disabled": "Este servidor não permite registo público",
+  "api_error_account_disabled": "Esta conta está desativada no servidor",
+  "api_error_wallet_key_stale": "A chave da sua carteira já não é válida. Recarregue a carteira.",
+  "api_error_rate_limited": "Demasiadas tentativas. Aguarde um momento e tente novamente.",
+  "api_error_validation": "O servidor rejeitou os dados enviados",
+  "api_error_server": "O servidor não está disponível neste momento",
+  "api_error_network": "Não é possível contactar o servidor. Verifique a ligação.",
+  "api_error_unknown": "Erro inesperado do servidor"
 }

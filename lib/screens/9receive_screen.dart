@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:async';
+import '../core/api/api_error.dart';
+import '../core/api/api_error_localization.dart';
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../providers/ln_address_provider.dart';
@@ -1375,7 +1377,12 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
       setState(() {
         _isGeneratingInvoice = false;
       });
-      _showErrorSnackBar('Error generando factura: ${e.toString()}');
+      final l10n = AppLocalizations.of(context)!;
+      if (e is ApiError) {
+        _showErrorSnackBar(e.localizedMessageWithDetail(l10n));
+      } else {
+        _showErrorSnackBar('${l10n.invoice_generation_error_prefix}$e');
+      }
     }
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/api/api_error.dart';
 import '../services/auth_service.dart';
 import '../providers/server_provider.dart';
 
@@ -12,11 +13,13 @@ class AuthProvider with ChangeNotifier {
   bool _isLoading = false;
   bool _isLoggedIn = false;
   String? _errorMessage;
+  ApiError? _apiError;
   SessionData? _sessionData;
   
   bool get isLoading => _isLoading;
   bool get isLoggedIn => _isLoggedIn;
   String? get errorMessage => _errorMessage;
+  ApiError? get apiError => _apiError;
   SessionData? get sessionData => _sessionData;
   String? get currentUser => _sessionData?.username;
   String? get currentServer => _sessionData?.serverUrl;
@@ -107,6 +110,7 @@ class AuthProvider with ChangeNotifier {
         return true;
       } else {
         _errorMessage = result.error ?? 'Unknown error';
+        _apiError = result.apiError;
         print('[AUTH_PROVIDER] Login failed: ${_errorMessage}');
         notifyListeners();
         return false;
@@ -194,6 +198,7 @@ class AuthProvider with ChangeNotifier {
         return true;
       } else {
         _errorMessage = result.error ?? 'Unknown error';
+        _apiError = result.apiError;
         print('[AUTH_PROVIDER] Signup failed: ${_errorMessage}');
         notifyListeners();
         return false;
@@ -235,6 +240,7 @@ class AuthProvider with ChangeNotifier {
   
   void _clearError() {
     _errorMessage = null;
+    _apiError = null;
   }
 }
 

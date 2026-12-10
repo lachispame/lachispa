@@ -994,4 +994,34 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get qr_scanner_instructions =>
       'Pointez la caméra vers le code QR\npour scanner la facture ou l\'adresse';
+
+  @override
+  String get api_error_unauthenticated => 'Identifiants invalides';
+
+  @override
+  String get api_error_forbidden => 'Vous n\'avez pas la permission pour cette opération';
+
+  @override
+  String get api_error_registration_disabled => 'Ce serveur n\'autorise pas l\'inscription publique';
+
+  @override
+  String get api_error_account_disabled => 'Ce compte est désactivé sur le serveur';
+
+  @override
+  String get api_error_wallet_key_stale => 'Votre clé de portefeuille n\'est plus valide. Rechargez le portefeuille.';
+
+  @override
+  String get api_error_rate_limited => 'Trop de tentatives. Patientez un instant et réessayez.';
+
+  @override
+  String get api_error_validation => 'Le serveur a rejeté les données envoyées';
+
+  @override
+  String get api_error_server => 'Le serveur est indisponible pour le moment';
+
+  @override
+  String get api_error_network => 'Impossible de joindre le serveur. Vérifiez votre connexion.';
+
+  @override
+  String get api_error_unknown => 'Erreur inattendue du serveur';
 }

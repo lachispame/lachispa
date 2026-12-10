@@ -2,8 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../models/wallet_info.dart';
 import '../models/transaction_info.dart';
-import '../core/utils/proxy_config.dart';
-import 'app_info_service.dart';
+import '../core/api/api_client.dart';
+import '../core/api/api_error.dart';
 
 void _debugLog(String message) {
   if (kDebugMode) {
@@ -12,36 +12,28 @@ void _debugLog(String message) {
 }
 
 class WalletService {
-  final Dio _dio;
-  
-  WalletService() : _dio = Dio() {
-    _configureDio();
-  }
+  final ApiClient _client;
+  Dio get _dio => _client.dio;
 
-  void _configureDio() {
-    // Extended timeouts for proxy connections
-    _dio.options.connectTimeout = const Duration(seconds: 15);
-    _dio.options.receiveTimeout = const Duration(seconds: 15);
-    _dio.options.headers['Content-Type'] = 'application/json';
-    _dio.options.headers['User-Agent'] = AppInfoService.getUserAgent();
-    
-    ProxyConfig.configureProxy(_dio, enableLogging: false);
-    
-    if (ProxyConfig.hasSystemProxy()) {
-      _debugLog('[WALLET_SERVICE] Using system proxy configuration');
-    }
-    
-    // Security: only log errors, not request/response bodies
-    _dio.interceptors.add(
-      LogInterceptor(
-        requestBody: false,
-        responseBody: false,
-        requestHeader: false,
-        responseHeader: false,
-        error: true,
-        logPrint: (obj) => _debugLog('[WALLET_SERVICE] $obj'),
-      ),
+  WalletService()
+      : _client = ApiClient(
+          connectTimeout: const Duration(seconds: 15),
+        );
+
+  /// Maps a transport failure to a wallet exception, preserving the
+  /// classification so callers can react to a stale key instead of a string.
+  WalletException _walletException(
+    DioException error,
+    String endpoint, {
+    bool keyAuthenticated = true,
+  }) {
+    final apiError = ApiError.fromDio(
+      error,
+      endpoint: endpoint,
+      keyAuthenticated: keyAuthenticated,
     );
+    _debugLog('[WALLET_SERVICE] $apiError');
+    return WalletException(apiError.fallbackMessage, apiError: apiError);
   }
 
   /// Get user wallets - tries multiple endpoints due to LNBits API variations
@@ -155,7 +147,7 @@ class WalletService {
       throw WalletException('Could not get wallets from server');
     } on DioException catch (e) {
       print('[WALLET_SERVICE] Error getting wallets: ${e.message}');
-      throw WalletException('Error getting wallets: ${_handleDioError(e)}');
+      throw _walletException(e, '/api/v1/wallets', keyAuthenticated: false);
     } catch (e) {
       print('[WALLET_SERVICE] Unexpected error: $e');
       throw WalletException('Unexpected error: ${e.toString()}');
@@ -192,7 +184,7 @@ class WalletService {
       throw WalletException('Unexpected server response');
     } on DioException catch (e) {
       print('[WALLET_SERVICE] Error getting balance: ${e.message}');
-      throw WalletException('Error getting balance: ${_handleDioError(e)}');
+      throw _walletException(e, '/api/v1/wallet');
     } catch (e) {
       print('[WALLET_SERVICE] Unexpected error: $e');
       throw WalletException('Unexpected error: ${e.toString()}');
@@ -256,7 +248,7 @@ class WalletService {
         throw WalletException('You do not have permissions to create wallets');
       }
       
-      throw WalletException('Error creating wallet: ${_handleDioError(e)}');
+      throw _walletException(e, '/usermanager/api/v1/wallets', keyAuthenticated: false);
     } catch (e) {
       print('[WALLET_SERVICE] Unexpected error: $e');
       throw WalletException('Unexpected error: ${e.toString()}');
@@ -290,7 +282,7 @@ class WalletService {
       throw WalletException('Error deleting wallet');
     } on DioException catch (e) {
       print('[WALLET_SERVICE] Error deleting wallet: ${e.message}');
-      throw WalletException('Error deleting wallet: ${_handleDioError(e)}');
+      throw _walletException(e, '/usermanager/api/v1/wallets', keyAuthenticated: false);
     } catch (e) {
       print('[WALLET_SERVICE] Unexpected error: $e');
       throw WalletException('Unexpected error: ${e.toString()}');
@@ -393,39 +385,11 @@ class WalletService {
       
     } on DioException catch (e) {
       print('[WALLET_SERVICE] Error getting transactions: ${e.message}');
-      throw WalletException('Error getting transactions: ${_handleDioError(e)}');
+      throw _walletException(e, '/api/v1/payments');
     } catch (e) {
       print('[WALLET_SERVICE] Unexpected error: $e');
       throw WalletException('Unexpected error: ${e.toString()}');
     }
   }
 
-  /// Handle Dio errors
-  String _handleDioError(DioException e) {
-    switch (e.type) {
-      case DioExceptionType.connectionTimeout:
-      case DioExceptionType.receiveTimeout:
-        return 'Connection timeout';
-      
-      case DioExceptionType.connectionError:
-        return 'Connection error. Check your internet';
-      
-      case DioExceptionType.badResponse:
-        final statusCode = e.response?.statusCode;
-        if (statusCode == 401) {
-          return 'Unauthorized - check your token';
-        } else if (statusCode == 403) {
-          return 'Forbidden - insufficient permissions';
-        } else if (statusCode == 404) {
-          return 'Resource not found';
-        } else if (statusCode == 500) {
-          return 'Internal server error';
-        } else {
-          return 'Server error ($statusCode)';
-        }
-      
-      default:
-        return e.message ?? 'Unknown error';
-    }
-  }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ln_address.dart';
+import '../core/api/api_error.dart';
 import '../services/ln_address_service.dart';
 import '../services/lightning_address_resolver.dart';
 
@@ -286,21 +287,25 @@ class LNAddressProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       final serverName = _getServerDisplayName();
-      if (e.toString().contains('401')) {
+      final apiError = e is ApiError ? e : null;
+      if (apiError?.kind == ApiErrorKind.unauthenticated) {
         _error = 'Authentication error in $serverName.\n\n'
                 'Possible solutions:\n'
                 '• Verify your credentials\n'
                 '• Logout and login again\n'
                 '• Contact administrator if it persists';
-      } else if (e.toString().contains('404')) {
+      } else if (apiError?.kind == ApiErrorKind.unknown ||
+          e.toString().contains('404')) {
         _error = 'LNURLP extension not found in $serverName.\n\n'
                 'The server does not have the extension installed or\n'
                 'it is in a different path. Contact the administrator.';
-      } else if (e.toString().contains('403')) {
+      } else if (apiError?.kind == ApiErrorKind.forbidden ||
+          e.toString().contains('403')) {
         _error = 'No permissions for Lightning Addresses in $serverName.\n\n'
                 'Your account does not have sufficient permissions.\n'
                 'Contact the administrator to enable access.';
-      } else if (e.toString().contains('500')) {
+      } else if (apiError?.kind == ApiErrorKind.serverError ||
+          e.toString().contains('500')) {
         _error = 'Internal server error $serverName.\n\n'
                 'The LNURLP extension has problems.\n'
                 'Try later or contact the administrator.';
@@ -402,7 +407,7 @@ class LNAddressProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _error = e.toString();
+      _error = e is ApiError ? e.fallbackMessage : e.toString();
       print('[LN_ADDRESS_PROVIDER] Error creando: $_error');
       notifyListeners();
       return false;
