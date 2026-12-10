@@ -69,15 +69,21 @@ class AuthService {
         }
       }
 
-      // OAuth2 Password Bearer authentication endpoints
+      // OAuth2 Password Bearer authentication endpoints.
+      // `/api/v1/auth` is the username/password endpoint and must be tried
+      // first: `/api/v1/auth/usr` is user-id-only login and answers 403 on
+      // servers where that method is disabled (LNbits >= 1.7 default).
       final loginEndpoints = [
-        '/api/v1/auth/login',           // Main OAuth2 endpoint
-        '/api/v1/auth/usr',             // Alternative user endpoint
-        '/api/v1/auth',                 // Base auth endpoint
+        '/api/v1/auth',                 // Username + password (canonical)
         '/usermanager/api/v1/auth',     // User management endpoint
-        '/auth/login',                  // Direct login endpoint
-        '/login',                       // Web login endpoint
+        '/api/v1/auth/login',           // OAuth2 style fallback
+        '/api/v1/auth/usr',             // User ID only (usually disabled)
+        '/auth/login',                  // Direct login fallback
+        '/login',                       // Web login fallback
       ];
+
+      ApiError? canonicalError;
+      ApiError? lastError;
 
       for (String endpoint in loginEndpoints) {
         try {
@@ -137,27 +143,31 @@ class AuthService {
           }
         } on DioException catch (e) {
           final statusCode = e.response?.statusCode;
-          _debugLog('[AUTH_SERVICE] Error at $endpoint: $statusCode');
+          final apiError = ApiError.fromDio(e, endpoint: '$baseUrl$endpoint');
+          _debugLog('[AUTH_SERVICE] Error at $endpoint: ${apiError.kind.name}');
 
-          // A definitive rejection is not an endpoint problem: stop probing and
-          // return the classified error so the UI can explain it.
-          if (statusCode == 400 ||
-              statusCode == 401 ||
-              statusCode == 403 ||
-              statusCode == 422 ||
-              statusCode == 429 ||
-              (statusCode != null && statusCode >= 500)) {
-            return _loginError(e);
+          if (endpoint == '/api/v1/auth') canonicalError = apiError;
+          lastError = apiError;
+
+          // Throttling is definitive; do not keep hammering the server.
+          if (statusCode == 429) {
+            return LoginResult.error(
+              apiError.fallbackMessage,
+              apiError: apiError,
+            );
           }
 
-          if (statusCode == 404) {
-            _debugLog('[AUTH_SERVICE] Endpoint not found');
-          }
-
+          // Keep probing the remaining endpoints. A 403/404 here can just mean
+          // "this alternative login method is not available on this server".
           continue;
         }
       }
 
+      // Prefer the verdict of the canonical username/password endpoint.
+      final error = canonicalError ?? lastError;
+      if (error != null) {
+        return LoginResult.error(error.fallbackMessage, apiError: error);
+      }
       return LoginResult.error('Invalid username or password');
 
     } on DioException catch (e) {
