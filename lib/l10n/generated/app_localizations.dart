@@ -2045,6 +2045,9 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Cancelar'**
   String get two_factor_cancel;
+
+  String get wallet_key_rotation_recovered;
+  String get wallet_key_rotation_unrecoverable;
 }
 
 class _AppLocalizationsDelegate

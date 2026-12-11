@@ -388,5 +388,7 @@
   "two_factor_recovery_title": "Коды восстановления",
   "two_factor_recovery_instructions": "Сохраните эти коды в надёжном месте. Они больше не будут показаны.",
   "two_factor_continue": "Продолжить",
-  "two_factor_cancel": "Отмена"
+  "two_factor_cancel": "Отмена",
+  "wallet_key_rotation_recovered": "Сервер обновил ключи вашего кошелька, и они были обновлены автоматически. Если вы делились QR-кодом invoice key, создайте новый.",
+  "wallet_key_rotation_unrecoverable": "Ключи вашего кошелька изменились на сервере, и их не удалось обновить. Войдите снова."
 }

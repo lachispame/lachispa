@@ -1090,4 +1090,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get two_factor_cancel => 'Annuler';
+
+  @override
+  String get wallet_key_rotation_recovered => 'Le serveur a renouvelé les clés de votre portefeuille et elles ont été mises à jour automatiquement. Si vous avez partagé un QR de clé de facture, générez-en un nouveau.';
+
+  @override
+  String get wallet_key_rotation_unrecoverable => 'Les clés de votre portefeuille ont changé sur le serveur et n\'ont pas pu être mises à jour. Veuillez vous reconnecter.';
 }

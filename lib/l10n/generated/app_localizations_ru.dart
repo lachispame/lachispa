@@ -1061,4 +1061,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get two_factor_cancel => 'Отмена';
+
+  @override
+  String get wallet_key_rotation_recovered => 'Сервер обновил ключи вашего кошелька, и они были обновлены автоматически. Если вы делились QR-кодом invoice key, создайте новый.';
+
+  @override
+  String get wallet_key_rotation_unrecoverable => 'Ключи вашего кошелька изменились на сервере, и их не удалось обновить. Войдите снова.';
 }

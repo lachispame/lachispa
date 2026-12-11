@@ -1088,4 +1088,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get two_factor_cancel => 'Annulla';
+
+  @override
+  String get wallet_key_rotation_recovered => 'Il server ha rinnovato le chiavi del tuo portafoglio e sono state aggiornate automaticamente. Se hai condiviso un QR della invoice key, generane uno nuovo.';
+
+  @override
+  String get wallet_key_rotation_unrecoverable => 'Le chiavi del tuo portafoglio sono cambiate sul server e non è stato possibile aggiornarle. Accedi di nuovo.';
 }

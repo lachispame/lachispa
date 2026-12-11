@@ -1059,4 +1059,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get two_factor_cancel => 'Cancel';
+
+  @override
+  String get wallet_key_rotation_recovered => 'The server rotated your wallet keys and they were updated automatically. If you shared an invoice key QR, generate a new one.';
+
+  @override
+  String get wallet_key_rotation_unrecoverable => 'Your wallet keys changed on the server and could not be updated. Please sign in again.';
 }

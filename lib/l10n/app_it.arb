@@ -388,5 +388,7 @@
   "two_factor_recovery_title": "Codici di recupero",
   "two_factor_recovery_instructions": "Conserva questi codici in un luogo sicuro. Non verranno mostrati di nuovo.",
   "two_factor_continue": "Continua",
-  "two_factor_cancel": "Annulla"
+  "two_factor_cancel": "Annulla",
+  "wallet_key_rotation_recovered": "Il server ha rinnovato le chiavi del tuo portafoglio e sono state aggiornate automaticamente. Se hai condiviso un QR della invoice key, generane uno nuovo.",
+  "wallet_key_rotation_unrecoverable": "Le chiavi del tuo portafoglio sono cambiate sul server e non è stato possibile aggiornarle. Accedi di nuovo."
 }

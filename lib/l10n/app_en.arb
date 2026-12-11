@@ -403,5 +403,7 @@
   "two_factor_recovery_title": "Recovery codes",
   "two_factor_recovery_instructions": "Store these codes somewhere safe. They will not be shown again.",
   "two_factor_continue": "Continue",
-  "two_factor_cancel": "Cancel"
+  "two_factor_cancel": "Cancel",
+  "wallet_key_rotation_recovered": "The server rotated your wallet keys and they were updated automatically. If you shared an invoice key QR, generate a new one.",
+  "wallet_key_rotation_unrecoverable": "Your wallet keys changed on the server and could not be updated. Please sign in again."
 }

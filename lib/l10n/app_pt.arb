@@ -388,5 +388,7 @@
   "two_factor_recovery_title": "Códigos de recuperação",
   "two_factor_recovery_instructions": "Guarde estes códigos em local seguro. Não voltarão a ser mostrados.",
   "two_factor_continue": "Continuar",
-  "two_factor_cancel": "Cancelar"
+  "two_factor_cancel": "Cancelar",
+  "wallet_key_rotation_recovered": "O servidor renovou as chaves da sua carteira e foram atualizadas automaticamente. Se partilhou um QR de invoice key, gere um novo.",
+  "wallet_key_rotation_unrecoverable": "As chaves da sua carteira mudaram no servidor e não foi possível atualizá-las. Inicie sessão novamente."
 }

@@ -388,5 +388,7 @@
   "two_factor_recovery_title": "Codes de récupération",
   "two_factor_recovery_instructions": "Conservez ces codes en lieu sûr. Ils ne seront plus affichés.",
   "two_factor_continue": "Continuer",
-  "two_factor_cancel": "Annuler"
+  "two_factor_cancel": "Annuler",
+  "wallet_key_rotation_recovered": "Le serveur a renouvelé les clés de votre portefeuille et elles ont été mises à jour automatiquement. Si vous avez partagé un QR de clé de facture, générez-en un nouveau.",
+  "wallet_key_rotation_unrecoverable": "Les clés de votre portefeuille ont changé sur le serveur et n'ont pas pu être mises à jour. Veuillez vous reconnecter."
 }

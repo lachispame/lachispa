@@ -388,5 +388,7 @@
   "two_factor_recovery_title": "Códigos de recuperación",
   "two_factor_recovery_instructions": "Guarda estos códigos en un lugar seguro. No se volverán a mostrar.",
   "two_factor_continue": "Continuar",
-  "two_factor_cancel": "Cancelar"
+  "two_factor_cancel": "Cancelar",
+  "wallet_key_rotation_recovered": "El servidor renovó las claves de tu billetera y se han actualizado automáticamente. Si compartiste un QR de invoice key, genera uno nuevo.",
+  "wallet_key_rotation_unrecoverable": "Las claves de tu billetera cambiaron en el servidor y no se pudieron actualizar. Vuelve a iniciar sesión."
 }

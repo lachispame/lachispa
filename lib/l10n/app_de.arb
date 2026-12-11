@@ -388,5 +388,7 @@
   "two_factor_recovery_title": "Wiederherstellungscodes",
   "two_factor_recovery_instructions": "Bewahre diese Codes sicher auf. Sie werden nicht erneut angezeigt.",
   "two_factor_continue": "Weiter",
-  "two_factor_cancel": "Abbrechen"
+  "two_factor_cancel": "Abbrechen",
+  "wallet_key_rotation_recovered": "Der Server hat die Schlüssel deiner Wallet erneuert und sie wurden automatisch aktualisiert. Wenn du einen Invoice-Key-QR geteilt hast, erzeuge einen neuen.",
+  "wallet_key_rotation_unrecoverable": "Die Wallet-Schlüssel haben sich auf dem Server geändert und konnten nicht aktualisiert werden. Bitte melde dich erneut an."
 }
