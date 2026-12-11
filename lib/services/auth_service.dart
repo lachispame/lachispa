@@ -1,9 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../core/api/api_client.dart';
 import '../core/api/api_error.dart';
-import '../core/utils/proxy_config.dart';
-import 'app_info_service.dart';
 
 void _debugLog(String message) {
   if (kDebugMode) {
@@ -14,32 +13,34 @@ void _debugLog(String message) {
 class AuthService {
   final Dio _dio;
   final FlutterSecureStorage _storage;
-  
-  /// [dio] lets tests inject a client with a mocked adapter.
-  AuthService({Dio? dio, FlutterSecureStorage? storage})
-    : _dio = dio ?? Dio(),
-      _storage = storage ??
-          const FlutterSecureStorage(
-            aOptions: AndroidOptions(encryptedSharedPreferences: true),
-          ) {
-    _configureDio();
-  }
 
-  void _configureDio() {
-    _dio.options.connectTimeout = const Duration(seconds: 15);
-    _dio.options.receiveTimeout = const Duration(seconds: 15);
-    _dio.options.headers['Content-Type'] = 'application/json';
-    _dio.options.headers['User-Agent'] = AppInfoService.getUserAgent();
-    _dio.options.followRedirects = false;
-    _dio.options.validateStatus = (status) {
-      return status != null && status >= 200 && status < 400;
-    };
-    
-    ProxyConfig.configureProxy(_dio, enableLogging: true);
-    
-    if (ProxyConfig.hasSystemProxy()) {
-      _debugLog('[AUTH_SERVICE] System proxy detected - using automatic configuration');
+  /// [client] or [dio] lets tests inject a mocked HTTP client.
+  AuthService({
+    ApiClient? client,
+    Dio? dio,
+    FlutterSecureStorage? storage,
+  })  : _dio = dio ??
+            (client ??
+                    ApiClient(
+                      connectTimeout: const Duration(seconds: 15),
+                      followRedirects: false,
+                      acceptRedirectsAsSuccess: true,
+                    ))
+                .dio,
+        _storage = storage ??
+            const FlutterSecureStorage(
+              aOptions: AndroidOptions(encryptedSharedPreferences: true),
+            );
+
+  String _baseUrlOf(String serverUrl) {
+    var baseUrl = serverUrl.trim();
+    if (!baseUrl.startsWith('http')) {
+      baseUrl = 'https://$baseUrl';
     }
+    if (baseUrl.endsWith('/')) {
+      baseUrl = baseUrl.substring(0, baseUrl.length - 1);
+    }
+    return baseUrl;
   }
 
   /// Login with traditional LNBits username and password
@@ -49,131 +50,33 @@ class AuthService {
     required String password,
   }) async {
     try {
-      String baseUrl = serverUrl;
-      if (!baseUrl.startsWith('http')) {
-        baseUrl = 'https://$baseUrl';
-      }
+      final baseUrl = _baseUrlOf(serverUrl);
       
       _debugLog('[AUTH_SERVICE] Starting login - Server: $baseUrl');
       _debugLog('[AUTH_SERVICE] User: $username');
 
-      // Check server connectivity before attempting auth
-      try {
-        await _dio.get('$baseUrl/api/v1/wallets');
-        _debugLog('[AUTH_SERVICE] LNBits server reachable');
-      } on DioException catch (e) {
-        _debugLog('[AUTH_SERVICE] Connectivity error: ${e.message}');
-        if (e.type == DioExceptionType.connectionTimeout || 
-            e.type == DioExceptionType.receiveTimeout ||
-            e.type == DioExceptionType.connectionError) {
-          return LoginResult.error('Server unavailable. Check URL');
-        }
+      // LNbits 1.6.x and 1.7.x expose username/password login only here.
+      // `/api/v1/auth/usr` is user-id-only and returns 403 by default in 1.7.
+      final response = await _dio.post(
+        '$baseUrl/api/v1/auth',
+        data: <String, dynamic>{
+          'username': username,
+          'password': password,
+        },
+        options: Options(contentType: 'application/json'),
+      );
+
+      if (response.data == null) {
+        return LoginResult.error('Invalid server response');
       }
 
-      // OAuth2 Password Bearer authentication endpoints.
-      // `/api/v1/auth` is the username/password endpoint and must be tried
-      // first: `/api/v1/auth/usr` is user-id-only login and answers 403 on
-      // servers where that method is disabled (LNbits >= 1.7 default).
-      final loginEndpoints = [
-        '/api/v1/auth',                 // Username + password (canonical)
-        '/usermanager/api/v1/auth',     // User management endpoint
-        '/api/v1/auth/login',           // OAuth2 style fallback
-        '/api/v1/auth/usr',             // User ID only (usually disabled)
-        '/auth/login',                  // Direct login fallback
-        '/login',                       // Web login fallback
-      ];
-
-      ApiError? canonicalError;
-      ApiError? lastError;
-
-      for (String endpoint in loginEndpoints) {
-        try {
-          _debugLog('[AUTH_SERVICE] Trying endpoint: $baseUrl$endpoint');
-          
-          // Prepare auth data based on endpoint requirements
-          Map<String, dynamic> authData;
-          String contentType = 'application/json';
-          
-          if (endpoint.contains('/auth/usr')) {
-            // /api/v1/auth/usr uses 'usr' instead of 'username'
-            authData = {
-              'usr': username,
-              'password': password,
-            };
-          } else if (endpoint.contains('/auth/login')) {
-            authData = {
-              'username': username,
-              'password': password,
-              'grant_type': 'password',
-            };
-            contentType = 'application/x-www-form-urlencoded';
-          } else if (endpoint.contains('/usermanager')) {
-            authData = {
-              'username': username,
-              'password': password,
-            };
-          } else {
-            authData = {
-              'username': username,
-              'password': password,
-            };
-          }
-          
-          dynamic requestData;
-          if (contentType == 'application/x-www-form-urlencoded') {
-            requestData = authData.entries
-                .map((e) => '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value.toString())}')
-                .join('&');
-          } else {
-            requestData = authData;
-          }
-          
-          final response = await _dio.post(
-            '$baseUrl$endpoint',
-            data: requestData,
-            options: Options(
-              headers: {
-                'Content-Type': contentType,
-              },
-            ),
-          );
-
-          if (response.statusCode == 200 && response.data != null) {
-            _debugLog('[AUTH_SERVICE] Login successful at $endpoint');
-            return _processLoginResponse(response.data, baseUrl, username);
-          }
-        } on DioException catch (e) {
-          final statusCode = e.response?.statusCode;
-          final apiError = ApiError.fromDio(e, endpoint: '$baseUrl$endpoint');
-          _debugLog('[AUTH_SERVICE] Error at $endpoint: ${apiError.kind.name}');
-
-          if (endpoint == '/api/v1/auth') canonicalError = apiError;
-          lastError = apiError;
-
-          // Throttling is definitive; do not keep hammering the server.
-          if (statusCode == 429) {
-            return LoginResult.error(
-              apiError.fallbackMessage,
-              apiError: apiError,
-            );
-          }
-
-          // Keep probing the remaining endpoints. A 403/404 here can just mean
-          // "this alternative login method is not available on this server".
-          continue;
-        }
-      }
-
-      // Prefer the verdict of the canonical username/password endpoint.
-      final error = canonicalError ?? lastError;
-      if (error != null) {
-        return LoginResult.error(error.fallbackMessage, apiError: error);
-      }
-      return LoginResult.error('Invalid username or password');
+      _debugLog('[AUTH_SERVICE] Login response received');
+      return _processLoginResponse(response.data, baseUrl, username);
 
     } on DioException catch (e) {
       return _loginError(e);
     } catch (e) {
+      _debugLog('[AUTH_SERVICE] Unexpected login error: $e');
       return LoginResult.error('Unexpected error: ${e.toString()}');
     }
   }
@@ -303,10 +206,7 @@ class AuthService {
     required String password,
   }) async {
     try {
-      String baseUrl = serverUrl;
-      if (!baseUrl.startsWith('http')) {
-        baseUrl = 'https://$baseUrl';
-      }
+      final baseUrl = _baseUrlOf(serverUrl);
       
       _debugLog('[AUTH_SERVICE] Starting signup - Server: $baseUrl');
       _debugLog('[AUTH_SERVICE] User: $username');
@@ -539,10 +439,7 @@ class AuthService {
   /// Returns true if valid, false if explicitly rejected (401/403/422), null if unreachable
   Future<bool?> validateSession(String token, String serverUrl) async {
     try {
-      String baseUrl = serverUrl;
-      if (!baseUrl.startsWith('http')) {
-        baseUrl = 'https://$baseUrl';
-      }
+      final baseUrl = _baseUrlOf(serverUrl);
 
       _debugLog('[AUTH_SERVICE] Validating session with server: $baseUrl');
 
