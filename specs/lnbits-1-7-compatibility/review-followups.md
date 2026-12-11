@@ -95,6 +95,11 @@ branch; the #131 PR opens only after the chain merges.
 
 ## Deliberately not implemented now
 
+- **Localization of pre-existing Lightning Address messages.** The provider and
+  service still build English strings (extension unavailable, no connectivity,
+  wallet not found, etc.). Moving them to the seven locales needs typed errors
+  (`LNAddressException` kinds) and placeholder messages, which is a separate
+  refactor; #137 only stops leaking the raw `Exception:` prefix.
 - **Web 2FA challenge cookie.** Browsers do not expose `Set-Cookie` to
   application code. The app targets Android; document the limitation and revisit
   only if web 2FA becomes in scope.
