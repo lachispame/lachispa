@@ -188,7 +188,6 @@
   "copy_invoice_button": "Rechnung kopieren",
   "invoice_copied_message": "Rechnung in die Zwischenablage kopiert",
 
-
   "no_wallet_error": "Keine primäre Wallet verfügbar",
   "invalid_session_error": "Keine aktive Sitzung",
   "send_error_prefix": "Fehler beim Verarbeiten des Sendens: ",
@@ -270,21 +269,6 @@
   },
   "fixed_float_external_browser": "Öffnet Fixed Float im externen Browser",
   "fixed_float_within_app": "Öffnet Fixed Float innerhalb der App",
-
-  "boltz_loading": "Lade Boltz...",
-  "boltz_description": "Vertrauenslose Bitcoin und Lightning\natomare Swaps",
-  "boltz_webview_error": "WebView ist auf dieser Plattform nicht verfügbar.\nWird im externen Browser geöffnet.",
-  "boltz_open_button": "Boltz öffnen",
-  "boltz_error_opening": "Fehler beim Öffnen von Boltz: {error}",
-  "@boltz_error_opening": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "boltz_external_browser": "Öffnet Boltz im externen Browser",
-  "boltz_within_app": "Öffnet Boltz innerhalb der App",
 
   "add_note_optional": "Notiz hinzufügen (optional)",
 

@@ -188,7 +188,6 @@
   "copy_invoice_button": "Copier la facture",
   "invoice_copied_message": "Facture copiée dans le presse-papiers",
 
-
   "no_wallet_error": "Aucun portefeuille principal disponible",
   "invalid_session_error": "Aucune session active",
   "send_error_prefix": "Erreur lors du traitement de l'envoi : ",
@@ -270,21 +269,6 @@
   },
   "fixed_float_external_browser": "Ouvrira Fixed Float dans le navigateur externe",
   "fixed_float_within_app": "Ouvre Fixed Float dans l'application",
-
-  "boltz_loading": "Chargement de Boltz...",
-  "boltz_description": "Échanges atomiques Bitcoin et Lightning\nsans confiance",
-  "boltz_webview_error": "WebView non disponible sur cette plateforme.\nOuverture dans le navigateur externe.",
-  "boltz_open_button": "Ouvrir Boltz",
-  "boltz_error_opening": "Erreur lors de l'ouverture de Boltz : {error}",
-  "@boltz_error_opening": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "boltz_external_browser": "Ouvrira Boltz dans le navigateur externe",
-  "boltz_within_app": "Ouvre Boltz dans l'application",
 
   "add_note_optional": "Ajouter une note (optionnel)",
 
