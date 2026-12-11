@@ -5,6 +5,9 @@
 **Prerequisites**: `spec.md`, `plan.md`, `research.md`, `data-model.md`,
 `contracts/lnbits-api.md`, `quickstart.md`
 
+**Review follow-ups**: review feedback deferred to a later branch is tracked in
+[`review-followups.md`](./review-followups.md).
+
 **Delivery rule**: every code task ends with a device test of a debug-signed
 `arm64-v8a` APK (built by CI or locally). Open the PR to `lachispame/lachispa`
 only after the user confirms the release.

@@ -1,0 +1,97 @@
+# Review Follow-ups: LNbits 1.7.x Compatibility
+
+This file records review feedback that is **not applied in the current pass**,
+so nothing is lost while the stacked chain is merged in order. The canonical
+delivery order remains in [spec.md](./spec.md#delivery-order-and-issue-triage).
+
+## Applied now
+
+### #136 / #130 — credential log redaction (`bbf7a00`)
+
+- Removed the password-verifier and length prints in
+  `user_credentials_service.dart`.
+- `ln_address_service.dart`: disabled header logging, removed key-prefix and
+  header dumps, and redacts error bodies.
+- `invoice_service.dart`: voucher errors log the original response object so
+  `redactForLog` can mask sensitive keys.
+- `redactText` now covers the complete `Authorization`/`Cookie` values,
+  quoted `authorization` fields, escaped quotes, unquoted `key: value` and Dart
+  `Map.toString()` text; `preimage` is treated as sensitive.
+- Removed the saved-user prints in the login screen and the currency-rate header
+  print.
+- Added regression tests for each redaction case.
+
+## Deferred until the lower PRs merge
+
+These items are valid, but they belong to a branch that is stacked above the
+one currently under review. Applying them now would force repeated rebases.
+They are applied bottom-up, one PR at a time.
+
+### #137 / #127 — API error taxonomy
+
+- Require `detail` to contain `wallet not found` before classifying a 404 as
+  `walletKeyStale`; keep a generic 404 as `unknown`.
+- Use `statusCode == 404` (not `kind == unknown`) in
+  `ln_address_provider.dart`.
+- Discard HTML bodies and cap detail length in `extractDetail`.
+- Render `ApiError` with `localizedMessageWithDetail` in `10send_screen.dart`.
+- Restore invoice/decoding fallbacks on `400/404/405/422/520`; keep `401/403/429`
+  and other 5xx terminal; record `lastException` before continuing.
+- Fix `deleteWallet` to use `/api/v1/wallet` with `keyAuthenticated: true`.
+- Remove `forbidden` from `isAuthRejection`.
+- Keep `preimage` out of logs (already added to the shared helper in #136).
+- Regenerate `lib/l10n/generated/*`.
+
+### #138 / #123 — single login endpoint
+
+- Require `statusCode == 200` before processing a login response, or drop
+  `acceptRedirectsAsSuccess` for auth.
+- Tighten `_baseUrlOf` (`http://`/`https://`, multiple trailing slashes).
+- Optional: a clearer message for a 404 on `/api/v1/auth`, and unit tests with an
+  injectable `ApiClient`.
+
+### #139 / #126 — session invalidation
+
+- Make the `default:` branch of `validateSession` return
+  `SessionValidation.unreachable()`; only `401/403/422` reject.
+- Send `AuthChecker` to `LoginScreen` when `sessionEndReason != null`.
+- Treat a non-200 validation response (including 3xx) as unreachable.
+- Use neutral 401 wording in all seven locales.
+- Drop the #120 claim from the PR description; correct the storage note; clear
+  `_apiError` on rejection; regenerate l10n; add `validateSession` tests.
+
+### #140 / #122 — 2FA
+
+- Allow recovery codes at login (free-text toggle, up to 64 characters); keep
+  six digits for enrollment confirmation.
+- Distinguish an invalid code from an expired/invalidated challenge and return
+  to login for the latter.
+- Clear `_twoFactorSetup` and `_twoFactorEnrollmentRequired` on success.
+- Add `PopScope`, await/cancel the signup challenge, and disable submission
+  until enrollment setup succeeds with localized errors.
+- Verify `statusCode == 200`, surface `acknowledgeRecoveryCodes` failures, put
+  `access_token` before key fields, use theme tokens, regenerate l10n.
+
+### #141 / #125 — wallet-key rotation
+
+- Add a session-generation guard so a reload that finishes after `reset()`
+  cannot restore the previous account's wallets or keys.
+- Preserve the currently selected wallet by id during recovery, not only the
+  persisted preference.
+- The 2FA/invoice/session findings that CodeRabbit repeats on this PR are fixed
+  in #140/#139/#137 and disappear after rebasing.
+
+## Deliberately not implemented now
+
+- **Web 2FA challenge cookie.** Browsers do not expose `Set-Cookie` to
+  application code. The app targets Android; document the limitation and revisit
+  only if web 2FA becomes in scope.
+- **Cosmetic/theme refactors** in `TwoFactorScreen`. Kept out of the security and
+  correctness fixes to keep the diffs reviewable.
+
+## Process
+
+1. Fix and merge #136.
+2. Rebase #137 on `main`, apply its items, validate, and merge.
+3. Repeat for #138, #139, #140 and #141 in that order.
+4. Do not open a PR for #131 until the chain is merged.
