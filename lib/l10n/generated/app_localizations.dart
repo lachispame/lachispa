@@ -1955,6 +1955,24 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'El servidor no devolvió un token de acceso.'**
   String get login_error_no_token;
+
+  /// No description provided for @session_end_token_revoked.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor actualizó su seguridad. Vuelve a iniciar sesión.'**
+  String get session_end_token_revoked;
+
+  /// No description provided for @session_end_account_disabled.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta está deshabilitada en este servidor.'**
+  String get session_end_account_disabled;
+
+  /// No description provided for @session_end_unknown.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu sesión ya no es válida. Vuelve a iniciar sesión.'**
+  String get session_end_unknown;
 }
 
 class _AppLocalizationsDelegate

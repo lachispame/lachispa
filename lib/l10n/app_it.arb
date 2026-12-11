@@ -374,4 +374,8 @@
   "api_error_unknown": "Errore imprevisto del server",
   "login_error_two_factor_required": "Questo server richiede l'autenticazione a due fattori. L'accesso 2FA non è ancora supportato in questa versione.",
   "login_error_no_token": "Il server non ha restituito un token di accesso."
+,
+  "session_end_token_revoked": "Il server ha aggiornato la sicurezza. Accedi di nuovo.",
+  "session_end_account_disabled": "Il tuo account è disabilitato su questo server.",
+  "session_end_unknown": "La tua sessione non è più valida. Accedi di nuovo."
 }
