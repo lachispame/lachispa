@@ -376,5 +376,17 @@
   "login_error_no_token": "Сервер не вернул токен доступа.",
   "session_end_token_revoked": "Ваша сессия истекла или была отозвана сервером. Войдите снова.",
   "session_end_account_disabled": "Ваша учётная запись отключена на этом сервере.",
-  "session_end_unknown": "Ваша сессия больше недействительна. Войдите снова."
+  "session_end_unknown": "Ваша сессия больше недействительна. Войдите снова.",
+  "two_factor_title": "Двухэтапная проверка",
+  "two_factor_instructions": "Введите 6-значный код из приложения-аутентификатора.",
+  "two_factor_code_label": "Код",
+  "two_factor_verify": "Подтвердить",
+  "two_factor_enrollment_title": "Настройка двухэтапной проверки",
+  "two_factor_enrollment_instructions": "Добавьте эту учётную запись в приложение-аутентификатор (Google Authenticator, Aegis и т. п.), затем введите сгенерированный код.",
+  "two_factor_secret_label": "Ручной ключ",
+  "two_factor_invalid_code": "Неверный код. Попробуйте снова.",
+  "two_factor_recovery_title": "Коды восстановления",
+  "two_factor_recovery_instructions": "Сохраните эти коды в надёжном месте. Они больше не будут показаны.",
+  "two_factor_continue": "Продолжить",
+  "two_factor_cancel": "Отмена"
 }

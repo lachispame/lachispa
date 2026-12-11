@@ -391,5 +391,17 @@
   "login_error_no_token": "The server did not return an access token.",
   "session_end_token_revoked": "Your session expired or was revoked by the server. Please sign in again.",
   "session_end_account_disabled": "Your account is disabled on this server.",
-  "session_end_unknown": "Your session is no longer valid. Please sign in again."
+  "session_end_unknown": "Your session is no longer valid. Please sign in again.",
+  "two_factor_title": "Two-step verification",
+  "two_factor_instructions": "Enter the 6-digit code from your authenticator app.",
+  "two_factor_code_label": "Code",
+  "two_factor_verify": "Verify",
+  "two_factor_enrollment_title": "Set up two-step verification",
+  "two_factor_enrollment_instructions": "Add this account to your authenticator app (Google Authenticator, Aegis, etc.) and then enter the generated code.",
+  "two_factor_secret_label": "Manual key",
+  "two_factor_invalid_code": "Invalid code. Try again.",
+  "two_factor_recovery_title": "Recovery codes",
+  "two_factor_recovery_instructions": "Store these codes somewhere safe. They will not be shown again.",
+  "two_factor_continue": "Continue",
+  "two_factor_cancel": "Cancel"
 }

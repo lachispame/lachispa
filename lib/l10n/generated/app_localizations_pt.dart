@@ -1033,4 +1033,44 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get session_end_unknown =>
       'A sua sessão já não é válida. Inicie sessão novamente.';
+
+  @override
+  String get two_factor_title => 'Verificação em dois passos';
+
+  @override
+  String get two_factor_instructions =>
+      'Introduza o código de 6 dígitos da sua aplicação de autenticação.';
+
+  @override
+  String get two_factor_code_label => 'Código';
+
+  @override
+  String get two_factor_verify => 'Verificar';
+
+  @override
+  String get two_factor_enrollment_title =>
+      'Configurar a verificação em dois passos';
+
+  @override
+  String get two_factor_enrollment_instructions =>
+      'Adicione esta conta à sua aplicação de autenticação (Google Authenticator, Aegis, etc.) e depois introduza o código gerado.';
+
+  @override
+  String get two_factor_secret_label => 'Chave manual';
+
+  @override
+  String get two_factor_invalid_code => 'Código incorreto. Tente novamente.';
+
+  @override
+  String get two_factor_recovery_title => 'Códigos de recuperação';
+
+  @override
+  String get two_factor_recovery_instructions =>
+      'Guarde estes códigos em local seguro. Não voltarão a ser mostrados.';
+
+  @override
+  String get two_factor_continue => 'Continuar';
+
+  @override
+  String get two_factor_cancel => 'Cancelar';
 }

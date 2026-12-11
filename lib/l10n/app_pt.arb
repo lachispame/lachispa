@@ -376,5 +376,17 @@
   "login_error_no_token": "O servidor não retornou um token de acesso.",
   "session_end_token_revoked": "A sua sessão expirou ou foi revogada pelo servidor. Inicie sessão novamente.",
   "session_end_account_disabled": "A sua conta está desativada neste servidor.",
-  "session_end_unknown": "A sua sessão já não é válida. Inicie sessão novamente."
+  "session_end_unknown": "A sua sessão já não é válida. Inicie sessão novamente.",
+  "two_factor_title": "Verificação em dois passos",
+  "two_factor_instructions": "Introduza o código de 6 dígitos da sua aplicação de autenticação.",
+  "two_factor_code_label": "Código",
+  "two_factor_verify": "Verificar",
+  "two_factor_enrollment_title": "Configurar a verificação em dois passos",
+  "two_factor_enrollment_instructions": "Adicione esta conta à sua aplicação de autenticação (Google Authenticator, Aegis, etc.) e depois introduza o código gerado.",
+  "two_factor_secret_label": "Chave manual",
+  "two_factor_invalid_code": "Código incorreto. Tente novamente.",
+  "two_factor_recovery_title": "Códigos de recuperação",
+  "two_factor_recovery_instructions": "Guarde estes códigos em local seguro. Não voltarão a ser mostrados.",
+  "two_factor_continue": "Continuar",
+  "two_factor_cancel": "Cancelar"
 }
