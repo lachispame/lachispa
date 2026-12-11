@@ -34,13 +34,12 @@ class AuthService {
 
   String _baseUrlOf(String serverUrl) {
     var baseUrl = serverUrl.trim();
-    if (!baseUrl.startsWith('http')) {
+    final lower = baseUrl.toLowerCase();
+    if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
       baseUrl = 'https://$baseUrl';
     }
-    if (baseUrl.endsWith('/')) {
-      baseUrl = baseUrl.substring(0, baseUrl.length - 1);
-    }
-    return baseUrl;
+    // A trailing `https://host///` would otherwise produce `host///api/...`.
+    return baseUrl.replaceFirst(RegExp(r'/+$'), '');
   }
 
   /// Login with traditional LNBits username and password
@@ -65,6 +64,19 @@ class AuthService {
         },
         options: Options(contentType: 'application/json'),
       );
+
+      // Redirects are not a login: a 3xx (http -> https, apex -> www, a proxy
+      // notice) must never reach `_processLoginResponse`.
+      if (response.statusCode != 200) {
+        _debugLog(
+          '[AUTH_SERVICE] Login returned HTTP ${response.statusCode}; '
+          'treating as failure',
+        );
+        return LoginResult.error(
+          'The server did not return a valid login response '
+          '(HTTP ${response.statusCode}).',
+        );
+      }
 
       if (response.data == null) {
         return LoginResult.error('Invalid server response');
@@ -113,17 +125,19 @@ class AuthService {
         );
       }
 
-      // Fallback: create basic session if server responds but no token
-      if (data != null) {
-        return LoginResult.success(
-          token: 'session_${DateTime.now().millisecondsSinceEpoch}',
-          userId: username,
-          serverUrl: serverUrl,
-          username: username,
+      // Never fabricate a session. Without a real token the app cannot
+      // authenticate any request, so fail explicitly instead of entering with
+      // a `session_<timestamp>` placeholder.
+      if (data is Map &&
+          (data['two_factor_required'] == true ||
+              data['enrollment_required'] == true)) {
+        return LoginResult.error(
+          'This server requires two-factor authentication. '
+          'The 2FA login flow is not available in this version yet.',
         );
       }
 
-      return LoginResult.error('Invalid server response');
+      return LoginResult.error('The server did not return an access token.');
 
     } catch (e) {
       return LoginResult.error('Error processing server response');
