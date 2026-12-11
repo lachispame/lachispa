@@ -1104,4 +1104,12 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get two_factor_recovery_code_instructions =>
       'Introduce uno de los códigos de recuperación que guardaste.';
+
+  @override
+  String get wallet_key_rotation_recovered =>
+      'El servidor renovó las claves de tu billetera y se han actualizado automáticamente. Si compartiste un QR de invoice key, genera uno nuevo.';
+
+  @override
+  String get wallet_key_rotation_unrecoverable =>
+      'Las claves de tu billetera cambiaron en el servidor y no se pudieron actualizar. Vuelve a iniciar sesión.';
 }

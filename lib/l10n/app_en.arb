@@ -411,5 +411,7 @@
   "two_factor_enrollment_error": "Could not start two-factor enrollment.",
   "two_factor_retry": "Retry",
   "two_factor_recovery_ack_error": "Could not confirm your recovery codes with the server. Please try again.",
-  "two_factor_recovery_code_instructions": "Enter one of the recovery codes you saved."
+  "two_factor_recovery_code_instructions": "Enter one of the recovery codes you saved.",
+  "wallet_key_rotation_recovered": "The server rotated your wallet keys and they were updated automatically. If you shared an invoice key QR, generate a new one.",
+  "wallet_key_rotation_unrecoverable": "Your wallet keys changed on the server and could not be updated. Please sign in again."
 }

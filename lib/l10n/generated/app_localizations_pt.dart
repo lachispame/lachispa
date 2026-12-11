@@ -1101,4 +1101,12 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get two_factor_recovery_code_instructions =>
       'Introduza um dos códigos de recuperação que guardou.';
+
+  @override
+  String get wallet_key_rotation_recovered =>
+      'O servidor renovou as chaves da sua carteira e foram atualizadas automaticamente. Se partilhou um QR de invoice key, gere um novo.';
+
+  @override
+  String get wallet_key_rotation_unrecoverable =>
+      'As chaves da sua carteira mudaram no servidor e não foi possível atualizá-las. Inicie sessão novamente.';
 }

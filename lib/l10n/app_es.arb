@@ -396,5 +396,7 @@
   "two_factor_enrollment_error": "No se pudo iniciar la configuración de verificación en dos pasos.",
   "two_factor_retry": "Reintentar",
   "two_factor_recovery_ack_error": "No se pudo confirmar que guardaste los códigos. Inténtalo de nuevo.",
-  "two_factor_recovery_code_instructions": "Introduce uno de los códigos de recuperación que guardaste."
+  "two_factor_recovery_code_instructions": "Introduce uno de los códigos de recuperación que guardaste.",
+  "wallet_key_rotation_recovered": "El servidor renovó las claves de tu billetera y se han actualizado automáticamente. Si compartiste un QR de invoice key, genera uno nuevo.",
+  "wallet_key_rotation_unrecoverable": "Las claves de tu billetera cambiaron en el servidor y no se pudieron actualizar. Vuelve a iniciar sesión."
 }

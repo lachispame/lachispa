@@ -396,5 +396,7 @@
   "two_factor_enrollment_error": "Não foi possível iniciar a configuração de dois fatores.",
   "two_factor_retry": "Tentar novamente",
   "two_factor_recovery_ack_error": "Não foi possível confirmar os códigos de recuperação no servidor. Tente novamente.",
-  "two_factor_recovery_code_instructions": "Introduza um dos códigos de recuperação que guardou."
+  "two_factor_recovery_code_instructions": "Introduza um dos códigos de recuperação que guardou.",
+  "wallet_key_rotation_recovered": "O servidor renovou as chaves da sua carteira e foram atualizadas automaticamente. Se partilhou um QR de invoice key, gere um novo.",
+  "wallet_key_rotation_unrecoverable": "As chaves da sua carteira mudaram no servidor e não foi possível atualizá-las. Inicie sessão novamente."
 }
