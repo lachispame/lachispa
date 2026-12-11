@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../core/api/api_error_localization.dart';
 import '../providers/auth_provider.dart';
 import '../providers/server_provider.dart';
+import '../services/auth_service.dart';
 import '../services/user_credentials_service.dart';
 import '../models/saved_user.dart';
 import '../l10n/generated/app_localizations.dart';

@@ -478,9 +478,8 @@ class AuthService {
     String token,
     String serverUrl,
   ) async {
+    final baseUrl = _baseUrlOf(serverUrl);
     try {
-      final baseUrl = _baseUrlOf(serverUrl);
-
       _debugLog('[AUTH_SERVICE] Validating session with server: $baseUrl');
 
       final response = await _dio.get(
