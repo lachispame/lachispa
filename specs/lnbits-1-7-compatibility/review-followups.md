@@ -27,34 +27,50 @@ is empty and a debug build of the same commit shows `<redacted>` for
   print.
 - Added regression tests for each redaction case.
 
+### #137 / #127 — API error taxonomy (`ec5e9eb`)
+
+Verified by CI (analyze + 28 tests) and on device with
+`test-fix-127-api-error-mapping-ec5e9eb`: login, closed registration, invalid
+invoice, send/receive and Lightning Address against `lachispa.me`; a server
+without LNURLP now shows the actionable message without the `Exception:`
+prefix.
+
+- A 404 is `walletKeyStale` only when the detail contains `wallet not found`
+  (case-insensitive); every other 404 stays `unknown`. The `createLNAddress`
+  comment now states that LNbits uses the same message for a rotated key.
+- `ln_address_provider.dart` decides the LNURLP notice with
+  `statusCode == 404` instead of `kind == unknown`.
+- `extractDetail` discards HTML bodies and caps details at 300 characters.
+- `10send_screen.dart` renders `ApiError` with `localizedMessageWithDetail`.
+- Invoice creation/decoding retry the next endpoint on
+  `400/404/405/422/520` and transport errors; `401/403/429` and other 5xx are
+  terminal; `lastException` is set before `continue`.
+- `deleteWallet` uses `/api/v1/wallet` with `keyAuthenticated: true`.
+- `isAuthRejection` no longer includes `forbidden`.
+- `createLNAddress` keeps the server detail (for example "username taken").
+- `_cleanExceptionText` strips Dart's `Exception: ` prefix from Lightning
+  Address errors.
+- Regenerated `lib/l10n/generated/*` and added regression tests.
+
+### #138 / #123 — single login endpoint (`0e27be4`)
+
+Verified by CI and with `test-fix-123-login-single-endpoint-0e27be4`.
+
+- Login requires `statusCode == 200` before `_processLoginResponse`; a `3xx`
+  cannot create a session.
+- Removed the synthetic `session_<timestamp>` token. A `200` without an
+  `access_token` fails explicitly; a 2FA challenge reports that 2FA is required
+  until #140 adds the real flow.
+- `_baseUrlOf` accepts only `http://`/`https://` and strips every trailing
+  slash.
+- `AuthService` accepts an injectable `ApiClient`; tests cover single-request
+  login, `3xx`, tokenless `200`, 2FA challenge, `401` and `429`.
+
 ## Deferred until the lower PRs merge
 
 These items are valid, but they belong to a branch that is stacked above the
 one currently under review. Applying them now would force repeated rebases.
 They are applied bottom-up, one PR at a time.
-
-### #137 / #127 — API error taxonomy
-
-- Require `detail` to contain `wallet not found` before classifying a 404 as
-  `walletKeyStale`; keep a generic 404 as `unknown`.
-- Use `statusCode == 404` (not `kind == unknown`) in
-  `ln_address_provider.dart`.
-- Discard HTML bodies and cap detail length in `extractDetail`.
-- Render `ApiError` with `localizedMessageWithDetail` in `10send_screen.dart`.
-- Restore invoice/decoding fallbacks on `400/404/405/422/520`; keep `401/403/429`
-  and other 5xx terminal; record `lastException` before continuing.
-- Fix `deleteWallet` to use `/api/v1/wallet` with `keyAuthenticated: true`.
-- Remove `forbidden` from `isAuthRejection`.
-- Keep `preimage` out of logs (already added to the shared helper in #136).
-- Regenerate `lib/l10n/generated/*`.
-
-### #138 / #123 — single login endpoint
-
-- Require `statusCode == 200` before processing a login response, or drop
-  `acceptRedirectsAsSuccess` for auth.
-- Tighten `_baseUrlOf` (`http://`/`https://`, multiple trailing slashes).
-- Optional: a clearer message for a 404 on `/api/v1/auth`, and unit tests with an
-  injectable `ApiClient`.
 
 ### #139 / #126 — session invalidation
 
@@ -95,6 +111,10 @@ branch; the #131 PR opens only after the chain merges.
 
 ## Deliberately not implemented now
 
+- **A specific message for a 404 on `/api/v1/auth`.** Today it falls back to the
+  generic message plus the server detail. A "wrong URL or not an LNbits server?"
+  message needs a new `ApiErrorKind` and its seven translations; kept out of
+  #138.
 - **Localization of pre-existing Lightning Address messages.** The provider and
   service still build English strings (extension unavailable, no connectivity,
   wallet not found, etc.). Moving them to the seven locales needs typed errors
