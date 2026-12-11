@@ -976,16 +976,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String get api_error_forbidden => 'У вас нет прав на эту операцию';
 
   @override
-  String get api_error_registration_disabled => 'Этот сервер не разрешает публичную регистрацию';
+  String get api_error_registration_disabled =>
+      'Этот сервер не разрешает публичную регистрацию';
 
   @override
-  String get api_error_account_disabled => 'Эта учётная запись отключена на сервере';
+  String get api_error_account_disabled =>
+      'Эта учётная запись отключена на сервере';
 
   @override
-  String get api_error_wallet_key_stale => 'Ключ вашего кошелька больше недействителен. Перезагрузите кошелёк.';
+  String get api_error_wallet_key_stale =>
+      'Ключ вашего кошелька больше недействителен. Перезагрузите кошелёк.';
 
   @override
-  String get api_error_rate_limited => 'Слишком много попыток. Подождите и повторите.';
+  String get api_error_rate_limited =>
+      'Слишком много попыток. Подождите и повторите.';
 
   @override
   String get api_error_validation => 'Сервер отклонил отправленные данные';
@@ -994,7 +998,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get api_error_server => 'Сервер сейчас недоступен';
 
   @override
-  String get api_error_network => 'Не удаётся подключиться к серверу. Проверьте соединение.';
+  String get api_error_network =>
+      'Не удаётся подключиться к серверу. Проверьте соединение.';
 
   @override
   String get api_error_unknown => 'Неожиданная ошибка сервера';

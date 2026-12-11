@@ -18,6 +18,18 @@ void _debugLog(String message) {
   }
 }
 
+/// Whether a failed endpoint should fall through to the next candidate.
+///
+/// LNbits deployments expose invoice and decode operations under several
+/// paths, so a missing or renamed route may still exist on another path. Only
+/// authentication, throttling and non-520 server failures are definitive.
+bool _shouldTryNextEndpoint(int? statusCode) {
+  if (statusCode == null) return true;
+  if (statusCode == 401 || statusCode == 403 || statusCode == 429) return false;
+  if (statusCode >= 500) return statusCode == 520;
+  return true;
+}
+
 class InvoiceService {
   static const _androidTimeout = Duration(seconds: 30);
   static const _defaultTimeout = Duration(seconds: 20);
@@ -351,17 +363,20 @@ class InvoiceService {
             final statusCode = e.response?.statusCode;
             _debugLog('[INVOICE_SERVICE] ❌ Failed $url: status=$statusCode');
 
-            // 404/405: this endpoint is not available, try the next fallback.
-            if (statusCode == 404 || statusCode == 405) {
-              _debugLog('[INVOICE_SERVICE] Endpoint not available: $url');
+            final apiError = ApiError.fromDio(
+              e,
+              endpoint: url,
+              keyAuthenticated: true,
+            );
+            lastException = apiError;
+
+            if (_shouldTryNextEndpoint(statusCode)) {
+              _debugLog('[INVOICE_SERVICE] Trying next create endpoint');
               continue;
             }
 
-            final apiError = ApiError.fromDio(e, endpoint: url);
-            // A server answer (401/403/422/5xx...) is definitive.
-            if (e.response != null) throw apiError;
-            lastException = apiError;
-            continue;
+            // Authentication, throttling or a server failure: definitive.
+            throw apiError;
           }
 
           _debugLog('[INVOICE_SERVICE] ❌ Failed $url: $e');
@@ -555,15 +570,19 @@ class InvoiceService {
             final statusCode = e.response?.statusCode;
             _debugLog('[INVOICE_SERVICE] ❌ Failed $url: status=$statusCode');
 
-            if (statusCode == 404 || statusCode == 405) {
-              _debugLog('[INVOICE_SERVICE] Endpoint not available: $url');
+            final apiError = ApiError.fromDio(
+              e,
+              endpoint: url,
+              keyAuthenticated: true,
+            );
+            lastException = apiError;
+
+            if (_shouldTryNextEndpoint(statusCode)) {
+              _debugLog('[INVOICE_SERVICE] Trying next decode endpoint');
               continue;
             }
 
-            final apiError = ApiError.fromDio(e, endpoint: url);
-            if (e.response != null) throw apiError;
-            lastException = apiError;
-            continue;
+            throw apiError;
           }
 
           _debugLog('[INVOICE_SERVICE] ❌ Failed $url: $e');

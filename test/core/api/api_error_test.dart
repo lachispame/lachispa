@@ -57,6 +57,23 @@ void main() {
       expect(error.kind, ApiErrorKind.unknown);
     });
 
+    test('404 on a key endpoint with an unrelated detail is not a stale key',
+        () {
+      final error = ApiError.fromDio(
+        _badResponse(404, {'detail': 'Not Found'}),
+        keyAuthenticated: true,
+      );
+      expect(error.kind, ApiErrorKind.unknown);
+    });
+
+    test('404 key endpoint matches the wallet-not-found detail', () {
+      final error = ApiError.fromDio(
+        _badResponse(404, {'detail': 'WALLET NOT FOUND.'}),
+        keyAuthenticated: true,
+      );
+      expect(error.kind, ApiErrorKind.walletKeyStale);
+    });
+
     test('422 is validation and joins FastAPI messages', () {
       final error = ApiError.fromDio(
         _badResponse(422, {
@@ -127,6 +144,23 @@ void main() {
       expect(ApiError.extractDetail(42), isNull);
       expect(ApiError.extractDetail(null), isNull);
     });
+
+    test('HTML error pages are discarded', () {
+      expect(
+        ApiError.extractDetail('<!DOCTYPE html><html>502</html>'),
+        isNull,
+      );
+      expect(
+        ApiError.extractDetail({'detail': '<html>Bad gateway</html>'}),
+        isNull,
+      );
+    });
+
+    test('long details are truncated', () {
+      final detail = ApiError.extractDetail('x' * 1000);
+      expect(detail, isNotNull);
+      expect(detail!.length, lessThanOrEqualTo(ApiError.maxDetailLength + 1));
+    });
   });
 
   group('ApiError safety', () {
@@ -137,6 +171,7 @@ void main() {
       );
       expect(ApiError(ApiErrorKind.network).isAuthRejection, isFalse);
       expect(ApiError(ApiErrorKind.serverError).isAuthRejection, isFalse);
+      expect(ApiError(ApiErrorKind.forbidden).isAuthRejection, isFalse);
     });
 
     test('toString redacts credential-like detail', () {

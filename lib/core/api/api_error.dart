@@ -35,8 +35,9 @@ class ApiError implements Exception {
   /// Classifies a request that completed with an HTTP [statusCode] and [body].
   ///
   /// [keyAuthenticated] must be true for endpoints called with a wallet key
-  /// (`X-Api-Key`). A 404 there means the key no longer resolves to a wallet
-  /// (for example after a server-side key rotation), not a generic 404.
+  /// (`X-Api-Key`). Only a 404 whose detail says the wallet is gone means the
+  /// key no longer resolves to a wallet (for example after a server-side key
+  /// rotation); any other 404 (missing route, proxy HTML page) stays generic.
   factory ApiError.fromResponse(
     int? statusCode,
     Object? body, {
@@ -106,9 +107,10 @@ class ApiError implements Exception {
       return ApiErrorKind.forbidden;
     }
     if (statusCode == 404) {
-      return keyAuthenticated
-          ? ApiErrorKind.walletKeyStale
-          : ApiErrorKind.unknown;
+      if (keyAuthenticated && lower.contains('wallet not found')) {
+        return ApiErrorKind.walletKeyStale;
+      }
+      return ApiErrorKind.unknown;
     }
     if (statusCode == 429) {
       return ApiErrorKind.rateLimited;
@@ -122,6 +124,21 @@ class ApiError implements Exception {
     return ApiErrorKind.unknown;
   }
 
+  /// Maximum length kept from a server detail, so a stray HTML page or a very
+  /// long proxy body cannot flood the UI or the logs.
+  static const int maxDetailLength = 300;
+
+  /// Cleans a raw detail: rejects HTML error pages and caps its length.
+  static String? _cleanDetail(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    // Proxies and captive portals answer with an HTML page; it is not a
+    // user-facing message and must not be shown or logged.
+    if (trimmed.startsWith('<')) return null;
+    if (trimmed.length <= maxDetailLength) return trimmed;
+    return '${trimmed.substring(0, maxDetailLength)}…';
+  }
+
   /// Extracts the human-readable part of an LNbits error body.
   ///
   /// Handles plain strings, `{detail|message|error}`, and FastAPI validation
@@ -129,14 +146,12 @@ class ApiError implements Exception {
   static String? extractDetail(Object? body) {
     if (body == null) return null;
     if (body is String) {
-      final trimmed = body.trim();
-      return trimmed.isEmpty ? null : trimmed;
+      return _cleanDetail(body);
     }
     if (body is Map) {
       final value = body['detail'] ?? body['message'] ?? body['error'];
       if (value is String) {
-        final trimmed = value.trim();
-        return trimmed.isEmpty ? null : trimmed;
+        return _cleanDetail(value);
       }
       if (value is List) {
         final messages = value
@@ -144,7 +159,7 @@ class ApiError implements Exception {
             .map((item) => item['msg'])
             .whereType<String>()
             .toList();
-        if (messages.isNotEmpty) return messages.join('; ');
+        if (messages.isNotEmpty) return _cleanDetail(messages.join('; '));
       }
     }
     return null;
@@ -152,12 +167,13 @@ class ApiError implements Exception {
 
   /// True when the server explicitly rejected the session/credentials.
   ///
-  /// Transient failures (`network`, `serverError`) are deliberately excluded so
-  /// callers do not log the user out on a timeout or a 5xx.
+  /// Transient failures (`network`, `serverError`) and `forbidden` (the account
+  /// is valid but lacks permission for this operation) are deliberately
+  /// excluded so callers do not log the user out on a timeout, a 5xx or a
+  /// permission error.
   bool get isAuthRejection =>
       kind == ApiErrorKind.unauthenticated ||
-      kind == ApiErrorKind.accountDisabled ||
-      kind == ApiErrorKind.forbidden;
+      kind == ApiErrorKind.accountDisabled;
 
   /// English fallback used when no localized string is available.
   String get fallbackMessage {

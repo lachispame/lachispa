@@ -5,6 +5,8 @@ import '11amount_screen.dart';
 import '12invoice_confirm_screen.dart';
 import '../services/invoice_service.dart';
 import '../services/payment_error.dart';
+import '../core/api/api_error.dart';
+import '../core/api/api_error_localization.dart';
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../widgets/qr_scanner_widget.dart';
@@ -154,6 +156,10 @@ class _SendScreenState extends State<SendScreen> {
     } catch (e) {
       if (e is PaymentError) {
         _showErrorSnackBar(_localizePaymentError(e));
+      } else if (e is ApiError) {
+        _showErrorSnackBar(
+          e.localizedMessageWithDetail(AppLocalizations.of(context)!),
+        );
       } else {
         _showErrorSnackBar('${AppLocalizations.of(context)!.send_error_prefix}$e');
       }

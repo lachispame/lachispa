@@ -1884,15 +1884,64 @@ abstract class AppLocalizations {
   /// **'Apunta la cámara al código QR\npara escanear la factura o dirección'**
   String get qr_scanner_instructions;
 
+  /// No description provided for @api_error_unauthenticated.
+  ///
+  /// In es, this message translates to:
+  /// **'Credenciales inválidas'**
   String get api_error_unauthenticated;
+
+  /// No description provided for @api_error_forbidden.
+  ///
+  /// In es, this message translates to:
+  /// **'No tienes permiso para esta operación'**
   String get api_error_forbidden;
+
+  /// No description provided for @api_error_registration_disabled.
+  ///
+  /// In es, this message translates to:
+  /// **'Este servidor no permite el registro público'**
   String get api_error_registration_disabled;
+
+  /// No description provided for @api_error_account_disabled.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta cuenta está deshabilitada en el servidor'**
   String get api_error_account_disabled;
+
+  /// No description provided for @api_error_wallet_key_stale.
+  ///
+  /// In es, this message translates to:
+  /// **'La clave de tu billetera ya no es válida. Recarga la billetera.'**
   String get api_error_wallet_key_stale;
+
+  /// No description provided for @api_error_rate_limited.
+  ///
+  /// In es, this message translates to:
+  /// **'Demasiados intentos. Espera un momento e inténtalo de nuevo.'**
   String get api_error_rate_limited;
+
+  /// No description provided for @api_error_validation.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor rechazó los datos enviados'**
   String get api_error_validation;
+
+  /// No description provided for @api_error_server.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor no está disponible en este momento'**
   String get api_error_server;
+
+  /// No description provided for @api_error_network.
+  ///
+  /// In es, this message translates to:
+  /// **'No se puede conectar con el servidor. Revisa tu conexión.'**
   String get api_error_network;
+
+  /// No description provided for @api_error_unknown.
+  ///
+  /// In es, this message translates to:
+  /// **'Error inesperado del servidor'**
   String get api_error_unknown;
 }
 

@@ -986,16 +986,20 @@ class AppLocalizationsPt extends AppLocalizations {
   String get api_error_forbidden => 'Não tem permissão para esta operação';
 
   @override
-  String get api_error_registration_disabled => 'Este servidor não permite registo público';
+  String get api_error_registration_disabled =>
+      'Este servidor não permite registo público';
 
   @override
-  String get api_error_account_disabled => 'Esta conta está desativada no servidor';
+  String get api_error_account_disabled =>
+      'Esta conta está desativada no servidor';
 
   @override
-  String get api_error_wallet_key_stale => 'A chave da sua carteira já não é válida. Recarregue a carteira.';
+  String get api_error_wallet_key_stale =>
+      'A chave da sua carteira já não é válida. Recarregue a carteira.';
 
   @override
-  String get api_error_rate_limited => 'Demasiadas tentativas. Aguarde um momento e tente novamente.';
+  String get api_error_rate_limited =>
+      'Demasiadas tentativas. Aguarde um momento e tente novamente.';
 
   @override
   String get api_error_validation => 'O servidor rejeitou os dados enviados';
@@ -1004,7 +1008,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get api_error_server => 'O servidor não está disponível neste momento';
 
   @override
-  String get api_error_network => 'Não é possível contactar o servidor. Verifique a ligação.';
+  String get api_error_network =>
+      'Não é possível contactar o servidor. Verifique a ligação.';
 
   @override
   String get api_error_unknown => 'Erro inesperado do servidor';

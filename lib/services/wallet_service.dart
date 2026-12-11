@@ -261,8 +261,8 @@ class WalletService {
     required String walletId,
     required String adminKey,
   }) async {
+    String baseUrl = serverUrl;
     try {
-      String baseUrl = serverUrl;
       if (!baseUrl.startsWith('http')) {
         baseUrl = 'https://$baseUrl';
       }
@@ -282,7 +282,11 @@ class WalletService {
       throw WalletException('Error deleting wallet');
     } on DioException catch (e) {
       print('[WALLET_SERVICE] Error deleting wallet: ${e.message}');
-      throw _walletException(e, '/usermanager/api/v1/wallets', keyAuthenticated: false);
+      throw _walletException(
+        e,
+        '$baseUrl/api/v1/wallet',
+        keyAuthenticated: true,
+      );
     } catch (e) {
       print('[WALLET_SERVICE] Unexpected error: $e');
       throw WalletException('Unexpected error: ${e.toString()}');

@@ -294,8 +294,7 @@ class LNAddressProvider extends ChangeNotifier {
                 '• Verify your credentials\n'
                 '• Logout and login again\n'
                 '• Contact administrator if it persists';
-      } else if (apiError?.kind == ApiErrorKind.unknown ||
-          e.toString().contains('404')) {
+      } else if (apiError?.statusCode == 404) {
         _error = 'LNURLP extension not found in $serverName.\n\n'
                 'The server does not have the extension installed or\n'
                 'it is in a different path. Contact the administrator.';
@@ -407,7 +406,16 @@ class LNAddressProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _error = e is ApiError ? e.fallbackMessage : e.toString();
+      if (e is ApiError) {
+        // Keep the server detail (e.g. "username taken") so the UI can show
+        // something actionable instead of the generic fallback.
+        final detail = e.detail?.trim();
+        _error = (detail != null && detail.isNotEmpty)
+            ? detail
+            : e.fallbackMessage;
+      } else {
+        _error = e.toString();
+      }
       print('[LN_ADDRESS_PROVIDER] Error creando: $_error');
       notifyListeners();
       return false;

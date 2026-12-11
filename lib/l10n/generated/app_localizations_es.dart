@@ -986,25 +986,31 @@ class AppLocalizationsEs extends AppLocalizations {
   String get api_error_forbidden => 'No tienes permiso para esta operación';
 
   @override
-  String get api_error_registration_disabled => 'Este servidor no permite el registro público';
+  String get api_error_registration_disabled =>
+      'Este servidor no permite el registro público';
 
   @override
-  String get api_error_account_disabled => 'Esta cuenta está deshabilitada en el servidor';
+  String get api_error_account_disabled =>
+      'Esta cuenta está deshabilitada en el servidor';
 
   @override
-  String get api_error_wallet_key_stale => 'La clave de tu billetera ya no es válida. Recarga la billetera.';
+  String get api_error_wallet_key_stale =>
+      'La clave de tu billetera ya no es válida. Recarga la billetera.';
 
   @override
-  String get api_error_rate_limited => 'Demasiados intentos. Espera un momento e inténtalo de nuevo.';
+  String get api_error_rate_limited =>
+      'Demasiados intentos. Espera un momento e inténtalo de nuevo.';
 
   @override
   String get api_error_validation => 'El servidor rechazó los datos enviados';
 
   @override
-  String get api_error_server => 'El servidor no está disponible en este momento';
+  String get api_error_server =>
+      'El servidor no está disponible en este momento';
 
   @override
-  String get api_error_network => 'No se puede conectar con el servidor. Revisa tu conexión.';
+  String get api_error_network =>
+      'No se puede conectar con el servidor. Revisa tu conexión.';
 
   @override
   String get api_error_unknown => 'Error inesperado del servidor';
