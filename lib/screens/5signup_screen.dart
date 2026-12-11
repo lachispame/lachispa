@@ -6,6 +6,7 @@ import '../providers/server_provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
 import '6home_screen.dart';
+import '13two_factor_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -95,6 +96,11 @@ class _SignupScreenState extends State<SignupScreen>
           context,
           MaterialPageRoute(builder: (context) => const HomeScreen()),
           (route) => false, // Remove all previous routes
+        );
+      } else if (authProvider.requiresTwoFactor && mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const TwoFactorScreen()),
         );
       }
     } catch (e) {

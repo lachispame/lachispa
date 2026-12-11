@@ -10,6 +10,19 @@ void _debugLog(String message) {
   }
 }
 
+/// Extracts the `two_factor_challenge` value from `set-cookie` headers.
+///
+/// Cookies may arrive folded into a single header separated by commas, so the
+/// value is matched by name instead of splitting the header blindly.
+String? extractTwoFactorChallengeToken(List<String>? setCookieHeaders) {
+  if (setCookieHeaders == null) return null;
+  final joined = setCookieHeaders.join(', ');
+  final match = RegExp(
+    r'(?:^|[;,])\s*two_factor_challenge=([^;,?\s]+)',
+  ).firstMatch(joined);
+  return match?.group(1);
+}
+
 class AuthService {
   final Dio _dio;
   final FlutterSecureStorage _storage;
@@ -82,6 +95,10 @@ class AuthService {
         return LoginResult.error('Invalid server response');
       }
 
+      if (_isTwoFactorRequired(response.data)) {
+        return _twoFactorResult(response, baseUrl, username);
+      }
+
       _debugLog('[AUTH_SERVICE] Login response received');
       return _processLoginResponse(response.data, baseUrl, username);
 
@@ -90,6 +107,135 @@ class AuthService {
     } catch (e) {
       _debugLog('[AUTH_SERVICE] Unexpected login error: $e');
       return LoginResult.error('Unexpected error: ${e.toString()}');
+    }
+  }
+
+  bool _isTwoFactorRequired(dynamic data) {
+    return data is Map && data['two_factor_required'] == true;
+  }
+
+  LoginResult _twoFactorResult(
+    Response<dynamic> response,
+    String serverUrl,
+    String username,
+  ) {
+    final challenge = _extractChallengeToken(response);
+    if (challenge == null) {
+      _debugLog('[AUTH_SERVICE] 2FA challenge cookie missing');
+      return LoginResult.error('Two-factor challenge missing');
+    }
+
+    final data = response.data;
+    final enrollmentRequired =
+        data is Map && data['enrollment_required'] == true;
+
+    _debugLog('[AUTH_SERVICE] Two-factor required '
+        '(enrollment=$enrollmentRequired)');
+
+    return LoginResult.twoFactorRequired(
+      challengeToken: challenge,
+      enrollmentRequired: enrollmentRequired,
+      serverUrl: serverUrl,
+      username: username,
+    );
+  }
+
+  /// Reads the `two_factor_challenge` cookie set by the first-factor login.
+  ///
+  /// Cookies may arrive folded into a single header separated by commas, so
+  /// the value is matched by name instead of splitting the header blindly.
+  String? _extractChallengeToken(Response<dynamic> response) {
+    return extractTwoFactorChallengeToken(response.headers['set-cookie']);
+  }
+
+  /// Starts TOTP enrollment for an account that must configure 2FA.
+  Future<TwoFactorSetup?> beginTwoFactorEnrollment(
+    String challengeToken,
+    String serverUrl,
+  ) async {
+    try {
+      final baseUrl = _baseUrlOf(serverUrl);
+      final response = await _dio.post(
+        '$baseUrl/api/v1/auth/2fa/setup',
+        data: const <String, dynamic>{},
+        options: Options(
+          headers: {'Authorization': 'Bearer $challengeToken'},
+        ),
+      );
+
+      final data = response.data;
+      if (data is! Map) return null;
+      final secret = data['secret']?.toString();
+      final uri = data['uri']?.toString();
+      if (secret == null || uri == null) return null;
+      return TwoFactorSetup(secret: secret, uri: uri);
+    } on DioException catch (e) {
+      _debugLog('[AUTH_SERVICE] 2FA setup failed: ${e.response?.statusCode}');
+      return null;
+    }
+  }
+
+  /// Marks the recovery codes as saved after the user has stored them.
+  /// Required by LNbits before an operator can make 2FA mandatory.
+  Future<bool> acknowledgeRecoveryCodes(String token, String serverUrl) async {
+    try {
+      final baseUrl = _baseUrlOf(serverUrl);
+      final response = await _dio.post(
+        '$baseUrl/api/v1/auth/2fa/recovery/acknowledge',
+        data: const <String, dynamic>{},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      return response.statusCode == 200;
+    } on DioException catch (e) {
+      _debugLog('[AUTH_SERVICE] Recovery acknowledgement failed: '
+          '${e.response?.statusCode}');
+      return false;
+    }
+  }
+
+  /// Verifies the TOTP code using the challenge from the first factor.
+  ///
+  /// [enroll] uses `/2fa/confirm` (first-time enrollment) instead of
+  /// `/2fa/verify`. On success it returns a real session, never a fake token.
+  Future<LoginResult> verifyTwoFactor({
+    required String challengeToken,
+    required String serverUrl,
+    required String username,
+    required String code,
+    bool enroll = false,
+  }) async {
+    try {
+      final baseUrl = _baseUrlOf(serverUrl);
+      final path = enroll
+          ? '/api/v1/auth/2fa/confirm'
+          : '/api/v1/auth/2fa/verify';
+
+      final response = await _dio.post(
+        '$baseUrl$path',
+        data: {'code': code.trim()},
+        options: Options(
+          headers: {'Authorization': 'Bearer $challengeToken'},
+        ),
+      );
+
+      final result = _processLoginResponse(response.data, baseUrl, username);
+      if (result.isSuccess) {
+        final data = response.data;
+        final codes = data is Map ? data['recovery_codes'] : null;
+        if (codes is List) {
+          return result.copyWithRecoveryCodes(
+            codes.map((value) => value.toString()).toList(),
+          );
+        }
+      }
+      return result;
+    } on DioException catch (e) {
+      final apiError = ApiError.fromDio(
+        e,
+        endpoint: '/api/v1/auth/2fa',
+      );
+      _debugLog('[AUTH_SERVICE] 2FA verification failed: ${apiError.kind.name}');
+      return LoginResult.error(apiError.fallbackMessage, apiError: apiError);
     }
   }
 
@@ -311,6 +457,9 @@ class AuthService {
 
         if (response.statusCode == 200 || response.statusCode == 201) {
           _debugLog('[AUTH_SERVICE] User created successfully with ${endpoint['name']}: ${response.statusCode}');
+          if (_isTwoFactorRequired(response.data)) {
+            return _twoFactorResult(response, baseUrl, username);
+          }
           return _processSignupResponse(response.data, serverUrl, username);
         } else {
           _debugLog('[AUTH_SERVICE] ${endpoint['name']} - Unexpected status: ${response.statusCode}');
@@ -602,6 +751,12 @@ class LoginResult {
   final ApiError? apiError;
   final LoginFailureReason? failureReason;
 
+  /// True when the first factor succeeded and a TOTP code is still required.
+  final bool requiresTwoFactor;
+  final bool enrollmentRequired;
+  final String? challengeToken;
+  final List<String>? recoveryCodes;
+
   LoginResult._({
     required this.isSuccess,
     this.token,
@@ -611,6 +766,10 @@ class LoginResult {
     this.error,
     this.apiError,
     this.failureReason,
+    this.requiresTwoFactor = false,
+    this.enrollmentRequired = false,
+    this.challengeToken,
+    this.recoveryCodes,
   });
 
   factory LoginResult.success({
@@ -640,6 +799,46 @@ class LoginResult {
       failureReason: failureReason,
     );
   }
+
+  factory LoginResult.twoFactorRequired({
+    required String challengeToken,
+    required bool enrollmentRequired,
+    required String serverUrl,
+    required String username,
+  }) {
+    return LoginResult._(
+      isSuccess: false,
+      requiresTwoFactor: true,
+      challengeToken: challengeToken,
+      enrollmentRequired: enrollmentRequired,
+      serverUrl: serverUrl,
+      username: username,
+    );
+  }
+
+  LoginResult copyWithRecoveryCodes(List<String> codes) {
+    return LoginResult._(
+      isSuccess: isSuccess,
+      token: token,
+      userId: userId,
+      serverUrl: serverUrl,
+      username: username,
+      error: error,
+      apiError: apiError,
+      requiresTwoFactor: requiresTwoFactor,
+      enrollmentRequired: enrollmentRequired,
+      challengeToken: challengeToken,
+      recoveryCodes: codes,
+    );
+  }
+}
+
+/// Secret and provisioning URI for first-time TOTP enrollment.
+class TwoFactorSetup {
+  final String secret;
+  final String uri;
+
+  const TwoFactorSetup({required this.secret, required this.uri});
 }
 
 class SessionData {

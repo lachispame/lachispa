@@ -10,6 +10,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
 import '5signup_screen.dart';
 import '6home_screen.dart';
+import '13two_factor_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -559,6 +560,19 @@ class _LoginScreenState extends State<LoginScreen>
           print('[LoginScreen] Navigation completed successfully');
         } else {
           print('[LoginScreen] Widget desmontado, no se puede navegar');
+        }
+      } else if (authProvider.requiresTwoFactor) {
+        print('[LoginScreen] Two-factor verification required');
+        _hasNavigated = true;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const TwoFactorScreen()),
+        );
+        // Coming back from the 2FA screen (cancel) re-enables the form and
+        // drops the pending challenge.
+        if (mounted) {
+          authProvider.cancelTwoFactor();
+          _hasNavigated = false;
         }
       } else {
         print('[LoginScreen] Login failed');

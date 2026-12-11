@@ -1046,4 +1046,44 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get session_end_unknown =>
       'Deine Sitzung ist nicht mehr gültig. Bitte melde dich erneut an.';
+
+  @override
+  String get two_factor_title => 'Zwei-Faktor-Verifizierung';
+
+  @override
+  String get two_factor_instructions =>
+      'Gib den 6-stelligen Code aus deiner Authenticator-App ein.';
+
+  @override
+  String get two_factor_code_label => 'Code';
+
+  @override
+  String get two_factor_verify => 'Bestätigen';
+
+  @override
+  String get two_factor_enrollment_title =>
+      'Zwei-Faktor-Verifizierung einrichten';
+
+  @override
+  String get two_factor_enrollment_instructions =>
+      'Füge dieses Konto deiner Authenticator-App (Google Authenticator, Aegis usw.) hinzu und gib dann den erzeugten Code ein.';
+
+  @override
+  String get two_factor_secret_label => 'Manueller Schlüssel';
+
+  @override
+  String get two_factor_invalid_code => 'Ungültiger Code. Versuche es erneut.';
+
+  @override
+  String get two_factor_recovery_title => 'Wiederherstellungscodes';
+
+  @override
+  String get two_factor_recovery_instructions =>
+      'Bewahre diese Codes sicher auf. Sie werden nicht erneut angezeigt.';
+
+  @override
+  String get two_factor_continue => 'Weiter';
+
+  @override
+  String get two_factor_cancel => 'Abbrechen';
 }
