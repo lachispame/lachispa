@@ -5,6 +5,14 @@ import '../core/api/api_error.dart';
 import '../services/ln_address_service.dart';
 import '../services/lightning_address_resolver.dart';
 
+/// Removes Dart's `Exception: ` prefix so raw exception types stay out of the
+/// user-facing error text.
+String _cleanExceptionText(Object error) {
+  final text = error.toString();
+  const prefix = 'Exception: ';
+  return text.startsWith(prefix) ? text.substring(prefix.length) : text;
+}
+
 class LNAddressProvider extends ChangeNotifier {
   final LNAddressService _lnAddressService;
   final LightningAddressResolver _lightningResolver;
@@ -313,7 +321,7 @@ class LNAddressProvider extends ChangeNotifier {
                 'The server blocks requests from browsers.\n'
                 'Try using the mobile app instead.';
       } else {
-        _error = 'Unexpected error in $serverName:\n${e.toString()}';
+        _error = 'Unexpected error in $serverName:\n${_cleanExceptionText(e)}';
         print('[LN_ADDRESS_PROVIDER] 💡 Consider using forceCapabilityRecheck() to retry');
       }
       print('[LN_ADDRESS_PROVIDER] Error loading: $_error');
@@ -414,7 +422,7 @@ class LNAddressProvider extends ChangeNotifier {
             ? detail
             : e.fallbackMessage;
       } else {
-        _error = e.toString();
+        _error = _cleanExceptionText(e);
       }
       print('[LN_ADDRESS_PROVIDER] Error creando: $_error');
       notifyListeners();
@@ -447,7 +455,7 @@ class LNAddressProvider extends ChangeNotifier {
         return false;
       }
     } catch (e) {
-      _error = e.toString();
+      _error = _cleanExceptionText(e);
       print('[LN_ADDRESS_PROVIDER] Error deleting: $_error');
       notifyListeners();
       return false;
@@ -509,7 +517,7 @@ class LNAddressProvider extends ChangeNotifier {
       return metadata;
     } catch (e) {
       print('[LN_ADDRESS_PROVIDER] Error resolving Lightning Address: $e');
-      _error = 'Error resolving Lightning Address: $e';
+      _error = 'Error resolving Lightning Address: ${_cleanExceptionText(e)}';
       notifyListeners();
       return null;
     }
@@ -544,7 +552,7 @@ class LNAddressProvider extends ChangeNotifier {
       return bolt11;
     } catch (e) {
       print('[LN_ADDRESS_PROVIDER] Error generating invoice: $e');
-      _error = 'Error generating invoice: $e';
+      _error = 'Error generating invoice: ${_cleanExceptionText(e)}';
       notifyListeners();
       return null;
     }
@@ -615,7 +623,7 @@ class LNAddressProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _error = 'Error marking as default: $e';
+      _error = 'Error marking as default: ${_cleanExceptionText(e)}';
       print('[LN_ADDRESS_PROVIDER] Error marking as default: $_error');
       notifyListeners();
       return false;
