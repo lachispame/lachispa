@@ -26,6 +26,7 @@ const List<String> _sensitiveKeyFragments = <String>[
   'invoicekey',
   'inkey',
   'challenge',
+  'preimage',
 ];
 
 bool isSensitiveKey(String key) {
@@ -62,18 +63,26 @@ final RegExp _bearerPattern = RegExp(
   caseSensitive: false,
 );
 
+// Keep this list in sync with `_sensitiveKeyFragments`; it is the text form of
+// the same credential names, plus the header names used in free-form logs.
+const String _secretKeyPattern =
+    r'''(?:authorization|proxy-authorization|set-cookie|cookie|password|'''
+    r'''passwd|secret|access_token|refresh_token|token|api[_-]?key|apikey|'''
+    r'''admin[_-]?key|adminkey|invoice[_-]?key|invoicekey|inkey|challenge|'''
+    r'''preimage)''';
+
 final RegExp _quotedSecretPattern = RegExp(
-  r'''(["']?(?:password|passwd|secret|access_token|refresh_token|token|api[_-]?key|admin[_-]?key|invoice[_-]?key|inkey|challenge|cookie)["']?\s*[:=]\s*)("[^"]*"|'[^']*')''',
+  '(["\']?$_secretKeyPattern["\']?\\s*[:=]\\s*)'
+  r'''("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')''',
   caseSensitive: false,
 );
 
-final RegExp _headerSecretPattern = RegExp(
-  r'(x-api-key|authorization|cookie|set-cookie)\s*[:=]\s*[^,;\s]+',
-  caseSensitive: false,
-);
-
-final RegExp _querySecretPattern = RegExp(
-  r'((?:access_token|refresh_token|token|api_key|admin_key|invoice_key|password|cookie)=)[^&\s]+',
+// Handles `key: value` and `key=value` forms that are not quoted, including
+// Dart's `Map.toString()` output (`{password: hunter2, adminkey: secret}`).
+// The value stops at the next record separator so adjacent fields survive.
+final RegExp _assignmentSecretPattern = RegExp(
+  '(["\']?$_secretKeyPattern["\']?\\s*[:=]\\s*)'
+  r'([^,}&}\r\n]+)',
   caseSensitive: false,
 );
 
@@ -90,11 +99,7 @@ String redactText(String input) {
         (m) => '${m.group(1)}"$redactedPlaceholder"',
       )
       .replaceAllMapped(
-        _headerSecretPattern,
-        (m) => '${m.group(1)}: $redactedPlaceholder',
-      )
-      .replaceAllMapped(
-        _querySecretPattern,
+        _assignmentSecretPattern,
         (m) => '${m.group(1)}$redactedPlaceholder',
       );
 }

@@ -108,45 +108,20 @@ class _LoginScreenState extends State<LoginScreen>
       });
       print('[LoginScreen] Current server initialized: $_currentServerUrl');
       _loadInitialUsers();
-      _debugPrintAllUsers();
     });
-  }
-  
-  Future<void> _debugPrintAllUsers() async {
-    try {
-      final allUsers = await _credentialsService.getAllUsers();
-      print('[LoginScreen] === DEBUG: All users in DB ===');
-      for (final user in allUsers) {
-        print('[LoginScreen] ${user.username} @ ${user.serverUrl} (remember: ${user.rememberPassword})');
-      }
-      print('[LoginScreen] === Total: ${allUsers.length} users ===');
-    } catch (e) {
-      print('[LoginScreen] Error en debug: $e');
-    }
   }
   
   Future<void> _loadInitialUsers() async {
     try {
-      print('[LoginScreen] Loading initial users for server: $_currentServerUrl');
-      
-      // Debug: Check all users first
-      final allUsers = await _credentialsService.getAllUsers();
-      print('[LoginScreen] Total users in DB: ${allUsers.length}');
-      for (final user in allUsers) {
-        print('[LoginScreen] 👤 ${user.username} @ ${user.serverUrl} (remember: ${user.rememberPassword})');
-      }
-      
-      // Load users for current server
+      // Load users for current server. Do not log the saved usernames or
+      // server URLs: they are account identifiers.
       final users = await _credentialsService.getSavedUsers(_currentServerUrl);
-      print('[LoginScreen] Users for current server: ${users.length}');
       
       if (users.isNotEmpty) {
         setState(() {
           _usernameSuggestions = users.map((user) => user.username).toList();
         });
-        print('[LoginScreen] Suggestions updated: $_usernameSuggestions');
       } else {
-        print('[LoginScreen] No saved users found for this server');
         setState(() {
           _usernameSuggestions = [];
         });

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import '../models/ln_address.dart';
+import '../core/api/redaction.dart';
 import '../core/utils/proxy_config.dart';
 import 'app_info_service.dart';
 
@@ -34,6 +35,8 @@ class LNAddressService {
     _dio.interceptors.add(LogInterceptor(
       requestBody: false,
       responseBody: false,
+      requestHeader: false,
+      responseHeader: false,
       logPrint: (object) {
         _debugLog('[LN_ADDRESS_SERVICE] $object');
       },
@@ -45,9 +48,9 @@ class LNAddressService {
     _invoiceKey = invoiceKey;
     _adminKey = adminKey;
     
-    _debugLog('[LN_ADDRESS_SERVICE] Setting up LNURLP authentication...');
-    _debugLog('[LN_ADDRESS_SERVICE] - Invoice Key: ${invoiceKey.substring(0, 8)}...');
-    _debugLog('[LN_ADDRESS_SERVICE] - Admin Key: ${adminKey.substring(0, 8)}...');
+    _debugLog('[LN_ADDRESS_SERVICE] Setting up LNURLP authentication '
+        '(invoice key: ${invoiceKey.isEmpty ? "missing" : "present"}, '
+        'admin key: ${adminKey.isEmpty ? "missing" : "present"})');
   }
   
   String _invoiceKey = '';
@@ -71,10 +74,9 @@ class LNAddressService {
     _dio.options.headers['User-Agent'] = AppInfoService.getUserAgent('Web');
     _dio.options.headers['X-Api-Key'] = _adminKey;
     
-    _debugLog('[LN_ADDRESS_SERVICE] 🔐 Setting up write headers:');
-    _debugLog('[LN_ADDRESS_SERVICE]   Admin Key: ${_adminKey.isNotEmpty ? _adminKey.substring(0, 8) + "..." : "EMPTY"}');
-    _debugLog('[LN_ADDRESS_SERVICE]   Invoice Key: ${_invoiceKey.isNotEmpty ? _invoiceKey.substring(0, 8) + "..." : "EMPTY"}');
-    
+    _debugLog('[LN_ADDRESS_SERVICE] Setting up write headers '
+        '(admin key: ${_adminKey.isEmpty ? "missing" : "present"})');
+
     if (_adminKey.isEmpty) {
       _debugLog('[LN_ADDRESS_SERVICE] ⚠️ EMPTY ADMIN KEY - this will cause authentication error');
     }
@@ -89,7 +91,8 @@ class LNAddressService {
     _dio.options.headers['X-Api-Key'] = adminKey;
     _dio.options.headers['Authorization'] = 'Bearer $adminKey';
     
-    _debugLog('[LN_ADDRESS_SERVICE] Admin key configured: ${adminKey.substring(0, 8)}...');
+    _debugLog('[LN_ADDRESS_SERVICE] Admin key configured: '
+        '${adminKey.isEmpty ? "missing" : "present"}');
   }
 
   // Get all Lightning Addresses
@@ -103,7 +106,6 @@ class LNAddressService {
     for (final endpoint in endpoints) {
       try {
         _debugLog('[LN_ADDRESS_SERVICE] Testing endpoint: $_baseUrl$endpoint');
-        _debugLog('[LN_ADDRESS_SERVICE] Headers: ${_dio.options.headers}');
         
         final response = await _dio.get(endpoint);
         
@@ -334,7 +336,6 @@ class LNAddressService {
       }
 
       _setWriteHeaders();
-      _debugLog('[LN_ADDRESS_SERVICE] Headers: ${_dio.options.headers}');
 
       final endpoints = _getOptimizedEndpoints();
       
@@ -400,8 +401,7 @@ class LNAddressService {
         _debugLog('[LN_ADDRESS_SERVICE] DioException details:');
         _debugLog('[LN_ADDRESS_SERVICE]   Type: ${e.type}');
         _debugLog('[LN_ADDRESS_SERVICE]   Status: ${e.response?.statusCode}');
-        _debugLog('[LN_ADDRESS_SERVICE]   Data: ${e.response?.data}');
-        _debugLog('[LN_ADDRESS_SERVICE]   Headers: ${e.response?.headers}');
+        _debugLog('[LN_ADDRESS_SERVICE]   Data: ${redactForLog(e.response?.data)}');
         
         // Specific connection error handling
         if (e.type == DioExceptionType.connectionError) {
@@ -420,7 +420,7 @@ class LNAddressService {
                   '3. 🛠️ Create manually with curl:\n\n' +
                   'curl -X POST https://lachispa.me/lnurlp/api/v1/links \\\\\n' +
                   '  -H "Content-Type: application/json" \\\\\n' +
-                  '  -H "X-Api-Key: ${_adminKey.substring(0, 8)}..." \\\\\n' +
+                  '  -H "X-Api-Key: <ADMIN_KEY>" \\\\\n' +
                   '  -d \'{"username": "$username", "description": "Lightning Address", "amount": 0, "max": 50000000000, "min": 1, "comment_chars": 500}\'\n\n' +
                   '💡 CONFIRMED:\n' +
                   '• Functional endpoint: /lnurlp/api/v1/links ✅\n' +
@@ -562,7 +562,6 @@ class LNAddressService {
       _debugLog('[LN_ADDRESS_SERVICE] Deleting Lightning Address: $id');
       
       _setWriteHeaders();
-      _debugLog('[LN_ADDRESS_SERVICE] Headers: ${_dio.options.headers}');
       
       final response = await _dio.delete('/lnurlp/api/v1/links/$id');
       
@@ -595,7 +594,6 @@ class LNAddressService {
       _debugLog('[LN_ADDRESS_SERVICE] Checking LNURLP extension availability...');
       
       _setReadHeaders();
-      _debugLog('[LN_ADDRESS_SERVICE] Headers: ${_dio.options.headers}');
       
       final endpoints = _getOptimizedEndpoints();
       

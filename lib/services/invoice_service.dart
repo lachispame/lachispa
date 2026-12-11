@@ -1683,7 +1683,9 @@ class InvoiceService {
       final statusCode = error.response?.statusCode;
       final responseData = error.response?.data?.toString()?.toLowerCase() ?? '';
       
-      _debugLog('[INVOICE_SERVICE] Analyzing error - Status: $statusCode, Data: ${redactForLog(responseData)}');
+      // Log the original response object so `redactForLog` can mask sensitive
+      // keys. `responseData` is only for classification.
+      _debugLog('[INVOICE_SERVICE] Analyzing error - Status: $statusCode, Data: ${redactForLog(error.response?.data)}');
       
       // Analyze by status code first
       switch (statusCode) {

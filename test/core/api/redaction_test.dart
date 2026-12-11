@@ -77,6 +77,58 @@ void main() {
       expect(redacted, isNot(contains('hunter2')));
     });
 
+    test('redacts the complete Authorization value including the scheme', () {
+      final redacted = redactText('Authorization: Basic dXNlcjpwYXNz');
+
+      expect(redacted, isNot(contains('Basic')));
+      expect(redacted, isNot(contains('dXNlcjpwYXNz')));
+    });
+
+    test('redacts every cookie pair, not only the first', () {
+      final redacted = redactText('Cookie: sid=abc; session=def');
+
+      expect(redacted, isNot(contains('sid=abc')));
+      expect(redacted, isNot(contains('session=def')));
+    });
+
+    test('redacts quoted authorization fields in JSON', () {
+      final redacted = redactText(
+        '{"Authorization":"Basic dXNlcjpwYXNz","user":"alice"}',
+      );
+
+      expect(redacted, isNot(contains('dXNlcjpwYXNz')));
+      expect(redacted, contains('alice'));
+    });
+
+    test('redacts escaped quotes inside a quoted credential value', () {
+      final redacted = redactText(
+        '{"password":"pa\\"ss","user":"alice"}',
+      );
+
+      expect(redacted, isNot(contains('pa\\"ss')));
+      expect(redacted, contains('alice'));
+    });
+
+    test('redacts unquoted colon assignments and Dart map text', () {
+      final redacted = redactText(
+        '{password: hunter2, adminkey: secret123, username: alice}',
+      );
+
+      expect(redacted, isNot(contains('hunter2')));
+      expect(redacted, isNot(contains('secret123')));
+      expect(redacted, contains('alice'));
+    });
+
+    test('redacts a bare unquoted assignment', () {
+      expect(redactText('password: hunter2'), isNot(contains('hunter2')));
+    });
+
+    test('redacts payment preimages', () {
+      final redacted = redactText('preimage: 0123456789abcdef');
+
+      expect(redacted, isNot(contains('0123456789abcdef')));
+    });
+
     test('leaves harmless text untouched', () {
       expect(
         redactText('Invoice created for 1000 sats'),

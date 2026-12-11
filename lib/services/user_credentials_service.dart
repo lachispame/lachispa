@@ -262,12 +262,9 @@ class UserCredentialsService {
           final password = parts[0];
           final storedVerificationHash = parts[1];
           
-          print('[UserCredentialsService] Extracted password: ${password.length} characters');
-          print('[UserCredentialsService] Stored verification hash: $storedVerificationHash');
-          
-          // Recreate verification hash
+          // Recreate verification hash. Never log the stored or expected
+          // hash: both are derived from the password and salt.
           final expectedVerificationHash = sha256.convert(utf8.encode(password + salt)).toString().substring(0, 16);
-          print('[UserCredentialsService] Expected verification hash: $expectedVerificationHash');
           
           // Verify that verification hash matches
           if (storedVerificationHash == expectedVerificationHash) {
