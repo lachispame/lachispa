@@ -54,9 +54,12 @@ class _FakeWalletService extends WalletService {
     if (pendingReload != null && listCalls >= 2) {
       return pendingReload!.future;
     }
+    // The first load mirrors the keys the user already had; a later load
+    // simulates the server having rotated them.
+    final adminKey = listCalls == 1 ? 'old-admin' : adminKeyAfterRotation;
     return [
-      _wallet('w1', adminKey: adminKeyAfterRotation),
-      _wallet('w2', adminKey: adminKeyAfterRotation),
+      _wallet('w1', adminKey: adminKey),
+      _wallet('w2', adminKey: adminKey),
     ];
   }
 
