@@ -9,7 +9,10 @@ delivery order remains in [spec.md](./spec.md#delivery-order-and-issue-triage).
 ### #136 / #130 — credential log redaction (`bbf7a00`)
 
 Verified by CI: 13/13 redaction tests, `arm64-v8a` debug APK and
-`test-fix-130-redact-api-logs-bbf7a00` prerelease. Device verification pending.
+`test-fix-130-redact-api-logs-bbf7a00` prerelease. Verified on device
+(`arm64-v8a`, non-2FA account): login, send, receive and decode; the leak grep
+is empty and a debug build of the same commit shows `<redacted>` for
+`X-API-KEY`, `payment_secret` and `preimage`.
 
 - Removed the password-verifier and length prints in
   `user_credentials_service.dart`.
