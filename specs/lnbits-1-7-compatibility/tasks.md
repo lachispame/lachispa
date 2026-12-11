@@ -5,14 +5,14 @@
 **Prerequisites**: `spec.md`, `plan.md`, `research.md`, `data-model.md`,
 `contracts/lnbits-api.md`, `quickstart.md`
 
-**Delivery rule**: every code task ends with a CI test release
-(the maintainer's fork workflow, arm64-v8a, debug-signed) and a device
-test by the user. **No task may be verified by a local build.** Open the PR to
-`lachispame/lachispa` only after the user confirms the release.
+**Delivery rule**: every code task ends with a device test of a debug-signed
+`arm64-v8a` APK (built by CI or locally). Open the PR to `lachispame/lachispa`
+only after the user confirms the release.
 
-**Order**: tasks are ordered simplest → most complex within the dependency
-graph. `#130` is the easiest release; `#127` is the leverage point; `#122` is the
-largest.
+**Order**: the canonical delivery order is defined in
+[`spec.md`](./spec.md#delivery-order-and-issue-triage); the phases below follow
+it. `#130` is the easiest release; `#127` is the leverage point (and absorbs
+#124); `#122` is the largest.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -24,26 +24,16 @@ largest.
 
 ## Phase 1: Setup and delivery channel (OPS)
 
-- [ ] T001 Create `docs/sdd-agents-spec-kit` from `main` and commit the Spec Kit
-      scaffolding (`.specify/`, `.github/skills/speckit-*`,
-      `.opencode/commands/speckit.*`, `.ignore`).
-- [ ] T002 [P] Add `AGENTS.md` with the no-local-build rule, branch → CI test
-      release → device test → PR loop, and spec-driven workflow.
-- [ ] T003 [P] Add `.specify/memory/constitution.md` with the five project
-      principles from the spec-kit constitution.
-- [ ] T004 [P] Add `specs/lnbits-1-7-compatibility/spec.md`, `plan.md`,
+- [x] T002 [P] Add `AGENTS.md` with the branch → APK → device test → PR loop and
+      the repository engineering principles.
+- [x] T004 [P] Add `specs/lnbits-1-7-compatibility/spec.md`, `plan.md`,
       `research.md`, `data-model.md`, `quickstart.md`,
       `contracts/lnbits-api.md` and `checklists/requirements.md`.
-- [ ] T005 Ensure the **maintainer's fork** (`Delgado74/lachispa:main`) has the
-      manual `Test release (arm64-v8a)` workflow with a free-text branch input.
-      This workflow is personal tooling and MUST NOT be added to a feature
-      branch or upstream PR.
-- [ ] T006 Keep the conditional `flutter test` step in the fork workflow (runs
-      only when `test/` exists) so builds stay on GitHub only.
-- [ ] T007 Open a docs PR to `lachispame/lachispa` for this branch after review;
+- [x] T007 Open a docs PR to `lachispame/lachispa` for this branch after review;
       it carries no APK behavior change.
 
-**Checkpoint**: CI can produce a test APK for any branch; SDD artifacts exist.
+**Checkpoint**: the spec documents and agent rules exist; the feature is ready
+for implementation.
 
 ---
 
@@ -53,18 +43,22 @@ largest.
 
 - [ ] T008 [US2] Add a redaction helper (headers + body) in
       `lib/core/api/api_client.dart` or a small `lib/core/api/redaction.dart`.
-- [ ] T009 [US2] Remove `LogInterceptor`/`print` of headers and bodies in
-      `lib/services/wallet_service.dart`; keep non-sensitive lifecycle logs.
-- [ ] T010 [P] [US2] Remove the `X-Api-Key`/header printing path in
-      `lib/services/invoice_service.dart`.
-- [ ] T011 [P] [US2] Audit and remove secret-bearing prints in
+- [ ] T009 [US2] Redact the remaining Dio logging: in
+      `lib/services/invoice_service.dart` disable header logging on Android and
+      remove the header print (~line 348); in `lib/services/ln_address_service.dart`
+      (~lines 34-40) set `requestHeader = false` so Dio does not log `X-Api-Key`.
+      The `wallet_service.dart` interceptor already disables bodies and headers;
+      keep it that way.
+- [ ] T010 [P] [US2] Audit and remove secret-bearing prints in
       `lib/services/auth_service.dart`, `lib/services/user_credentials_service.dart`
       and `lib/providers/*.dart`.
+- [ ] T011 [P] [US2] Confirm `lib/services/wallet_service.dart` never logs request
+      headers or bodies and that no print exposes a key, token or cookie.
 - [ ] T012 [US2] Add a focused test asserting redaction of `X-Api-Key`,
       `Authorization`, `cookie_access_token` and `password` in
       `test/core/api/redaction_test.dart`.
 - [ ] T013 [US2] **Test release gate**: push branch `fix/130-redact-api-logs`,
-      user installs arm64-v8a prerelease, triggers login/send/receive, confirms
+      user installs the arm64-v8a debug APK, triggers login/send/receive, confirms
       no secret appears in `adb logcat` (user-side check).
 
 **Checkpoint**: #130 can be PR'd independently.
@@ -128,7 +122,11 @@ intercept the 2FA body.
 
 ---
 
-## Phase 5: Registration-disabled message (#124, US2)
+## Phase 5: Registration-disabled message (#124, US2) — absorbed into #127
+
+> **Absorbed into #127.** The registration-disabled classification and message
+> ship with the central error taxonomy, so this phase has no separate branch.
+> The tasks are kept for traceability.
 
 - [ ] T029 [US2] In `lib/services/auth_service.dart`, stop `_trySignupMethods`
       on the first explicit 403 from `/api/v1/auth/register`; continue only on
@@ -173,78 +171,78 @@ not log the user out.
 
 ---
 
-## Phase 7: Wallet-key rotation recovery (#125, US3)
+## Phase 7: 2FA login and enrollment (#122, US1) — largest
 
-- [ ] T044 [US3] Add `initializeWallets(..., bool force = false)` and a
+**Goal**: Real 2FA flow, no synthetic tokens.
+
+- [ ] T044 [US1] Extend `LoginResult` in `lib/services/auth_service.dart` with
+      `requiresTwoFactor(challengeToken, enrollmentRequired)`; delete both
+      synthetic-token branches.
+- [ ] T045 [US1] Parse `Set-Cookie: two_factor_challenge` in one method; keep it
+      in memory with a 5-minute expiry; never persist it.
+- [ ] T046 [US1] Discard any response with neither `access_token` nor
+      `two_factor_required` as a malformed success.
+- [ ] T047 [US1] Add 2FA service methods: `verifyTwoFactor(code)`,
+      `startTwoFactorSetup()`, `confirmTwoFactor(code)` using
+      `Authorization: Bearer <challenge>` and `POST /api/v1/auth/2fa/*`.
+- [ ] T048 [US1] Add `lib/screens/4b_two_factor_screen.dart`: 6-digit input,
+      retry on wrong code, back-to-login, expiry handling, QR + secret +
+      recovery-codes confirmation for enrollment.
+- [ ] T049 [US1] Wire `lib/providers/auth_provider.dart`:
+      `login → requiresTwoFactor → screen → verify/confirm → save real session`.
+- [ ] T050 [US1] Update signup handling so a 2FA-required signup enters the same
+      flow; never persist `new_user_*`.
+- [ ] T051 [P] [US1] Add all 2FA strings to the seven ARBs.
+- [ ] T052 [US1] Tests: 2FA-off unchanged, verify success, wrong code, expired
+      challenge, enrollment setup/confirm, signup 2FA, malformed 200.
+- [ ] T053 [US1] **Test release gate** for `feat/122-two-factor-auth` with 2FA
+      off, enrolled, mandatory, and enrollment-required accounts.
+
+**Checkpoint**: no code path can create `session_*` or `new_user_*`; 2FA reaches
+a real wallet.
+
+---
+
+## Phase 8: Wallet-key rotation recovery (#125, US3)
+
+- [ ] T054 [US3] Add `initializeWallets(..., bool force = false)` and a
       `reloadWallets()` in `lib/providers/wallet_provider.dart`; never mark
       initialized on failure.
-- [ ] T045 [US3] Preserve the preferred wallet by id when it still exists.
-- [ ] T046 [US3] In `lib/services/wallet_service.dart`, classify a 404 on a
+- [ ] T055 [US3] Preserve the preferred wallet by id when it still exists.
+- [ ] T056 [US3] In `lib/services/wallet_service.dart`, classify a 404 on a
       key-authenticated wallet endpoint as `walletKeyStale` using the endpoint
       context (not every 404).
-- [ ] T047 [US3] In `refreshPrimaryBalance`, `getWalletTransactions` and other
+- [ ] T057 [US3] In `refreshPrimaryBalance`, `getWalletTransactions` and other
       key operations, on `walletKeyStale`: refresh once, retry once, then show
       the recovery message. No loops, no credential deletion.
-- [ ] T048 [P] [US3] If the Invoice Key QR screen exists (PR #99), warn that the
+- [ ] T058 [P] [US3] If the Invoice Key QR screen exists (PR #99), warn that the
       QR must be regenerated after rotation.
-- [ ] T049 [P] [US3] Add recovery strings to all seven ARBs.
-- [ ] T050 [US3] Tests for stale-key classify, one-refresh/one-retry limit,
+- [ ] T059 [P] [US3] Add recovery strings to all seven ARBs.
+- [ ] T060 [US3] Tests for stale-key classify, one-refresh/one-retry limit,
       preserved preferred wallet, and no local deletion.
-- [ ] T051 [US3] **Test release gate** for `fix/125-wallet-key-rotation`,
+- [ ] T061 [US3] **Test release gate** for `fix/125-wallet-key-rotation`,
       including a real `reset-keys` on the test instance.
 
 **Checkpoint**: key reset recovers without app restart and without data loss.
 
 ---
 
-## Phase 8: Least-privilege reads (#131, US2)
+## Phase 9: Least-privilege reads (#131, US2)
 
-- [ ] T052 [US2] Inventory read operations in `lib/services/wallet_service.dart`
+- [ ] T062 [US2] Inventory read operations in `lib/services/wallet_service.dart`
       and `lib/services/invoice_service.dart` and match them to LNbits
       key requirements.
-- [ ] T053 [US2] Use `inKey` for reads that accept the invoice key (for example
+- [ ] T063 [US2] Use `inKey` for reads that accept the invoice key (for example
       `GET /api/v1/wallet`); keep `adminKey` for writes.
-- [ ] T054 [US2] Fall back to `adminKey` only when the server rejects the invoice
+- [ ] T064 [US2] Fall back to `adminKey` only when the server rejects the invoice
       key on an endpoint that genuinely requires admin; log the fallback without
       keys.
-- [ ] T055 [P] [US2] Ensure `WalletInfo` parsing keeps both keys and never
+- [ ] T065 [P] [US2] Ensure `WalletInfo` parsing keeps both keys and never
       substitutes one for the other.
-- [ ] T056 [US2] Tests for key selection per operation and fallback behavior.
-- [ ] T057 [US2] **Test release gate** for `fix/131-invoice-key-reads`.
+- [ ] T066 [US2] Tests for key selection per operation and fallback behavior.
+- [ ] T067 [US2] **Test release gate** for `fix/131-invoice-key-reads`.
 
 **Checkpoint**: normal reads no longer expose admin privileges.
-
----
-
-## Phase 9: 2FA login and enrollment (#122, US1) — largest
-
-**Goal**: Real 2FA flow, no synthetic tokens.
-
-- [ ] T058 [US1] Extend `LoginResult` in `lib/services/auth_service.dart` with
-      `requiresTwoFactor(challengeToken, enrollmentRequired)`; delete both
-      synthetic-token branches.
-- [ ] T059 [US1] Parse `Set-Cookie: two_factor_challenge` in one method; keep it
-      in memory with a 5-minute expiry; never persist it.
-- [ ] T060 [US1] Discard any response with neither `access_token` nor
-      `two_factor_required` as a malformed success.
-- [ ] T061 [US1] Add 2FA service methods: `verifyTwoFactor(code)`,
-      `startTwoFactorSetup()`, `confirmTwoFactor(code)` using
-      `Authorization: Bearer <challenge>` and `POST /api/v1/auth/2fa/*`.
-- [ ] T062 [US1] Add `lib/screens/4b_two_factor_screen.dart`: 6-digit input,
-      retry on wrong code, back-to-login, expiry handling, QR + secret +
-      recovery-codes confirmation for enrollment.
-- [ ] T063 [US1] Wire `lib/providers/auth_provider.dart`:
-      `login → requiresTwoFactor → screen → verify/confirm → save real session`.
-- [ ] T064 [US1] Update signup handling so a 2FA-required signup enters the same
-      flow; never persist `new_user_*`.
-- [ ] T065 [P] [US1] Add all 2FA strings to the seven ARBs.
-- [ ] T066 [US1] Tests: 2FA-off unchanged, verify success, wrong code, expired
-      challenge, enrollment setup/confirm, signup 2FA, malformed 200.
-- [ ] T067 [US1] **Test release gate** for `feat/122-two-factor-auth` with 2FA
-      off, enrolled, mandatory, and enrollment-required accounts.
-
-**Checkpoint**: no code path can create `session_*` or `new_user_*`; 2FA reaches
-a real wallet.
 
 ---
 
@@ -271,15 +269,15 @@ a real wallet.
 
 ## Phase 11: Final validation and PRs
 
-- [ ] T075 Run `/speckit.analyze` (or `/speckit.analyze` equivalent in Copilot)
-      and resolve inconsistencies between spec, plan and tasks.
+- [ ] T075 Review `spec.md`, `plan.md` and `tasks.md` for consistency with the
+      canonical order and with `contracts/lnbits-api.md`; resolve differences.
 - [ ] T076 [P] Confirm all seven ARBs contain the new keys and no locale was
       skipped.
 - [ ] T077 [P] Confirm no `print`/log includes keys, tokens, cookies or
       passwords.
 - [ ] T078 For each confirmed branch, open a PR to `lachispame/lachispa` with
-      the issue number, test-release tag, device/Android version and the note
-      "validated on CI-built debug-signed arm64-v8a APK, not locally".
+      the issue number, the APK build/tag or local build used, and the
+      device/Android version.
 - [ ] T079 Do not merge. Address review feedback and publish a new test release
       for each code change.
 
@@ -288,14 +286,13 @@ a real wallet.
 ## Dependencies and parallelization
 
 ```text
-T001-T007 (delivery) ─┬─ T008-T013 (#130)  ── easiest, independent
-                      └─ T014-T022 (#127) ── foundation
+T002/T004/T007 (docs) ─┬─ T008-T013 (#130)  ── easiest, independent
+                       └─ T014-T022 (#127, includes #124) ── foundation
                                             ├─ T023-T028 (#123)
-                                            ├─ T029-T034 (#124)
                                             ├─ T035-T043 (#126/#128)
-                                            ├─ T044-T051 (#125)
-                                            ├─ T052-T057 (#131) after #125
-                                            └─ T058-T067 (#122) after #123/#127
+                                            ├─ T044-T053 (#122) after #123/#127
+                                            ├─ T054-T061 (#125) after #122
+                                            └─ T062-T067 (#131) after #125
 T068-T074 (#129) ── separate migration review, after #122 session flow
 ```
 
@@ -303,8 +300,8 @@ T068-T074 (#129) ── separate migration review, after #122 session flow
 - One feature per test release to keep device feedback unambiguous.
 - #128 may be merged with #126 or shipped alone; it has no dependency on the
   auth hotfix.
-- #132 (remove Boltz screen) and the non-LNbits backlog are outside this
-  feature; track them separately.
+- #132 (remove Boltz screen) is resolved in #135; the non-LNbits backlog is
+  outside this feature and tracked separately.
 
 ## Out of scope
 

@@ -2,9 +2,9 @@
 
 **Date**: 2026-12-10
 
-**Sources**: LNbits `1.7.1` source at `/home/islabtc/lachispalnbits/lnbits`
-(commit `34592b8f`), GitHub issues #121–#131, and the current LaChispa code on
-`main` (`v0.5.0+6`).
+**Sources**: LNbits
+[`v1.7.1`](https://github.com/lnbits/lnbits/tree/v1.7.1) source, GitHub issues
+#121–#131, and the current LaChispa code on `main` (`v0.5.0+6`).
 
 ## Decision 1 — Single login endpoint
 
@@ -13,8 +13,9 @@
 **Evidence**:
 
 - `lnbits/core/views/auth_api.py:148` registers `POST /api/v1/auth`.
-- `POST /api/v1/auth/usr` exists but authenticates by **account id** and is
-  rejected for password accounts under current policy (`#4340`).
+- `POST /api/v1/auth/usr` exists but authenticates by **account id**. It rejects
+  admin accounts, and rejects every login when the `user_id_only` method is
+  disabled; it is not a general password-account endpoint.
 - `/auth/login`, `/login` and `/usermanager/api/v1/auth` do not exist.
 - The current client probes six endpoints and a preflight `GET
   /api/v1/wallets` (`lib/services/auth_service.dart:60-157`).
@@ -125,9 +126,9 @@ a single `ApiError.fromDio(...)`, plus one shared `apiCall<T>()` helper.
 
 **Evidence**:
 
-- Duplicated `_handleDioError` in `wallet_service.dart`,
-  `invoice_service.dart`, `ln_address_service.dart`, and inline handling in
-  `auth_service.dart`.
+- `_handleDioError` is duplicated in `auth_service.dart` and
+  `wallet_service.dart`; `invoice_service.dart` and `ln_address_service.dart`
+  handle errors inline.
 - LNbits consistently returns `{"detail": "..."}`; the current code discards it
   and hardcodes English strings.
 - `lib/services/payment_error.dart` already proves the value of typed
@@ -161,9 +162,12 @@ reports. Absence or failure is non-fatal.
   persistence; keep the session token and wallet keys in secure storage. Migrate
   by deleting `saved_users_list` and `master_encryption_key` after a successful
   login.
-- Logging: `wallet_service.dart` builds a `LogInterceptor` and prints response
-  bodies/headers; `invoice_service.dart` can print `X-Api-Key`. Redact headers
-  and bodies in the single Dio configuration.
+- Logging: the `LogInterceptor` in `wallet_service.dart` already disables bodies
+  and headers, so it is not the leak. The real problems are
+  `invoice_service.dart`, which logs headers (including `X-API-KEY`) on Android
+  and prints them around line 348, and `ln_address_service.dart:34-40`, which
+  does not set `requestHeader`, so Dio defaults it to `true`. Both only happen
+  in debug, but #130 should redact them anyway.
 - Least privilege: use `inkey` for reads where LNbits accepts the invoice key
   (`GET /api/v1/wallet` uses `require_invoice_key`; balance/history paths must
   be verified). Keep `adminkey` for writes that require it, with a safe

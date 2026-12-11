@@ -1,12 +1,10 @@
 # Feature Specification: LNbits 1.7.x Compatibility
 
-**Feature Branch**: `delgado74-lnbits-compatibility-triage`
-
 **Created**: 2026-12-07
 
 **Status**: Ready for implementation
 
-**Input**: User request: “revisa a cuales les podemos dar solucion de mas simple a complejo pero la prioridad es que la apk resuelva los problemas que se generaron por actualizacion de lnbits que es el backend. necesito un agent.md y spec del proyecto para las implementaciones. usa el spect de github que es muy bueno”
+**Input**: User request: “revisa a cuales les podemos dar solucion de mas simple a complejo pero la prioridad es que la apk resuelva los problemas que se generaron por actualizacion de lnbits que es el backend. necesito un agent.md y spec del proyecto para las implementaciones.”
 
 ## User Scenarios & Testing
 
@@ -202,12 +200,28 @@ or unsupported status request; app startup must succeed in both cases.
 
 ## Delivery Order and Issue Triage
 
-The effort estimates below are relative (S/M/L), not time commitments. Groups
-are ordered from simpler to more complex; dependencies can change the exact
-implementation sequence. P0 items are release blockers for the affected
-behavior; security logging is a release gate even though the code change is
-small. Start the #122 2FA contract/design early, but do not ship it until the
-login and error-state foundations are in place.
+This section is the single source of truth for the delivery order. Other
+documents point here instead of repeating it.
+
+1. **#130** — redact sensitive logs (release gate).
+2. **#127** — central API error taxonomy. It also delivers **#124**
+   (registration-disabled handling), which is absorbed into this issue.
+3. **#123** — single login endpoint.
+4. **#126** — session revocation vs transient failures. **#128**
+   (server-version diagnostics) may ship with it.
+5. **#122** — real 2FA verify/enrollment flow.
+6. **#125** — wallet-key rotation recovery.
+7. **#131** — invoice key for read-only operations (after #125).
+
+**#128** is independent and may ship at any point. **#129** is a separate
+security migration. **#132** (remove the Boltz screen) is resolved and was
+delivered in #135.
+
+The effort estimates below are relative (S/M/L), not time commitments. P0 items
+are release blockers for the affected behavior; security logging is a release
+gate even though the code change is small. Start the #122 2FA contract/design
+early, but do not ship it until the login and error-state foundations are in
+place.
 
 #### S — Quick, isolated fixes
 
@@ -239,20 +253,11 @@ login and error-state foundations are in place.
 | [#122](https://github.com/lachispame/lachispa/issues/122) | P0; follows #123 and shared auth/error model | Implement real 2FA verify/enrollment flow; never ship a synthetic-token path. |
 | [#129](https://github.com/lachispame/lachispa/issues/129) | P1 security; separate migration | Replace reversible saved-password storage with session persistence; plan and test migration before deleting legacy data. |
 
-Recommended implementation dependency path: **#130 → #127 → #123 →
-#124/#126/#125 → #122**. #130 is the smallest isolated fix and a release gate;
-#127 is the shared error foundation that makes #123/#124/#126/#125 small.
-#128 is independent and can be done at any point; #131 follows #125; #129 is a
-separate migration. The P0 marker on #122 is about release priority, not an
-instruction to postpone its design.
-
-The technical plan, verified backend contracts and ordered tasks live in
-[plan.md](./plan.md), [research.md](./research.md),
+The P0 marker on #122 is about release priority, not an instruction to postpone
+its design. The technical plan, verified backend contracts and ordered tasks
+live in [plan.md](./plan.md), [research.md](./research.md),
 [contracts/lnbits-api.md](./contracts/lnbits-api.md) and
-[tasks.md](./tasks.md). Delivery is constrained by the repository workflow:
-GitHub Actions builds a debug-signed `arm64-v8a` test release, the user tests it,
-and only then a PR is opened against `lachispame/lachispa`. Nothing is compiled
-locally.
+[tasks.md](./tasks.md); they follow the order above.
 
 **Operator safety note**: Do not enable mandatory 2FA or reset wallet keys for
 users of the current APK until the corresponding #122/#125 recovery behavior is
@@ -268,7 +273,7 @@ verify backend details during implementation.
 
 | Issue | Effort | Recommendation |
 |---|:---:|---|
-| [#132](https://github.com/lachispame/lachispa/issues/132) Remove Boltz screen | S | Small unrelated product cleanup. |
+| [#132](https://github.com/lachispame/lachispa/issues/132) Remove Boltz screen | S | **Resolved in #135.** |
 | [#120](https://github.com/lachispame/lachispa/issues/120) Startup failure with VPN | M-L | Investigate separately; report points to network/VPN conditions, not yet a confirmed LNbits 1.7 regression. |
 | [#117](https://github.com/lachispame/lachispa/issues/117) Fiat then/now history | M | Covered by open PR #119; review before starting duplicate work. |
 | [#113](https://github.com/lachispame/lachispa/issues/113) Paste QR from gallery | M | Covered by open PR #114. |

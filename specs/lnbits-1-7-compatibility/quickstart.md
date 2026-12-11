@@ -2,13 +2,16 @@
 
 ## Golden rule
 
-**Nothing is compiled locally.** Do not run `flutter build`, `flutter run`,
-Gradle, or any APK-producing command. The build and acceptance path is:
+Build a debug-signed `arm64-v8a` APK (in CI or locally), install it on a device,
+and confirm the behavior before opening a PR:
 
 ```text
-branch push → GitHub Actions "Test release (arm64-v8a)" → prerelease APK
-             → install on device → user confirms → PR to lachispame/lachispa
+branch → build debug APK → install on device → user confirms → PR to lachispame/lachispa
 ```
+
+The repository does not include a test-release workflow. A contributor may build
+and publish the APK from their own fork as optional tooling, but nothing in this
+repository depends on that fork.
 
 ## 1. Prepare an LNbits test instance (operator side)
 
@@ -32,23 +35,20 @@ Record the instance version from `GET /api/v1/status` before testing.
 
 ## 2. Build a test release
 
-The workflow is **manual only** and lives only in the maintainer's fork
-(`Delgado74/lachispa:main`). It is never committed to a feature branch or an
-upstream PR. Push the branch to the fork, then dispatch it:
+Produce a debug-signed `arm64-v8a` APK for the branch under test. Maintainers may
+build locally; a contributor may use the manual test-release workflow in their
+own fork as optional tooling (it is personal and is not part of this
+repository).
+
+Install the APK on the test device:
 
 ```sh
-gh workflow run test-release.yml --repo Delgado74/lachispa --ref main \
-  -f branch=<branch>
-gh run list --repo Delgado74/lachispa --workflow "Test release (arm64-v8a)" --limit 5
+adb install -r lachispa-<tag>-arm64-v8a.apk
 ```
 
-Then open the prerelease whose title is
-`Test <branch> (<short-sha>)` and install
-`lachispa-test-<branch>-<short-sha>-arm64-v8a.apk`.
-
-The APK is signed with the debug keystore (defined in
-`android/app/build.gradle.kts`), so it installs beside/sideloads on a test
-device. It is not a store build.
+The APK uses the debug keystore (defined in `android/app/build.gradle.kts`), so
+it installs beside/sideloads on a test device. It is not a store build. Record
+the APK tag or local build used for the PR.
 
 ## 3. Device test matrix
 
@@ -101,10 +101,10 @@ all of them.
 Only after the user confirms the release:
 
 ```sh
-gh pr create --repo lachispame/lachispa --base main --head <branch> \
+gh pr create --repo lachispame/lachispa --base main --head <owner>:<branch> \
   --title "<type>(<scope>): <summary>" \
-  --body "Closes #<issue>. Tested on test-release <tag> (arm64-v8a, debug-signed). Not built locally."
+  --body "Closes #<issue>. Tested on <APK tag or local build> (arm64-v8a, debug-signed)."
 ```
 
-Include the prerelease tag/link and the device/Android version used. Address
-review feedback on the same branch; each code change needs a new test release.
+Include the APK build/tag and the device/Android version used. Address review
+feedback on the same branch; each code change needs new build evidence.

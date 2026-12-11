@@ -37,5 +37,5 @@
 - Backend behavior was verified against LNbits 1.7.1 source; see
   `research.md` and `contracts/lnbits-api.md`.
 - Issue #121 is the umbrella analysis; implementation is split across #122–#131.
-- Delivery is constrained by the repository workflow: CI test release first,
-  user device confirmation, then PR to `lachispame/lachispa`.
+- Delivery is validated with a debug-signed `arm64-v8a` APK on a device before
+  the PR is opened to `lachispame/lachispa`.

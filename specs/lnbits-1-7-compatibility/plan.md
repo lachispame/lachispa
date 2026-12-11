@@ -1,6 +1,6 @@
 # Implementation Plan: LNbits 1.7.x Compatibility
 
-**Branch**: `docs/sdd-agents-spec-kit` | **Date**: 2026-12-10 | **Spec**: [spec.md](./spec.md)
+**Date**: 2026-12-10 | **Spec**: [spec.md](./spec.md)
 
 **Input**: Feature specification from `/specs/lnbits-1-7-compatibility/spec.md`
 
@@ -11,10 +11,10 @@ messaging compatible with LNbits 1.7.x (including mandatory 2FA, closed public
 registration, JWT secret rotation and wallet-key rotation), without changing
 BOLT11 payment behavior or LNbits server settings.
 
-The work is delivered as a sequence of small branches. Each branch is built by
-the **Test release (arm64-v8a)** GitHub workflow, installed and tested by the
-user, and only then proposed as a PR to `lachispame/lachispa`. Nothing is
-compiled locally.
+The work is delivered as a sequence of small branches. Each branch is built as
+a debug-signed `arm64-v8a` APK (in CI or locally), installed and tested on a
+device, and only then proposed as a PR to `lachispame/lachispa`. The canonical
+order is defined in [spec.md](./spec.md#delivery-order-and-issue-triage).
 
 ## Technical Context
 
@@ -28,8 +28,8 @@ wallet keys; `shared_preferences` only for non-sensitive preferences (selected
 server, theme, language, UI state). Passwords must not be persisted.
 
 **Testing**: Unit/widget tests live beside the code (`*.test.dart`/`test/`) and
-are executed by CI or the user, never locally. The Android acceptance evidence
-is the CI-built debug-signed `arm64-v8a` prerelease APK installed on a device.
+are run by CI, the maintainer, or the contributor. The Android acceptance
+evidence is a debug-signed `arm64-v8a` APK installed on a device.
 
 **Target Platform**: Android APK is the release priority (`arm64-v8a` test
 builds); all changes stay in shared Flutter code and must remain analyzable for
@@ -44,7 +44,6 @@ for more than a short timeout.
 
 **Constraints**:
 
-- No local compilation, ever. CI builds the APK.
 - No new dependency if the SDK or existing packages can do the job; 2FA
   challenge uses manual `Set-Cookie` parsing in one place rather than adding a
   cookie jar.
@@ -55,21 +54,22 @@ for more than a short timeout.
 **Scale/Scope**: ~10 issues (#122–#132), 4 user stories, concentrated in
 `lib/services/`, `lib/providers/`, `lib/screens/`, `lib/core/`, `lib/l10n/`.
 
-## Constitution Check
+## Engineering Principles Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design. See
+[`AGENTS.md`](../../AGENTS.md) for the repository principles.*
 
 | Principle | Gate | Status |
 |---|---|---|
-| I. User and payment correctness | No synthetic tokens or success states; payments unchanged | PASS — spec FR-002/FR-011 |
-| II. Verify backend contracts | Contracts checked against LNbits 1.7.1 source | PASS — see `contracts/lnbits-api.md` and `research.md` |
-| III. Security by default | Least-privilege keys, redacted logs, no password persistence | PASS — issues #129–#131 in scope |
-| IV. Test behavior at boundaries | 401/403/404/429/5xx/timeout/2FA/stale-key cases covered | PASS — tasks include focused tests |
-| V. Incremental, localized changes | One branch per issue, seven locales, shared Flutter code | PASS — tasks and delivery order |
+| User and payment correctness | No synthetic tokens or success states; payments unchanged | PASS — spec FR-002/FR-011 |
+| Verify backend contracts | Contracts checked against LNbits 1.7.1 source | PASS — see `contracts/lnbits-api.md` and `research.md` |
+| Security by default | Least-privilege keys, redacted logs, no password persistence | PASS — issues #129–#131 in scope |
+| Test behavior at boundaries | 401/403/404/429/5xx/timeout/2FA/stale-key cases covered | PASS — tasks include focused tests |
+| Incremental, localized changes | One branch per issue, seven locales, shared Flutter code | PASS — tasks and delivery order |
 
-No constitutional violations. Complexity is justified by the external,
-independently versioned backend; the alternative (feature-detect by response
-shape with no error taxonomy) is precisely the current fragile design.
+No violations of the repository principles. Complexity is justified by the
+external, independently versioned backend; the alternative (feature-detect by
+response shape with no error taxonomy) is precisely the current fragile design.
 
 ## Project Structure
 
@@ -129,26 +129,11 @@ duplicated in each service. Keep UI in existing screens/providers.
 
 ## Delivery Strategy
 
-Ordering follows the principle **simplest / lowest-risk first**, while respecting
-the one real dependency: the error taxonomy (#127) is needed by registration
-(#124), session recovery (#126) and wallet recovery (#125); login cleanup (#123)
-is the base for 2FA (#122).
-
-| Wave | Issues | Why this order |
-|---|---|---|
-| 0 | workflow + docs (this branch) | Enables CI test releases and SDD traceability |
-| 1 | #130, #123 | Isolated, high-value, no shared model changes |
-| 2 | #127 | Shared `ApiError` foundation for the next wave |
-| 3 | #124, #126, #128 | Small behaviors on top of #127; #128 independent |
-| 4 | #125 | Needs error taxonomy + wallet refresh/retry |
-| 5 | #131 | Read-only key migration after wallet refresh works |
-| 6 | #122 | Largest: 2FA verify + enrollment, login UI, challenge parsing |
-| 7 | #129 | Security migration with legacy-data cleanup; separate review |
-| 8 | #132 and non-LNbits backlog | Independent product/CI issues |
-
-Each wave is its own branch and test release. Waves 3 items can be parallel
-branches, but only one feature should be under device test at a time to keep
-feedback clear.
+The canonical order and rationale live in
+[spec.md](./spec.md#delivery-order-and-issue-triage); this plan does not repeat
+them. Each step is its own branch and build. Independent items (#128, #129) may
+run in parallel, but only one feature should be under device test at a time to
+keep feedback clear.
 
 ## Phase 0 — Research (completed)
 
@@ -175,8 +160,7 @@ See `research.md`. Key decisions:
 ## Phase 2 — Tasks
 
 `tasks.md` contains ordered tasks grouped by user story, each with exact file
-paths, acceptance criteria and the required test-release gate. Tasks explicitly
-forbid local builds.
+paths, acceptance criteria and the required validation step.
 
 ## Complexity Tracking
 
