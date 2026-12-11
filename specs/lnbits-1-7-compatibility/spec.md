@@ -201,7 +201,9 @@ or unsupported status request; app startup must succeed in both cases.
 ## Delivery Order and Issue Triage
 
 This section is the single source of truth for the delivery order. Other
-documents point here instead of repeating it.
+documents point here instead of repeating it. Review feedback that is deferred to
+a higher branch is tracked in
+[`review-followups.md`](./review-followups.md).
 
 1. **#130** — redact sensitive logs (release gate).
 2. **#127** — central API error taxonomy. It also delivers **#124**

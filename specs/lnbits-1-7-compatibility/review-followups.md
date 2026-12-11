@@ -8,6 +8,9 @@ delivery order remains in [spec.md](./spec.md#delivery-order-and-issue-triage).
 
 ### #136 / #130 — credential log redaction (`bbf7a00`)
 
+Verified by CI: 13/13 redaction tests, `arm64-v8a` debug APK and
+`test-fix-130-redact-api-logs-bbf7a00` prerelease. Device verification pending.
+
 - Removed the password-verifier and length prints in
   `user_credentials_service.dart`.
 - `ln_address_service.dart`: disabled header logging, removed key-prefix and
@@ -80,6 +83,12 @@ They are applied bottom-up, one PR at a time.
   persisted preference.
 - The 2FA/invoice/session findings that CodeRabbit repeats on this PR are fixed
   in #140/#139/#137 and disappear after rebasing.
+
+### #131 / invoice-key reads — test fixture (`46f9f37`)
+
+Not review feedback: the rotation tests returned already-rotated keys on the
+first wallet load, so the invoice-key read assertions failed in CI. Fixed on the
+branch; the #131 PR opens only after the chain merges.
 
 ## Deliberately not implemented now
 
