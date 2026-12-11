@@ -892,7 +892,7 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
       // Claim the voucher
       final result = await _invoiceService.claimVoucher(
         voucherInfo: voucherInfo,
-        adminKey: wallet.adminKey,
+        adminKey: wallet.inKey,
         serverUrl: serverUrl,
         amountSats: amountSats,
       );

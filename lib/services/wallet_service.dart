@@ -156,11 +156,14 @@ class WalletService {
     }
   }
 
-  /// Get balance of a specific wallet
+  /// Get balance of a specific wallet.
+  ///
+  /// [apiKey] should be the invoice key: `GET /api/v1/wallet` only requires
+  /// invoice-key access. The admin key is reserved for write operations.
   Future<WalletBalance> getWalletBalance({
     required String serverUrl,
     required String walletId,
-    required String adminKey,
+    required String apiKey,
   }) async {
     try {
       String baseUrl = serverUrl;
@@ -173,7 +176,7 @@ class WalletService {
       final response = await _dio.get(
         '$baseUrl/api/v1/wallet',
         options: Options(
-          headers: {'X-Api-Key': adminKey},
+          headers: {'X-Api-Key': apiKey},
         ),
       );
 
@@ -295,11 +298,14 @@ class WalletService {
     }
   }
 
-  /// Get transaction history of a wallet
+  /// Get transaction history of a wallet.
+  ///
+  /// [apiKey] should be the invoice key: reading payments only requires
+  /// invoice-key access.
   Future<List<TransactionInfo>> getWalletTransactions({
     required String serverUrl,
     required String walletId,
-    required String adminKey,
+    required String apiKey,
     int? limit,
     int? offset,
   }) async {
@@ -334,7 +340,7 @@ class WalletService {
             '$baseUrl$endpoint',
             queryParameters: queryParams,
             options: Options(
-              headers: {'X-Api-Key': adminKey},
+              headers: {'X-Api-Key': apiKey},
             ),
           );
 

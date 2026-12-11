@@ -71,9 +71,10 @@ class WalletBalance {
 
   factory WalletBalance.fromJson(Map<String, dynamic> json) {
     return WalletBalance(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      balanceMsat: json['balance'] as int,
+      // With an invoice key, `GET /api/v1/wallet` omits the wallet id.
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      balanceMsat: json['balance'] as int? ?? 0,
     );
   }
 

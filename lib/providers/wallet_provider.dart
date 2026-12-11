@@ -317,6 +317,31 @@ class WalletProvider extends ChangeNotifier {
     }
   }
 
+  /// Performs a read-only operation with the invoice key.
+  ///
+  /// The admin key is only sent when the instance rejects the invoice key for
+  /// a read (403), which should not happen in LNbits 1.6/1.7. The fallback is
+  /// limited to one attempt and logged without exposing any key material.
+  Future<T> _readWithKeyFallback<T>(
+    WalletInfo wallet,
+    Future<T> Function(String key) operation,
+  ) async {
+    final invoiceKey = wallet.inKey.isEmpty ? wallet.adminKey : wallet.inKey;
+
+    try {
+      return await operation(invoiceKey);
+    } on WalletException catch (e) {
+      if (invoiceKey == wallet.adminKey ||
+          e.apiError?.kind != ApiErrorKind.forbidden) {
+        rethrow;
+      }
+
+      print('[WALLET_PROVIDER] Invoice key rejected for read, '
+          'retrying with admin key');
+      return operation(wallet.adminKey);
+    }
+  }
+
   /// Refresh primary wallet balance and update state.
   ///
   /// A stale key triggers one automatic reload and retry.
@@ -339,10 +364,13 @@ class WalletProvider extends ChangeNotifier {
       final balance = await _withStaleKeyRecovery(
         (wallet) {
           targetWalletId = wallet.id;
-          return _walletService.getWalletBalance(
-            serverUrl: serverUrl,
-            walletId: wallet.id,
-            adminKey: wallet.adminKey,
+          return _readWithKeyFallback(
+            wallet,
+            (key) => _walletService.getWalletBalance(
+              serverUrl: serverUrl,
+              walletId: wallet.id,
+              apiKey: key,
+            ),
           );
         },
       );
@@ -388,12 +416,15 @@ class WalletProvider extends ChangeNotifier {
     }
 
     return _withStaleKeyRecovery(
-      (wallet) => _walletService.getWalletTransactions(
-        serverUrl: serverUrl,
-        walletId: wallet.id,
-        adminKey: wallet.adminKey,
-        limit: limit,
-        offset: offset,
+      (wallet) => _readWithKeyFallback(
+        wallet,
+        (key) => _walletService.getWalletTransactions(
+          serverUrl: serverUrl,
+          walletId: wallet.id,
+          apiKey: key,
+          limit: limit,
+          offset: offset,
+        ),
       ),
     );
   }
