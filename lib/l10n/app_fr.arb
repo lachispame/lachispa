@@ -374,4 +374,8 @@
   "api_error_unknown": "Erreur inattendue du serveur",
   "login_error_two_factor_required": "Ce serveur exige une authentification à deux facteurs. La connexion 2FA n'est pas encore prise en charge dans cette version.",
   "login_error_no_token": "Le serveur n'a pas renvoyé de jeton d'accès."
+,
+  "session_end_token_revoked": "Le serveur a mis à jour sa sécurité. Veuillez vous reconnecter.",
+  "session_end_account_disabled": "Votre compte est désactivé sur ce serveur.",
+  "session_end_unknown": "Votre session n'est plus valide. Veuillez vous reconnecter."
 }

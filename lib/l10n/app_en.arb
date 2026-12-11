@@ -389,4 +389,8 @@
   "api_error_unknown": "Unexpected server error",
   "login_error_two_factor_required": "This server requires two-factor authentication. Two-factor login is not supported in this version yet.",
   "login_error_no_token": "The server did not return an access token."
+,
+  "session_end_token_revoked": "The server updated its security. Please sign in again.",
+  "session_end_account_disabled": "Your account is disabled on this server.",
+  "session_end_unknown": "Your session is no longer valid. Please sign in again."
 }

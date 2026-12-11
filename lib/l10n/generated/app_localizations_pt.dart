@@ -1021,4 +1021,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get login_error_no_token =>
       'O servidor não retornou um token de acesso.';
+
+  @override
+  String get session_end_token_revoked =>
+      'O servidor atualizou a segurança. Inicie sessão novamente.';
+
+  @override
+  String get session_end_account_disabled =>
+      'A sua conta está desativada neste servidor.';
+
+  @override
+  String get session_end_unknown =>
+      'A sua sessão já não é válida. Inicie sessão novamente.';
 }

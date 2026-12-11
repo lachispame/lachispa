@@ -1038,4 +1038,16 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get login_error_no_token =>
       'Le serveur n\'a pas renvoyé de jeton d\'accès.';
+
+  @override
+  String get session_end_token_revoked =>
+      'Le serveur a mis à jour sa sécurité. Veuillez vous reconnecter.';
+
+  @override
+  String get session_end_account_disabled =>
+      'Votre compte est désactivé sur ce serveur.';
+
+  @override
+  String get session_end_unknown =>
+      'Votre session n\'est plus valide. Veuillez vous reconnecter.';
 }

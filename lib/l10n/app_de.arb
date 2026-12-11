@@ -374,4 +374,8 @@
   "api_error_unknown": "Unerwarteter Serverfehler",
   "login_error_two_factor_required": "Dieser Server erfordert eine Zwei-Faktor-Authentifizierung. Die 2FA-Anmeldung wird in dieser Version noch nicht unterstützt.",
   "login_error_no_token": "Der Server hat kein Zugriffstoken zurückgegeben."
+,
+  "session_end_token_revoked": "Der Server hat seine Sicherheit aktualisiert. Bitte melde dich erneut an.",
+  "session_end_account_disabled": "Dein Konto ist auf diesem Server deaktiviert.",
+  "session_end_unknown": "Deine Sitzung ist nicht mehr gültig. Bitte melde dich erneut an."
 }
