@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../core/api/api_error.dart';
-import '../core/api/redaction.dart';
 import '../core/utils/proxy_config.dart';
 import 'app_info_service.dart';
 
@@ -370,8 +369,9 @@ class AuthService {
       },
     ];
     
-    String? lastError;
-    
+    ApiError? canonicalError;
+    ApiError? lastError;
+
     for (int i = 0; i < endpoints.length; i++) {
       final endpoint = endpoints[i];
       
@@ -392,45 +392,59 @@ class AuthService {
           return _processSignupResponse(response.data, serverUrl, username);
         } else {
           _debugLog('[AUTH_SERVICE] ${endpoint['name']} - Unexpected status: ${response.statusCode}');
-          lastError = 'Error creating user: status ${response.statusCode}';
+          lastError = ApiError(
+            ApiErrorKind.serverError,
+            statusCode: response.statusCode,
+            endpoint: endpoint['url'] as String,
+          );
         }
         
       } on DioException catch (e) {
         final statusCode = e.response?.statusCode;
-        final responseData = e.response?.data;
-        
-        _debugLog('[AUTH_SERVICE] ${endpoint['name']} failed: $statusCode');
-        if (responseData is Map && responseData['detail'] is String) {
-          _debugLog('[AUTH_SERVICE] Server detail: ${redactText(responseData['detail'])}');
+        final apiError = ApiError.fromDio(
+          e,
+          endpoint: endpoint['url'] as String,
+        );
+
+        _debugLog('[AUTH_SERVICE] ${endpoint['name']} failed: ${apiError.kind.name}');
+
+        // Public registration disabled is a definitive server policy answer.
+        if (apiError.kind == ApiErrorKind.registrationDisabled) {
+          return LoginResult.error(
+            apiError.fallbackMessage,
+            apiError: apiError,
+          );
         }
-        
-        if (statusCode == 400) {
-          lastError = 'User already exists or invalid data';
-        } else if (statusCode == 403) {
-          lastError = 'Account creation disabled on server';
-        } else if (statusCode == 401) {
-          lastError = 'Not authorized to create user';
-        } else if (statusCode == 404) {
-          lastError = 'Endpoint not found';
-        } else if (statusCode == 405) {
-          lastError = 'Method not allowed';
-        } else if (statusCode == 422) {
-          lastError = 'Invalid user data';
-        } else {
-          lastError = 'Server error ($statusCode)';
+
+        if ((endpoint['url'] as String).endsWith('/api/v1/auth/register')) {
+          canonicalError = apiError;
         }
-        
+        lastError = apiError;
+
+        // Do not keep hammering a throttled server.
+        if (statusCode == 429) {
+          return LoginResult.error(
+            apiError.fallbackMessage,
+            apiError: apiError,
+          );
+        }
+
         continue;
         
       } catch (e) {
         _debugLog('[AUTH_SERVICE] ${endpoint['name']} unexpected error: $e');
-        lastError = 'Unexpected error: ${e.toString()}';
         continue;
       }
     }
     
     _debugLog('[AUTH_SERVICE] All signup endpoints failed');
-    return LoginResult.error(lastError ?? 'Could not create account. Server does not allow public registration.');
+    final error = canonicalError ?? lastError;
+    if (error != null) {
+      return LoginResult.error(error.fallbackMessage, apiError: error);
+    }
+    return LoginResult.error(
+      'Could not create account. Server does not allow public registration.',
+    );
   }
 
   LoginResult _processSignupResponse(dynamic data, String serverUrl, String username) {
