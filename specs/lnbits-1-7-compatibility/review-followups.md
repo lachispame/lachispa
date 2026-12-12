@@ -4,7 +4,11 @@ This file records review feedback that is **not applied in the current pass**,
 so nothing is lost while the stacked chain is merged in order. The canonical
 delivery order remains in [spec.md](./spec.md#delivery-order-and-issue-triage).
 
-## Applied now
+## Applied on their PR branches
+
+The items below are applied on their respective PR branches (`#136`–`#139`), not
+on this documentation branch (`#134`). The corresponding checkboxes in
+`tasks.md` stay unchecked until each PR merges into `main`.
 
 ### #136 / #130 — credential log redaction (`7146fb6`)
 
@@ -75,13 +79,9 @@ Verified by CI and with `test-fix-123-login-single-endpoint-0e27be4`.
 - `AuthService` accepts an injectable `ApiClient`; tests cover single-request
   login, `3xx`, tokenless `200`, 2FA challenge, `401` and `429`.
 
-## Deferred until the lower PRs merge
-
-These items are valid, but they belong to a branch that is stacked above the
-one currently under review. Applying them now would force repeated rebases.
-They are applied bottom-up, one PR at a time.
-
 ### #139 / #126 — session invalidation (`b38c7e2`)
+
+Verified by CI and with `test-fix-126-session-invalidation-b38c7e2`.
 
 - The `default:` branch of `validateSession` returns
   `SessionValidation.unreachable()`; only `401/403/422` reject.
@@ -90,6 +90,12 @@ They are applied bottom-up, one PR at a time.
 - Neutral 401 wording in all seven locales.
 - Dropped the #120 claim, corrected the storage note, cleared `_apiError` on
   rejection, regenerated l10n and added `validateSession` tests.
+
+## Deferred until the lower PRs merge
+
+These items are valid, but they belong to a branch that is stacked above the
+one currently under review. Applying them now would force repeated rebases.
+They are applied bottom-up, one PR at a time.
 
 ### #140 / #122 — 2FA
 
@@ -129,9 +135,11 @@ branch; the #131 PR opens only after the chain merges.
   wallet not found, etc.). Moving them to the seven locales needs typed errors
   (`LNAddressException` kinds) and placeholder messages, which is a separate
   refactor; #137 only stops leaking the raw `Exception:` prefix.
-- **Web 2FA challenge cookie.** Browsers do not expose `Set-Cookie` to
-  application code. The app targets Android; document the limitation and revisit
-  only if web 2FA becomes in scope.
+- **Web 2FA challenge cookie.** Browser-managed `HttpOnly` challenge cookies
+  with `withCredentials` require the LNbits server to enable credentialed CORS
+  (`Access-Control-Allow-Credentials: true` with an explicit origin), which the
+  client does not control. The app targets Android first; revisit only if Web
+  2FA becomes in scope.
 - **Cosmetic/theme refactors** in `TwoFactorScreen`. Kept out of the security and
   correctness fixes to keep the diffs reviewable.
 

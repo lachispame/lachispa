@@ -61,14 +61,16 @@ on success, failure, or navigation away. `enrollment_required` starts
 ## Decision 3 — Registration is closed by default
 
 **Decision**: Stop the signup chain on the first explicit 403 from
-`POST /api/v1/auth/register` and show a localized "server does not allow public
-registration" message. Only continue on 404/405 for genuinely old servers.
+`POST /api/v1/auth/register` and select the localized explanation from the
+response `detail` (public registration disabled vs. username/password
+registration disabled). Only continue on 404/405 for genuinely old servers.
 
 **Evidence**:
 
-- `auth_api.py:462-466`: `403 "Account creation is disabled."` when
-  `settings.new_accounts_allowed` is false, which is the 1.7 default via
-  migration `m056`.
+- `auth_api.py:462-468`: `403 "Account creation is disabled."` when
+  `settings.new_accounts_allowed` is false (the 1.7 default via migration
+  `m056`), and `403 "Register by 'Username and Password' not allowed."` when
+  that auth method is disabled.
 - `api.py:84-92`: `POST /api/v1/account` also returns 403 unless
   `anonimous_account_creation_allowed`.
 - Current client (`auth_service.dart:360-420`) overwrites `lastError` across
@@ -106,8 +108,8 @@ explain and offer re-login.
 
 **Evidence**:
 
-- `admin_api.py:66-76` exposes `POST /api/v1/wallets/reset-keys` (superuser),
-  which rotates `adminkey` and `inkey`.
+- `admin_api.py:66-76` exposes `POST /admin/api/v1/wallets/reset-keys`
+  (superuser), which rotates `adminkey` and `inkey`.
 - `decorators.py:136-137,173-174`: a removed key yields `404 "Wallet not found."`
   rather than 401.
 - `WalletProvider.initializeWallets` returns early when initialized and sets

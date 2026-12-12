@@ -83,8 +83,13 @@ login, or a real access token for status/disable operations.
 | POST | `/recovery/acknowledge` | — | acknowledge saved codes |
 | DELETE | `` | — | disable 2FA |
 
-Errors: `401` expired/invalid challenge or code, `403` 2FA disabled, `400`
-validation. On 401 the client must return to login and discard the challenge.
+Errors: `401` expired/invalid challenge or invalid code, `403` 2FA disabled,
+`400` validation. On `401`, distinguish the cause from the response `detail`:
+- invalid or already-used code (`"Invalid or already used code."`) — keep the
+  active challenge, show a localized error, and allow retry;
+- expired or invalidated challenge (`"Verification expired. Please log in
+  again."`, `"Account security changed. Please log in again."`) — discard the
+  challenge and return the user to login.
 
 ### `GET /api/v1/status`
 
@@ -127,7 +132,7 @@ recoverable error.
 
 ## Admin (operator-side, not called by the app)
 
-### `POST /api/v1/wallets/reset-keys`
+### `POST /admin/api/v1/wallets/reset-keys`
 
 Superuser only. Rotates every wallet's `adminkey` and `inkey`. This is the event
 that triggers stale-key recovery; the client never calls it.

@@ -113,7 +113,9 @@ services.
       429 → rate limited, 422 → validation, 5xx/timeout → server/network via
       `ApiError`.
 - [ ] T025 [US1] Keep one `LoginResult` error path; remove the generic
-      "Invalid username or password" fallback for non-401 failures.
+      "Invalid username or password" fallback for non-401 failures and delete
+      both synthetic-token branches (`session_*` and `new_user_*`) so no
+      token-less 200/201 response can create a fake session before #122 lands.
 - [ ] T026 [P] [US1] Add login strings to all seven ARBs.
 - [ ] T027 [US1] Add `test/services/auth_service_test.dart` for one-request
       success, 401, 403, 429, 5xx, timeout and malformed response.
@@ -179,8 +181,8 @@ not log the user out.
 **Goal**: Real 2FA flow, no synthetic tokens.
 
 - [ ] T044 [US1] Extend `LoginResult` in `lib/services/auth_service.dart` with
-      `requiresTwoFactor(challengeToken, enrollmentRequired)`; delete both
-      synthetic-token branches.
+      `requiresTwoFactor(challengeToken, enrollmentRequired)` (synthetic-token
+      branches are already removed in T025 / #123).
 - [ ] T045 [US1] Parse `Set-Cookie: two_factor_challenge` in one method; keep it
       in memory with a 5-minute expiry; never persist it.
 - [ ] T046 [US1] Discard any response with neither `access_token` nor
@@ -256,8 +258,10 @@ a real wallet.
       session token only.
 - [ ] T069 [US2] Replace "remember password" in `lib/screens/4login_screen.dart`
       with "keep me signed in" backed by the token.
-- [ ] T070 [US2] On first successful login after upgrade, delete legacy
-      `saved_users_list` and `master_encryption_key` from `SharedPreferences`.
+- [ ] T070 [US2] On first successful login after upgrade, migrate non-secret
+      saved account identities (usernames and server URLs) before deleting
+      legacy `saved_users_list` and `master_encryption_key` from
+      `SharedPreferences`.
 - [ ] T071 [US2] Remove password/salt/hash prints.
 - [ ] T072 [P] [US2] Update strings in all seven ARBs.
 - [ ] T073 [US2] Tests: no password written, legacy data removed, session still

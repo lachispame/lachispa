@@ -46,9 +46,12 @@ Install the APK on the test device:
 adb install -r lachispa-<tag>-arm64-v8a.apk
 ```
 
-The APK uses the debug keystore (defined in `android/app/build.gradle.kts`), so
-it installs beside/sideloads on a test device. It is not a store build. Record
-the APK tag or local build used for the PR.
+The APK uses the debug keystore and the same `applicationId` defined in
+`android/app/build.gradle.kts`, so `adb install -r` replaces an existing debug
+build with the same signature and fails if a differently signed build is
+already installed. Use a separate test device or Android user/work profile to
+avoid disturbing a daily installation. Record the APK tag or local build used
+for the PR.
 
 ## 3. Device test matrix
 
@@ -78,8 +81,10 @@ all of them.
 
 ### Session recovery
 
-- [ ] Update server from 1.7.0 to 1.7.1 (JWT rotation): app explains and asks to
-      sign in again; wallet keys survive.
+- [ ] Rotate the server JWT signing secret (for example by upgrading a 1.7.0
+      instance that uses an auto-generated secret to 1.7.1, or by changing an
+      explicit `AUTH_SECRET_KEY`): app explains and asks to sign in again;
+      wallet keys survive.
 - [ ] Kill network / return 5xx on startup: session is kept and app offers retry.
 - [ ] Explicit 403 account disabled: explanatory message.
 
