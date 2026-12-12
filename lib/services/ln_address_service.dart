@@ -38,7 +38,7 @@ class LNAddressService {
       requestHeader: false,
       responseHeader: false,
       logPrint: (object) {
-        _debugLog('[LN_ADDRESS_SERVICE] $object');
+        _debugLog('[LN_ADDRESS_SERVICE] ${redactText(object.toString())}');
       },
     ));
   }
@@ -128,7 +128,7 @@ class LNAddressService {
       } catch (e) {
         _debugLog('[LN_ADDRESS_SERVICE] ❌ Failed endpoint $endpoint: $e');
         if (e is DioException && e.response?.statusCode != null) {
-          _debugLog('[LN_ADDRESS_SERVICE] Status: ${e.response?.statusCode}, Data: ${e.response?.data}');
+          _debugLog('[LN_ADDRESS_SERVICE] Status: ${e.response?.statusCode}, Data: ${redactForLog(e.response?.data)}');
         }
         continue; // Try next endpoint
       }
@@ -224,7 +224,7 @@ class LNAddressService {
           _debugLog('[LN_ADDRESS_SERVICE] Error en endpoint $endpoint: $e');
           if (e is DioException) {
             _debugLog('[LN_ADDRESS_SERVICE] Status Code: ${e.response?.statusCode}');
-            _debugLog('[LN_ADDRESS_SERVICE] Response Data: ${e.response?.data}');
+            _debugLog('[LN_ADDRESS_SERVICE] Response Data: ${redactForLog(e.response?.data)}');
             // If we get 404, extension is not installed
             if (e.response?.statusCode == 404) {
               _debugLog('[LN_ADDRESS_SERVICE] ❌ LNURLP extension not found (404)');
@@ -363,7 +363,7 @@ class LNAddressService {
           _debugLog('[LN_ADDRESS_SERVICE] ❌ [${i+1}/${endpoints.length}] Failed endpoint $endpoint');
           _debugLog('[LN_ADDRESS_SERVICE] 📊 Error type: ${e.type}');
           _debugLog('[LN_ADDRESS_SERVICE] 🔢 Status Code: ${e.response?.statusCode}');
-          _debugLog('[LN_ADDRESS_SERVICE] 📄 Error Response: ${e.response?.data}');
+          _debugLog('[LN_ADDRESS_SERVICE] 📄 Error Response: ${redactForLog(e.response?.data)}');
           _debugLog('[LN_ADDRESS_SERVICE] 🔗 Error Message: ${e.message}');
           
           if (e.response?.statusCode == 404) {

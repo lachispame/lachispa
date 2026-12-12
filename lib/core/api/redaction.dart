@@ -27,11 +27,12 @@ const List<String> _sensitiveKeyFragments = <String>[
   'inkey',
   'challenge',
   'preimage',
+  'bolt11',
 ];
 
 bool isSensitiveKey(String key) {
   final lower = key.toLowerCase();
-  return _sensitiveKeyFragments.any(lower.contains);
+  return lower == 'usr' || _sensitiveKeyFragments.any(lower.contains);
 }
 
 /// Returns a log-safe copy of [value].
@@ -69,7 +70,7 @@ const String _secretKeyPattern =
     r'''(?:authorization|proxy-authorization|set-cookie|cookie|password|'''
     r'''passwd|secret|access_token|refresh_token|token|api[_-]?key|apikey|'''
     r'''admin[_-]?key|adminkey|invoice[_-]?key|invoicekey|inkey|challenge|'''
-    r'''preimage)''';
+    r'''preimage|bolt11|\busr\b)''';
 
 final RegExp _quotedSecretPattern = RegExp(
   '(["\']?$_secretKeyPattern["\']?\\s*[:=]\\s*)'
@@ -77,15 +78,16 @@ final RegExp _quotedSecretPattern = RegExp(
   caseSensitive: false,
 );
 
-// Handles `key: value` and `key=value` forms that are not quoted, including
-// Dart's `Map.toString()` output (`{password: hunter2, adminkey: secret}`).
-// The value stops at the next record separator so adjacent fields survive.
-// `key: value` and Dart's `Map.toString()` output
-// (`{password: hunter2, adminkey: secret}`). Colons do not delimit query
-// parameters, so a comma ends the value.
+// Handles `key: value` and Dart's `Map.toString()` output
+// (`{password: hunter2, adminkey: secret}`). The value stops at the next comma
+// or closing brace so adjacent fields survive. Values that start with a quote
+// are left to [_quotedSecretPattern], which already replaced them and must
+// keep the surrounding JSON quotes intact.
+// Known limitation: an unquoted `Map.toString()` password containing a comma
+// is only redacted up to that comma.
 final RegExp _mapSecretPattern = RegExp(
   '(["\']?$_secretKeyPattern["\']?\\s*:\\s*)'
-  r'([^,}\r\n]+)',
+  r'''(?!\s*["'])([^,}\r\n]+)''',
   caseSensitive: false,
 );
 

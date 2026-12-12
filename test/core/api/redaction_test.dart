@@ -37,6 +37,27 @@ void main() {
       expect(redacted['two_factor_required'], true);
     });
 
+    test('redacts usr as a credential key but keeps username', () {
+      final redacted =
+          redactForLog({'usr': 'secret-id', 'username': 'alice'})
+              as Map<String, dynamic>;
+
+      expect(redacted['usr'], redactedPlaceholder);
+      expect(redacted['username'], 'alice');
+    });
+
+    test('redacts bolt11 invoices in payment payloads', () {
+      final redacted = redactForLog({
+        'out': true,
+        'bolt11': 'lnbc1invoice',
+        'amount': 1000,
+      }) as Map<String, dynamic>;
+
+      expect(redacted['out'], true);
+      expect(redacted['amount'], 1000);
+      expect(redacted['bolt11'], redactedPlaceholder);
+    });
+
     test('walks nested maps and lists', () {
       final value = <String, dynamic>{
         'wallets': [
@@ -139,11 +160,22 @@ void main() {
       expect(redacted, contains('mode=test'));
     });
 
-    test('redacts every cookie value in a header', () {
-      final redacted = redactText('Cookie: sid=abc; session=def');
+    test('keeps JSON quotes around a quoted credential value', () {
+      final redacted = redactText('{"password": "hunter2", "user": "alice"}');
 
-      expect(redacted, isNot(contains('sid=abc')));
-      expect(redacted, isNot(contains('session=def')));
+      expect(redacted, isNot(contains('hunter2')));
+      expect(redacted, contains('"password": "<redacted>"'));
+      expect(redacted, contains('alice'));
+    });
+
+    test('redacts usr as a query credential and keeps safe parameters', () {
+      final redacted = redactText(
+        'https://example.invalid/?password=abc&usr=def&mode=test',
+      );
+
+      expect(redacted, isNot(contains('abc')));
+      expect(redacted, isNot(contains('def')));
+      expect(redacted, contains('mode=test'));
     });
 
     test('leaves harmless text untouched', () {

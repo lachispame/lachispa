@@ -801,7 +801,7 @@ class InvoiceService {
         
         try {
           _debugLog('[INVOICE_SERVICE] Trying endpoint $url (${i + 1}/${endpoints.length})');
-          _debugLog('[INVOICE_SERVICE] Data: $data');
+          _debugLog('[INVOICE_SERVICE] Data: ${redactForLog(data)}');
           _debugLog('[INVOICE_SERVICE] Platform: ${_isAndroid ? "Android" : "Web/Desktop"}');
           _debugLog('[INVOICE_SERVICE] Headers (redacted): ${redactForLog(headers)}');
 

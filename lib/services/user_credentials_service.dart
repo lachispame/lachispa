@@ -81,10 +81,7 @@ class UserCredentialsService {
     final salt = _generateSalt();
     
     print('[UserCredentialsService] Generated salt');
-    print('[UserCredentialsService] ServerUrl: ${serverUrl != null && serverUrl.length > 20 ? serverUrl.substring(0, 20) + '...' : serverUrl}');
-    print('[UserCredentialsService] Username: $username');
-    
-    
+
     // Simple encryption: password + verification hash
     final verificationHash = sha256.convert(utf8.encode(password + salt)).toString().substring(0, 16);
     final passwordToEncrypt = password + '||' + verificationHash;
@@ -248,13 +245,10 @@ class UserCredentialsService {
   Future<String?> _decryptStoredPassword(String encryptedPassword, String salt, String serverUrl, String username) async {
     try {
       print('[UserCredentialsService] Starting password decryption...');
-      print('[UserCredentialsService] Username: $username');
-      
-      
+
       // Decrypt: decode base64 and extract password
       final decryptedData = utf8.decode(base64Decode(encryptedPassword));
-      print('[UserCredentialsService] Decrypted data: ${decryptedData.length} characters');
-      
+
       // Separate password and verification hash
       if (decryptedData.contains('||')) {
         final parts = decryptedData.split('||');

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import '../core/api/redaction.dart';
 import '../core/utils/proxy_config.dart';
 import 'app_info_service.dart';
 
@@ -123,7 +124,7 @@ class LightningAddressService {
     } on DioException catch (e) {
       _debugLog('[LIGHTNING_ADDRESS_SERVICE] DioException: ${e.type}');
       _debugLog('[LIGHTNING_ADDRESS_SERVICE] Error: ${e.message}');
-      _debugLog('[LIGHTNING_ADDRESS_SERVICE] Response: ${e.response?.data}');
+      _debugLog('[LIGHTNING_ADDRESS_SERVICE] Response: ${redactForLog(e.response?.data)}');
       
       if (e.response?.statusCode == 404) {
         throw Exception('Lightning Address not found. Verify that $lightningAddress exists.');
@@ -195,7 +196,7 @@ class LightningAddressService {
     } on DioException catch (e) {
       _debugLog('[LIGHTNING_ADDRESS_SERVICE] DioException generando invoice: ${e.type}');
       _debugLog('[LIGHTNING_ADDRESS_SERVICE] Error: ${e.message}');
-      _debugLog('[LIGHTNING_ADDRESS_SERVICE] Response: ${e.response?.data}');
+      _debugLog('[LIGHTNING_ADDRESS_SERVICE] Response: ${redactForLog(e.response?.data)}');
       
       if (e.response?.statusCode == 400) {
         throw Exception('Invalid parameters: ${e.response?.data}');

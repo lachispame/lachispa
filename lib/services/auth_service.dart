@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../core/api/redaction.dart';
 import '../core/utils/proxy_config.dart';
 import 'app_info_service.dart';
 
@@ -399,7 +400,7 @@ class AuthService {
         
         _debugLog('[AUTH_SERVICE] ${endpoint['name']} failed: $statusCode');
         if (responseData is Map && responseData['detail'] is String) {
-          _debugLog('[AUTH_SERVICE] Server detail: ${responseData['detail']}');
+          _debugLog('[AUTH_SERVICE] Server detail: ${redactText(responseData['detail'])}');
         }
         
         if (statusCode == 400) {
