@@ -95,6 +95,7 @@ void main() {
 
       expect(result.isSuccess, isFalse);
       expect(result.token, isNull);
+      expect(result.failureReason, LoginFailureReason.noToken);
     });
 
     test('reports 2FA challenges instead of logging in', () async {
@@ -111,6 +112,7 @@ void main() {
 
       expect(result.isSuccess, isFalse);
       expect(result.token, isNull);
+      expect(result.failureReason, LoginFailureReason.twoFactorRequired);
       expect(result.error?.toLowerCase(), contains('two-factor'));
     });
 
@@ -141,6 +143,41 @@ void main() {
 
       expect(result.isSuccess, isFalse);
       expect(result.apiError?.kind, ApiErrorKind.rateLimited);
+    });
+  });
+
+  group('AuthService.signup', () {
+    test('does not fabricate a new_user_ token when signup returns none',
+        () async {
+      final fixture = _authServiceWith(200, {'id': 'user-1'});
+
+      final result = await fixture.service.signup(
+        serverUrl: 'https://lnbits.test',
+        username: 'alice',
+        password: 'secret',
+      );
+
+      expect(result.isSuccess, isFalse);
+      expect(result.token, isNull);
+      expect(result.failureReason, LoginFailureReason.noToken);
+    });
+
+    test('reports 2FA required instead of fabricating a signup token',
+        () async {
+      final fixture = _authServiceWith(201, {
+        'two_factor_required': true,
+        'enrollment_required': true,
+      });
+
+      final result = await fixture.service.signup(
+        serverUrl: 'https://lnbits.test',
+        username: 'alice',
+        password: 'secret',
+      );
+
+      expect(result.isSuccess, isFalse);
+      expect(result.token, isNull);
+      expect(result.failureReason, LoginFailureReason.twoFactorRequired);
     });
   });
 }

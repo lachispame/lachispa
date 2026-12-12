@@ -134,10 +134,14 @@ class AuthService {
         return LoginResult.error(
           'This server requires two-factor authentication. '
           'The 2FA login flow is not available in this version yet.',
+          failureReason: LoginFailureReason.twoFactorRequired,
         );
       }
 
-      return LoginResult.error('The server did not return an access token.');
+      return LoginResult.error(
+        'The server did not return an access token.',
+        failureReason: LoginFailureReason.noToken,
+      );
 
     } catch (e) {
       return LoginResult.error('Error processing server response');
@@ -419,17 +423,22 @@ class AuthService {
         );
       }
 
-      // Fallback: create basic session for new user
-      if (data != null) {
-        return LoginResult.success(
-          token: 'new_user_${DateTime.now().millisecondsSinceEpoch}',
-          userId: userId ?? username,
-          serverUrl: serverUrl,
-          username: username,
+      // Never fabricate a session (`new_user_<timestamp>`). Without a real
+      // token the app cannot authenticate any request, so fail explicitly.
+      if (data is Map &&
+          (data['two_factor_required'] == true ||
+              data['enrollment_required'] == true)) {
+        return LoginResult.error(
+          'This server requires two-factor authentication. '
+          'The 2FA login flow is not available in this version yet.',
+          failureReason: LoginFailureReason.twoFactorRequired,
         );
       }
 
-      return LoginResult.error('Invalid server response');
+      return LoginResult.error(
+        'The server did not return an access token.',
+        failureReason: LoginFailureReason.noToken,
+      );
 
     } catch (e) {
       return LoginResult.error('Error processing server response');
@@ -489,6 +498,12 @@ class AuthService {
   }
 }
 
+/// Typed non-HTTP authentication failure reasons for localized UI messages.
+enum LoginFailureReason {
+  twoFactorRequired,
+  noToken,
+}
+
 class LoginResult {
   final bool isSuccess;
   final String? token;
@@ -497,6 +512,7 @@ class LoginResult {
   final String? username;
   final String? error;
   final ApiError? apiError;
+  final LoginFailureReason? failureReason;
 
   LoginResult._({
     required this.isSuccess,
@@ -506,6 +522,7 @@ class LoginResult {
     this.username,
     this.error,
     this.apiError,
+    this.failureReason,
   });
 
   factory LoginResult.success({
@@ -523,11 +540,16 @@ class LoginResult {
     );
   }
 
-  factory LoginResult.error(String error, {ApiError? apiError}) {
+  factory LoginResult.error(
+    String error, {
+    ApiError? apiError,
+    LoginFailureReason? failureReason,
+  }) {
     return LoginResult._(
       isSuccess: false,
       error: error,
       apiError: apiError,
+      failureReason: failureReason,
     );
   }
 }

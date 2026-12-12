@@ -371,5 +371,7 @@
   "api_error_validation": "Der Server hat die gesendeten Daten abgelehnt",
   "api_error_server": "Der Server ist derzeit nicht verfügbar",
   "api_error_network": "Der Server ist nicht erreichbar. Prüfe deine Verbindung.",
-  "api_error_unknown": "Unerwarteter Serverfehler"
+  "api_error_unknown": "Unerwarteter Serverfehler",
+  "login_error_two_factor_required": "Dieser Server erfordert eine Zwei-Faktor-Authentifizierung. Die 2FA-Anmeldung wird in dieser Version noch nicht unterstützt.",
+  "login_error_no_token": "Der Server hat kein Zugriffstoken zurückgegeben."
 }

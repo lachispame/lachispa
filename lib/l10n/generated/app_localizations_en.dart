@@ -1000,4 +1000,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get api_error_unknown => 'Unexpected server error';
+
+  @override
+  String get login_error_two_factor_required =>
+      'This server requires two-factor authentication. Two-factor login is not supported in this version yet.';
+
+  @override
+  String get login_error_no_token =>
+      'The server did not return an access token.';
 }
