@@ -1943,6 +1943,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Error inesperado del servidor'**
   String get api_error_unknown;
+
+  /// No description provided for @login_error_two_factor_required.
+  ///
+  /// In es, this message translates to:
+  /// **'Este servidor requiere autenticación en dos pasos. El inicio de sesión con 2FA aún no está disponible en esta versión.'**
+  String get login_error_two_factor_required;
+
+  /// No description provided for @login_error_no_token.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor no devolvió un token de acceso.'**
+  String get login_error_no_token;
 }
 
 class _AppLocalizationsDelegate

@@ -1026,4 +1026,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get api_error_unknown => 'Unerwarteter Serverfehler';
+
+  @override
+  String get login_error_two_factor_required =>
+      'Dieser Server erfordert eine Zwei-Faktor-Authentifizierung. Die 2FA-Anmeldung wird in dieser Version noch nicht unterstützt.';
+
+  @override
+  String get login_error_no_token =>
+      'Der Server hat kein Zugriffstoken zurückgegeben.';
 }

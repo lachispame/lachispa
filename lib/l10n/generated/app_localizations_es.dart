@@ -1014,4 +1014,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get api_error_unknown => 'Error inesperado del servidor';
+
+  @override
+  String get login_error_two_factor_required =>
+      'Este servidor requiere autenticación en dos pasos. El inicio de sesión con 2FA aún no está disponible en esta versión.';
+
+  @override
+  String get login_error_no_token =>
+      'El servidor no devolvió un token de acceso.';
 }

@@ -1003,4 +1003,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get api_error_unknown => 'Неожиданная ошибка сервера';
+
+  @override
+  String get login_error_two_factor_required =>
+      'Этот сервер требует двухфакторную аутентификацию. Вход с 2FA пока не поддерживается в этой версии.';
+
+  @override
+  String get login_error_no_token => 'Сервер не вернул токен доступа.';
 }

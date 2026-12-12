@@ -1013,4 +1013,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get api_error_unknown => 'Erro inesperado do servidor';
+
+  @override
+  String get login_error_two_factor_required =>
+      'Este servidor exige autenticação de dois fatores. O login com 2FA ainda não é suportado nesta versão.';
+
+  @override
+  String get login_error_no_token =>
+      'O servidor não retornou um token de acesso.';
 }
