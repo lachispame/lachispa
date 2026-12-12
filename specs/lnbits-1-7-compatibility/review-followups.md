@@ -72,15 +72,15 @@ These items are valid, but they belong to a branch that is stacked above the
 one currently under review. Applying them now would force repeated rebases.
 They are applied bottom-up, one PR at a time.
 
-### #139 / #126 — session invalidation
+### #139 / #126 — session invalidation (`e95a6d6`)
 
-- Make the `default:` branch of `validateSession` return
+- The `default:` branch of `validateSession` returns
   `SessionValidation.unreachable()`; only `401/403/422` reject.
-- Send `AuthChecker` to `LoginScreen` when `sessionEndReason != null`.
-- Treat a non-200 validation response (including 3xx) as unreachable.
-- Use neutral 401 wording in all seven locales.
-- Drop the #120 claim from the PR description; correct the storage note; clear
-  `_apiError` on rejection; regenerate l10n; add `validateSession` tests.
+- `AuthChecker` sends the user to `LoginScreen` when `sessionEndReason != null`.
+- A non-200 validation response (including 3xx) is unreachable.
+- Neutral 401 wording in all seven locales.
+- Dropped the #120 claim, corrected the storage note, cleared `_apiError` on
+  rejection, regenerated l10n and added `validateSession` tests.
 
 ### #140 / #122 — 2FA
 
