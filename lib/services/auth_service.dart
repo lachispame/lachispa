@@ -15,11 +15,13 @@ class AuthService {
   final Dio _dio;
   final FlutterSecureStorage _storage;
   
-  AuthService()
-    : _dio = Dio(),
-      _storage = const FlutterSecureStorage(
-          aOptions: AndroidOptions(encryptedSharedPreferences: true),
-        ) {
+  /// [dio] lets tests inject a client with a mocked adapter.
+  AuthService({Dio? dio, FlutterSecureStorage? storage})
+    : _dio = dio ?? Dio(),
+      _storage = storage ??
+          const FlutterSecureStorage(
+            aOptions: AndroidOptions(encryptedSharedPreferences: true),
+          ) {
     _configureDio();
   }
 
@@ -374,6 +376,8 @@ class AuthService {
 
     for (int i = 0; i < endpoints.length; i++) {
       final endpoint = endpoints[i];
+      final isCanonicalRegister =
+          (endpoint['url'] as String).endsWith('/api/v1/auth/register');
       
       try {
         _debugLog('[AUTH_SERVICE] Trying method ${i + 1}: ${endpoint['name']}');
@@ -392,11 +396,18 @@ class AuthService {
           return _processSignupResponse(response.data, serverUrl, username);
         } else {
           _debugLog('[AUTH_SERVICE] ${endpoint['name']} - Unexpected status: ${response.statusCode}');
-          lastError = ApiError(
+          final responseError = ApiError(
             ApiErrorKind.serverError,
             statusCode: response.statusCode,
             endpoint: endpoint['url'] as String,
           );
+          lastError = responseError;
+          if (isCanonicalRegister) {
+            return LoginResult.error(
+              responseError.fallbackMessage,
+              apiError: responseError,
+            );
+          }
         }
         
       } on DioException catch (e) {
@@ -408,6 +419,21 @@ class AuthService {
 
         _debugLog('[AUTH_SERVICE] ${endpoint['name']} failed: ${apiError.kind.name}');
 
+        // `/api/v1/auth/register` is canonical. Only a missing route (404/405)
+        // justifies probing legacy endpoints: any other answer (registration
+        // disabled, method disabled, validation, throttling) is definitive and
+        // must not be replaced by a later fallback's error.
+        if (isCanonicalRegister &&
+            statusCode != null &&
+            statusCode != 404 &&
+            statusCode != 405) {
+          _debugLog('[AUTH_SERVICE] Canonical register rejected; stopping signup fallbacks');
+          return LoginResult.error(
+            apiError.fallbackMessage,
+            apiError: apiError,
+          );
+        }
+
         // Public registration disabled is a definitive server policy answer.
         if (apiError.kind == ApiErrorKind.registrationDisabled) {
           return LoginResult.error(
@@ -416,7 +442,7 @@ class AuthService {
           );
         }
 
-        if ((endpoint['url'] as String).endsWith('/api/v1/auth/register')) {
+        if (isCanonicalRegister) {
           canonicalError = apiError;
         }
         lastError = apiError;
