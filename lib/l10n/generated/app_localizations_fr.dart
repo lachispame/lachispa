@@ -1041,7 +1041,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get session_end_token_revoked =>
-      'Le serveur a mis à jour sa sécurité. Veuillez vous reconnecter.';
+      'Votre session a expiré ou a été révoquée par le serveur. Veuillez vous reconnecter.';
 
   @override
   String get session_end_account_disabled =>
