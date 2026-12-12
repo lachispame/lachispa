@@ -4,8 +4,6 @@
 
 **Status**: Ready for implementation
 
-**Input**: User request: “revisa a cuales les podemos dar solucion de mas simple a complejo pero la prioridad es que la apk resuelva los problemas que se generaron por actualizacion de lnbits que es el backend. necesito un agent.md y spec del proyecto para las implementaciones.”
-
 ## User Scenarios & Testing
 
 ### User Story 1 - Sign in to updated LNbits (Priority: P1)
@@ -201,9 +199,7 @@ or unsupported status request; app startup must succeed in both cases.
 ## Delivery Order and Issue Triage
 
 This section is the single source of truth for the delivery order. Other
-documents point here instead of repeating it. Review feedback that is deferred to
-a higher branch is tracked in
-[`review-followups.md`](./review-followups.md).
+documents point here instead of repeating it.
 
 1. **#130** — redact sensitive logs (release gate).
 2. **#127** — central API error taxonomy. It also delivers **#124**
@@ -256,10 +252,10 @@ place.
 | [#129](https://github.com/lachispame/lachispa/issues/129) | P1 security; separate migration | Replace reversible saved-password storage with session persistence; plan and test migration before deleting legacy data. |
 
 The P0 marker on #122 is about release priority, not an instruction to postpone
-its design. The technical plan, verified backend contracts and ordered tasks
-live in [plan.md](./plan.md), [research.md](./research.md),
-[contracts/lnbits-api.md](./contracts/lnbits-api.md) and
-[tasks.md](./tasks.md); they follow the order above.
+its design. The technical plan, verified backend contracts and ordered work
+live in [plan.md](./plan.md), [research.md](./research.md) and
+[contracts/lnbits-api.md](./contracts/lnbits-api.md); they follow the order
+above.
 
 **Operator safety note**: Do not enable mandatory 2FA or reset wallet keys for
 users of the current APK until the corresponding #122/#125 recovery behavior is
@@ -270,40 +266,6 @@ Issue [#121](https://github.com/lachispame/lachispa/issues/121) is the
 umbrella analysis, not a separate implementation. The LNbits authentication
 and wallet behavior above is based on that report and the current client code;
 verify backend details during implementation.
-
-### Remaining Open Issues (outside the LNbits hotfix)
-
-| Issue | Effort | Recommendation |
-|---|:---:|---|
-| [#132](https://github.com/lachispame/lachispa/issues/132) Remove Boltz screen | S | **Resolved in #135.** |
-| [#120](https://github.com/lachispame/lachispa/issues/120) Startup failure with VPN | M-L | Investigate separately; report points to network/VPN conditions, not yet a confirmed LNbits 1.7 regression. |
-| [#117](https://github.com/lachispame/lachispa/issues/117) Fiat then/now history | M | Covered by open PR #119; review before starting duplicate work. |
-| [#113](https://github.com/lachispame/lachispa/issues/113) Paste QR from gallery | M | Covered by open PR #114. |
-| [#112](https://github.com/lachispame/lachispa/issues/112), [#107](https://github.com/lachispame/lachispa/issues/107) Clear pending invoices/history | M | Covered by open PR #111; verify UI means “hide from history,” not server-side invoice cancellation. |
-| [#74](https://github.com/lachispame/lachispa/issues/74) FixedFloat WebView on Android 10 | M | Separate platform compatibility investigation. |
-| [#68](https://github.com/lachispame/lachispa/issues/68) Invoice Key QR for POS | M | Covered by open PR #99; verify it displays the actual invoice key, not the admin key. |
-| [#67](https://github.com/lachispame/lachispa/issues/67) Async mounted guard | S | Covered by open PR #115. |
-| [#66](https://github.com/lachispame/lachispa/issues/66) Locale decimal validation | S-M | Good isolated bug fix after P0 backend compatibility. |
-| [#63](https://github.com/lachispame/lachispa/issues/63), [#62](https://github.com/lachispame/lachispa/issues/62) Release workflow/docs | S | Small independent CI/documentation fixes; validate workflow behavior before merging. |
-| [#49](https://github.com/lachispame/lachispa/issues/49), [#46](https://github.com/lachispame/lachispa/issues/46) Amountless invoices | M-L | Related payment-flow work; define the supported receive/pay semantics before implementation. |
-| [#47](https://github.com/lachispame/lachispa/issues/47) Insufficient-funds message | S | Small UX improvement. |
-| [#45](https://github.com/lachispame/lachispa/issues/45) Lightning Address note not saved | M | Separate payment metadata investigation. |
-| [#30](https://github.com/lachispame/lachispa/issues/30) iOS app | L | Broad platform/release scope; split into concrete deliverables before work. |
-
-### Open Pull Requests
-
-GitHub reported the following as open at triage time. `MERGEABLE` indicates no
-reported merge conflict, not approval or passing checks; the API response had
-no status checks for these PRs.
-
-| PR | State / effort | Recommendation |
-|---|---|---|
-| [#119](https://github.com/lachispame/lachispa/pull/119) Fiat then/now | Open, mergeable / M | Review LNbits request payload and scope before merge; not required for the auth hotfix. |
-| [#115](https://github.com/lachispame/lachispa/pull/115) Mounted guard | Open, mergeable / S | Low-risk isolated fix; can proceed independently. |
-| [#114](https://github.com/lachispame/lachispa/pull/114) QR from gallery | Open, mergeable / M | Independent feature; defer behind P0 compatibility. |
-| [#111](https://github.com/lachispame/lachispa/pull/111) Clear pending invoice history | Open, mergeable / M | Review local filtering and copy; remote cancellation is not established by the reported API contract. |
-| [#99](https://github.com/lachispame/lachispa/pull/99) Invoice Key QR | Open, mergeable / M | Hold until the model/key source is confirmed as the invoice key and rotation behavior is clear. |
-| [#97](https://github.com/lachispame/lachispa/pull/97) HCE receive | Open draft, mergeable / L | Keep draft; separate NFC/API/security review. Not a blocker for LNbits auth recovery. |
 
 ## Out of Scope
 

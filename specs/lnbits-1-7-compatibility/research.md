@@ -54,9 +54,10 @@ in memory only, and send it as `Authorization: Bearer <challenge>` to
 value that is explicitly accepted as a Bearer token. Manual parsing is contained
 in `AuthService` and testable.
 
-**Rules**: Challenge is ephemeral (5 min), never written to storage, discarded
-on success, failure, or navigation away. `enrollment_required` starts
-`setup → confirm`; otherwise `verify`.
+**Rules**: Challenge is ephemeral (5 min), never written to storage. Keep it
+after a `401` caused by an invalid code so the user can retry; discard it only
+on success, challenge expiry/invalidation, or leaving the flow.
+`enrollment_required` starts `setup → confirm`; otherwise `verify`.
 
 ## Decision 3 — Registration is closed by default
 
@@ -78,6 +79,10 @@ registration disabled). Only continue on 404/405 for genuinely old servers.
 
 **Operator policy**: Do not change server settings from the app; explain the
 policy and suggest an invitation or web-created account.
+
+**Rules**: Remove the preflight `GET /api/v1/wallets` from `signup()`
+(`lib/services/auth_service.dart:312`) as part of the same change, so a closed
+registration `403` completes in a single request instead of two.
 
 ## Decision 4 — Session revocation vs transient failure
 

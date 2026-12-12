@@ -51,7 +51,7 @@ for more than a short timeout.
 - New user-facing strings in all seven locales (`es`, `en`, `de`, `fr`, `it`,
   `pt`, `ru`); `app_es.arb` is the template.
 
-**Scale/Scope**: ~10 issues (#122–#132), 4 user stories, concentrated in
+**Scale/Scope**: ~10 issues (#122–#131), 4 user stories, concentrated in
 `lib/services/`, `lib/providers/`, `lib/screens/`, `lib/core/`, `lib/l10n/`.
 
 ## Engineering Principles Check
@@ -82,11 +82,8 @@ specs/lnbits-1-7-compatibility/
 ├── research.md              # verified backend decisions
 ├── data-model.md            # session, 2FA challenge, API error, server info
 ├── quickstart.md            # device test matrix and release flow
-├── contracts/
-│   └── lnbits-api.md        # verified LNbits endpoints and error shapes
-├── checklists/
-│   └── requirements.md      # spec-quality checklist
-└── tasks.md                 # ordered, independently releasable tasks
+└── contracts/
+    └── lnbits-api.md        # verified LNbits endpoints and error shapes
 ```
 
 ### Source Code (repository root)
@@ -159,8 +156,8 @@ See `research.md`. Key decisions:
 
 ## Phase 2 — Tasks
 
-`tasks.md` contains ordered tasks grouped by user story, each with exact file
-paths, acceptance criteria and the required validation step.
+The ordered work breakdown lives in issues #122–#131 and their pull requests;
+this plan keeps only the approved technical approach.
 
 ## Complexity Tracking
 

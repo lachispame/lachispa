@@ -9,11 +9,10 @@ the other supported Flutter platforms.
 Before implementing backend-facing work, read the feature documents in
 `specs/lnbits-1-7-compatibility/`:
 
-- `spec.md` for scope, acceptance criteria, issue/PR triage and the canonical
+- `spec.md` for scope, acceptance criteria, issue triage and the canonical
   delivery order.
 - `plan.md`, `research.md`, `data-model.md` and `contracts/lnbits-api.md` for the
   approved technical approach and verified backend contracts.
-- `tasks.md` for the ordered work items.
 
 Treat issue descriptions as evidence and proposals, not as verified API
 contracts. Confirm endpoint paths, request/response shapes, authentication
@@ -82,4 +81,4 @@ acceptance scenarios and success criteria testable, and record verified backend
 contracts under `specs/<feature>/contracts/`.
 
 The current feature is `specs/lnbits-1-7-compatibility/` and covers issues
-#122–#132. Issue #121 is the umbrella analysis, not a separate implementation.
+#122–#131. Issue #121 is the umbrella analysis, not a separate implementation.

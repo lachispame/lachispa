@@ -18,9 +18,10 @@ Represents a real LNbits session.
 **Transitions**:
 
 - `unauthenticated → authenticated` only with a real token.
-- `authenticated → pendingTwoFactor` on `two_factor_required`.
-- `authenticated → unauthenticated` only on explicit 401/403/422 rejection or
-  user logout.
+- `unauthenticated → pendingTwoFactor` on `two_factor_required`.
+- `authenticated → unauthenticated` on an explicit `401`, `422`, or `403`
+  caused by `accountDisabled`, or on user logout. A generic `403` for
+  insufficient permissions is not a session revocation.
 - On network/timeout/5xx: stay `authenticated` (degraded validation).
 
 ## TwoFactorChallenge
@@ -35,8 +36,9 @@ Short-lived, memory-only value.
 | `attempts` | int | UI retry counter; no unlimited retries |
 
 **Transitions**: `issued → verifying → (authenticated | expired | failed)`.
-Discard on success, 401, expiry, or leaving the flow. `enrollmentRequired` routes
-to `setup → confirm`; otherwise `verify`.
+Keep the challenge after a `401` caused by an invalid code so the user can
+retry; discard it only on success, challenge expiry/invalidation, or leaving the
+flow. `enrollmentRequired` routes to `setup → confirm`; otherwise `verify`.
 
 ## ApiError
 
@@ -94,10 +96,11 @@ No local credential deletion. No unbounded loop.
 Current `UserCredentialsService` record: `username`, `serverUrl`, `passwordHash`
 (base64 of `password||hash`), `salt`, `rememberPassword`.
 
-**Migration (#129)**: stop writing passwords; delete `saved_users_list` and
-`master_encryption_key` after the first successful login on the new version.
-Keep session token and wallet keys. "Remember password" becomes "keep me signed
-in" (session persistence).
+**Migration (#129)**: stop writing passwords; migrate the non-secret identities
+(`username`, `serverUrl`) and delete `saved_users_list` and
+`master_encryption_key` at startup/session restore after the upgrade, without
+waiting for the user to log in again. Keep session token and wallet keys.
+"Remember password" becomes "keep me signed in" (session persistence).
 
 ## Entity relationships
 

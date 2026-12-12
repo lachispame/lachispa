@@ -81,7 +81,7 @@ login, or a real access token for status/disable operations.
 | POST | `/verify` | `{code}` | `{access_token, token_type}` |
 | POST | `/recovery` | — | recovery codes |
 | POST | `/recovery/acknowledge` | — | acknowledge saved codes |
-| DELETE | `` | — | disable 2FA |
+| DELETE | `/api/v1/auth/2fa` | — | disable 2FA |
 
 Errors: `401` expired/invalid challenge or invalid code, `403` 2FA disabled,
 `400` validation. On `401`, distinguish the cause from the response `detail`:
@@ -106,8 +106,7 @@ Admin accounts receive extra funding-source fields. The client uses only
 
 ### `GET /api/v1/wallets`
 
-Requires the account JWT (or a wallet key with matching permissions). Returns the
-account's wallets:
+Requires an account token/JWT (or user ID). Returns the account's wallets:
 
 ```json
 [ { "id": "...", "name": "...", "adminkey": "...", "inkey": "...", "balance_msat": 0 } ]
@@ -152,7 +151,7 @@ that triggers stale-key recovery; the client never calls it.
 |---|---|---|---|---|---|
 | 1.6.x | `/api/v1/auth` works | not present | operator choice | possible | works |
 | 1.7.0 | `/api/v1/auth` works | challenge enforced when enabled | default off | possible | works |
-| 1.7.1 | same | same | same | same | works; JWT secret rotated |
+| 1.7.1 | same | same | same | same | works; JWT secret rotated if auto-generated |
 
 The client must remain compatible with 1.6.x: it only enters the 2FA flow when
 the server asks for it, and it does not require `/api/v1/status` to be present.

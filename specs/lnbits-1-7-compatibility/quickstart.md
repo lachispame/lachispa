@@ -40,10 +40,16 @@ build locally; a contributor may use the manual test-release workflow in their
 own fork as optional tooling (it is personal and is not part of this
 repository).
 
+Build the APK locally:
+
+```sh
+flutter build apk --debug --target-platform android-arm64
+```
+
 Install the APK on the test device:
 
 ```sh
-adb install -r lachispa-<tag>-arm64-v8a.apk
+adb install -r build/app/outputs/flutter-apk/app-debug.apk
 ```
 
 The APK uses the debug keystore and the same `applicationId` defined in
