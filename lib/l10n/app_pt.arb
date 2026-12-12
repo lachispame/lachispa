@@ -373,9 +373,8 @@
   "api_error_network": "Não é possível contactar o servidor. Verifique a ligação.",
   "api_error_unknown": "Erro inesperado do servidor",
   "login_error_two_factor_required": "Este servidor exige autenticação de dois fatores. O login com 2FA ainda não é suportado nesta versão.",
-  "login_error_no_token": "O servidor não retornou um token de acesso."
-,
-  "session_end_token_revoked": "O servidor atualizou a segurança. Inicie sessão novamente.",
+  "login_error_no_token": "O servidor não retornou um token de acesso.",
+  "session_end_token_revoked": "A sua sessão expirou ou foi revogada pelo servidor. Inicie sessão novamente.",
   "session_end_account_disabled": "A sua conta está desativada neste servidor.",
   "session_end_unknown": "A sua sessão já não é válida. Inicie sessão novamente."
 }

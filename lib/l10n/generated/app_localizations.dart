@@ -1959,7 +1959,7 @@ abstract class AppLocalizations {
   /// No description provided for @session_end_token_revoked.
   ///
   /// In es, this message translates to:
-  /// **'El servidor actualizó su seguridad. Vuelve a iniciar sesión.'**
+  /// **'Tu sesión expiró o el servidor la revocó. Vuelve a iniciar sesión.'**
   String get session_end_token_revoked;
 
   /// No description provided for @session_end_account_disabled.

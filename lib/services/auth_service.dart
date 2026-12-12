@@ -492,7 +492,19 @@ class AuthService {
         ),
       );
 
-      _debugLog('[AUTH_SERVICE] Session valid (${response.statusCode})');
+      // `acceptRedirectsAsSuccess` means a 3xx does not throw DioException, so
+      // only an explicit 200 proves the session. A redirect, proxy notice or
+      // any other status keeps the local session untouched.
+      final statusCode = response.statusCode;
+      if (statusCode != 200) {
+        _debugLog(
+          '[AUTH_SERVICE] Session check inconclusive ($statusCode); '
+          'keeping local session',
+        );
+        return const SessionValidation.unreachable();
+      }
+
+      _debugLog('[AUTH_SERVICE] Session valid (200)');
       return const SessionValidation.valid();
     } on DioException catch (e) {
       if (e.type != DioExceptionType.badResponse) {
@@ -503,36 +515,41 @@ class AuthService {
       final apiError = ApiError.fromDio(e, endpoint: '$baseUrl/api/v1/auth');
       final statusCode = e.response?.statusCode;
 
-      switch (apiError.kind) {
-        case ApiErrorKind.unauthenticated:
+      // Only an explicit auth rejection ends the local session. Everything else
+      // (404 maintenance page, 400/405/408, 429, 5xx, unknown) may be temporary
+      // and must keep the session: the token can still be valid.
+      switch (statusCode) {
+        case 401:
           _debugLog('[AUTH_SERVICE] Session token revoked (401)');
           return SessionValidation.rejected(
             SessionEndReason.tokenRevoked,
             apiError,
           );
-        case ApiErrorKind.accountDisabled:
-          _debugLog('[AUTH_SERVICE] Account disabled (403)');
-          return SessionValidation.rejected(
-            SessionEndReason.accountDisabled,
-            apiError,
-          );
-        case ApiErrorKind.forbidden:
+        case 403:
+          if (apiError.kind == ApiErrorKind.accountDisabled) {
+            _debugLog('[AUTH_SERVICE] Account disabled (403)');
+            return SessionValidation.rejected(
+              SessionEndReason.accountDisabled,
+              apiError,
+            );
+          }
           _debugLog('[AUTH_SERVICE] Session rejected (403)');
           return SessionValidation.rejected(
             SessionEndReason.unknown,
             apiError,
           );
-        case ApiErrorKind.rateLimited:
-        case ApiErrorKind.serverError:
-        case ApiErrorKind.network:
-          _debugLog('[AUTH_SERVICE] Session check failed, keep session ($statusCode)');
-          return const SessionValidation.unreachable();
-        default:
-          _debugLog('[AUTH_SERVICE] Session rejected ($statusCode)');
+        case 422:
+          _debugLog('[AUTH_SERVICE] Session rejected (422)');
           return SessionValidation.rejected(
             SessionEndReason.unknown,
             apiError,
           );
+        default:
+          _debugLog(
+            '[AUTH_SERVICE] Session check failed, keeping session '
+            '($statusCode)',
+          );
+          return const SessionValidation.unreachable();
       }
     } catch (e) {
       _debugLog('[AUTH_SERVICE] Session validation unknown error: $e');

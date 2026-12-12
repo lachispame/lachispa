@@ -1025,7 +1025,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get session_end_token_revoked =>
-      'El servidor actualizó su seguridad. Vuelve a iniciar sesión.';
+      'Tu sesión expiró o el servidor la revocó. Vuelve a iniciar sesión.';
 
   @override
   String get session_end_account_disabled =>

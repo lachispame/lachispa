@@ -1013,7 +1013,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get session_end_token_revoked =>
-      'Сервер обновил безопасность. Войдите снова.';
+      'Ваша сессия истекла или была отозвана сервером. Войдите снова.';
 
   @override
   String get session_end_account_disabled =>

@@ -1037,7 +1037,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get session_end_token_revoked =>
-      'Der Server hat seine Sicherheit aktualisiert. Bitte melde dich erneut an.';
+      'Deine Sitzung ist abgelaufen oder wurde vom Server widerrufen. Bitte melde dich erneut an.';
 
   @override
   String get session_end_account_disabled =>

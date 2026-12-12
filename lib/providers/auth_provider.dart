@@ -51,7 +51,6 @@ class AuthProvider with ChangeNotifier {
           // local data; only the session is cleared.
           print('[AUTH_PROVIDER] Session rejected by server: ${validation.endReason}');
           _sessionEndReason = validation.endReason;
-          _apiError = validation.error;
           await _authService.logout();
           _sessionData = null;
           _isLoggedIn = false;
@@ -263,6 +262,7 @@ class AuthProvider with ChangeNotifier {
   
   void clearSessionEndReason() {
     _sessionEndReason = null;
+    _apiError = null;
   }
 
   void _clearError() {
