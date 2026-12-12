@@ -129,6 +129,23 @@ void main() {
       expect(redacted, isNot(contains('0123456789abcdef')));
     });
 
+    test('redacts a complete query password and keeps the next parameter', () {
+      final redacted = redactText(
+        'https://example.invalid/?password=first,second&mode=test',
+      );
+
+      expect(redacted, isNot(contains('first')));
+      expect(redacted, isNot(contains('second')));
+      expect(redacted, contains('mode=test'));
+    });
+
+    test('redacts every cookie value in a header', () {
+      final redacted = redactText('Cookie: sid=abc; session=def');
+
+      expect(redacted, isNot(contains('sid=abc')));
+      expect(redacted, isNot(contains('session=def')));
+    });
+
     test('leaves harmless text untouched', () {
       expect(
         redactText('Invoice created for 1000 sats'),

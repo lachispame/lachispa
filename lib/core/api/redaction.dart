@@ -80,9 +80,21 @@ final RegExp _quotedSecretPattern = RegExp(
 // Handles `key: value` and `key=value` forms that are not quoted, including
 // Dart's `Map.toString()` output (`{password: hunter2, adminkey: secret}`).
 // The value stops at the next record separator so adjacent fields survive.
-final RegExp _assignmentSecretPattern = RegExp(
-  '(["\']?$_secretKeyPattern["\']?\\s*[:=]\\s*)'
-  r'([^,}&}\r\n]+)',
+// `key: value` and Dart's `Map.toString()` output
+// (`{password: hunter2, adminkey: secret}`). Colons do not delimit query
+// parameters, so a comma ends the value.
+final RegExp _mapSecretPattern = RegExp(
+  '(["\']?$_secretKeyPattern["\']?\\s*:\\s*)'
+  r'([^,}\r\n]+)',
+  caseSensitive: false,
+);
+
+// `key=value` forms (query strings, form bodies). The value runs to `&` or
+// whitespace, so a password containing a comma is removed completely and the
+// following parameter survives.
+final RegExp _querySecretPattern = RegExp(
+  '(["\']?$_secretKeyPattern["\']?\\s*=\\s*)'
+  r'([^&\s]+)',
   caseSensitive: false,
 );
 
@@ -99,7 +111,11 @@ String redactText(String input) {
         (m) => '${m.group(1)}"$redactedPlaceholder"',
       )
       .replaceAllMapped(
-        _assignmentSecretPattern,
+        _mapSecretPattern,
+        (m) => '${m.group(1)}$redactedPlaceholder',
+      )
+      .replaceAllMapped(
+        _querySecretPattern,
         (m) => '${m.group(1)}$redactedPlaceholder',
       );
 }
