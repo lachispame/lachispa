@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../core/api/redaction.dart';
 import '../core/utils/proxy_config.dart';
 import 'app_info_service.dart';
 
@@ -387,7 +388,6 @@ class AuthService {
 
         if (response.statusCode == 200 || response.statusCode == 201) {
           _debugLog('[AUTH_SERVICE] User created successfully with ${endpoint['name']}: ${response.statusCode}');
-          _debugLog('[AUTH_SERVICE] Response: ${response.data}');
           return _processSignupResponse(response.data, serverUrl, username);
         } else {
           _debugLog('[AUTH_SERVICE] ${endpoint['name']} - Unexpected status: ${response.statusCode}');
@@ -399,7 +399,9 @@ class AuthService {
         final responseData = e.response?.data;
         
         _debugLog('[AUTH_SERVICE] ${endpoint['name']} failed: $statusCode');
-        _debugLog('[AUTH_SERVICE] Response: $responseData');
+        if (responseData is Map && responseData['detail'] is String) {
+          _debugLog('[AUTH_SERVICE] Server detail: ${redactText(responseData['detail'])}');
+        }
         
         if (statusCode == 400) {
           lastError = 'User already exists or invalid data';

@@ -464,7 +464,6 @@ class CurrencyRatesService {
         });
         
         print('[CURRENCY_RATES_SERVICE] POST Response status: ${response.statusCode}');
-        print('[CURRENCY_RATES_SERVICE] Response headers: ${response.headers}');
         
         if (response.statusCode == 200 && response.data != null) {
           final data = response.data as Map<String, dynamic>;

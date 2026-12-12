@@ -16,10 +16,7 @@ class LightningInvoice {
   });
 
   factory LightningInvoice.fromJson(Map<String, dynamic> json) {
-    print('[LIGHTNING_INVOICE] Parsing JSON: $json');
-    
     final paymentRequest = json['payment_request'] ?? json['bolt11'] ?? '';
-    print('[LIGHTNING_INVOICE] Payment request found: $paymentRequest');
     
     return LightningInvoice(
       paymentHash: json['payment_hash'] ?? json['checking_id'] ?? '',

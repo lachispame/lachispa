@@ -39,7 +39,7 @@ class WalletService {
         requestHeader: false,
         responseHeader: false,
         error: true,
-        logPrint: (obj) => print('[WALLET_SERVICE] $obj'),
+        logPrint: (obj) => _debugLog('[WALLET_SERVICE] $obj'),
       ),
     );
   }
@@ -339,24 +339,6 @@ class WalletService {
 
           if (response.statusCode == 200 && response.data != null) {
             print('[WALLET_SERVICE] Successful response from $endpoint');
-            
-            // DEBUG: Log raw API response for fiat analysis
-            print('=== RAW API RESPONSE DEBUG ===');
-            print('Response from: $endpoint');
-            print('Response type: ${response.data.runtimeType}');
-            if (response.data is List && (response.data as List).isNotEmpty) {
-              print('First transaction raw data:');
-              print((response.data as List).first);
-              // Look specifically for our new invoices in the first few transactions
-              for (int i = 0; i < (response.data as List).length && i < 5; i++) {
-                final tx = (response.data as List)[i];
-                if (tx is Map && tx['extra'] != null) {
-                  print('--- Transaction $i extra field ---');
-                  print(tx['extra']);
-                }
-              }
-            }
-            print('=== END RAW RESPONSE DEBUG ===');
             
             final responseData = response.data;
             List<TransactionInfo> transactions = [];

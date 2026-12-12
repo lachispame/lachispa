@@ -413,7 +413,11 @@ class _AmountScreenState extends State<AmountScreen> {
         comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
       );
       
-      print('[AMOUNT_SCREEN] LNURL payment sent successfully: $paymentResult');
+      // Only the status is logged; the response carries payment secrets.
+      print(
+        '[AMOUNT_SCREEN] LNURL payment status: '
+        '${paymentResult['status'] ?? 'unknown'}',
+      );
       
       // Check payment status from response to provide appropriate user feedback
       final paymentStatus = paymentResult['status']?.toString()?.toLowerCase() ?? 'unknown';
@@ -491,7 +495,11 @@ class _AmountScreenState extends State<AmountScreen> {
         comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
       );
       
-      print('[AMOUNT_SCREEN] Payment sent successfully: $paymentResult');
+      // Only the status is logged; the response carries payment secrets.
+      print(
+        '[AMOUNT_SCREEN] Payment status: '
+        '${paymentResult['status'] ?? 'unknown'}',
+      );
       
       // Check payment status from response to provide appropriate user feedback
       final paymentStatus = paymentResult['status']?.toString()?.toLowerCase() ?? 'unknown';
