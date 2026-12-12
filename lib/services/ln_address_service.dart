@@ -110,7 +110,7 @@ class LNAddressService {
         final response = await _dio.get(endpoint);
         
         _debugLog('[LN_ADDRESS_SERVICE] Status Code: ${response.statusCode}');
-        _debugLog('[LN_ADDRESS_SERVICE] Response Data: ${response.data}');
+        _debugLog('[LN_ADDRESS_SERVICE] Response Data: ${redactForLog(response.data)}');
         
         if (response.statusCode == 200) {
           final data = response.data;
@@ -121,7 +121,7 @@ class LNAddressService {
             _debugLog('[LN_ADDRESS_SERVICE] ✅ ${addresses.length} Lightning Addresses obtained from $endpoint');
             return addresses;
           } else {
-            _debugLog('[LN_ADDRESS_SERVICE] Unexpected response structure at $endpoint: $data');
+            _debugLog('[LN_ADDRESS_SERVICE] Unexpected response structure at $endpoint: ${redactForLog(data)}');
             continue; // Try next endpoint
           }
         }
@@ -350,7 +350,7 @@ class LNAddressService {
           final response = await _dio.post(endpoint, data: payload);
           
           _debugLog('[LN_ADDRESS_SERVICE] ✅ Successful response: ${response.statusCode}');
-          _debugLog('[LN_ADDRESS_SERVICE] 📥 Response data: ${response.data}');
+          _debugLog('[LN_ADDRESS_SERVICE] 📥 Response data: ${redactForLog(response.data)}');
 
           if (response.statusCode == 201 || response.statusCode == 200) {
             final lnAddress = LNAddress.fromJson(response.data, _baseUrl);

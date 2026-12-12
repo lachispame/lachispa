@@ -583,7 +583,6 @@ class InvoiceService {
         
         try {
           _debugLog('[INVOICE_SERVICE] Trying decode: $url (${i + 1}/${endpoints.length})');
-          _debugLog('[INVOICE_SERVICE] Data: $data');
 
           final response = await _dio.post(
             url,
