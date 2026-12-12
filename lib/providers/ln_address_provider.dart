@@ -1,8 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ln_address.dart';
+import '../core/api/api_error.dart';
+import '../core/api/redaction.dart';
 import '../services/ln_address_service.dart';
 import '../services/lightning_address_resolver.dart';
+
+/// Removes Dart's `Exception: ` prefix so raw exception types stay out of the
+/// user-facing error text.
+String _cleanExceptionText(Object error) {
+  final text = error.toString();
+  const prefix = 'Exception: ';
+  return text.startsWith(prefix) ? text.substring(prefix.length) : text;
+}
 
 class LNAddressProvider extends ChangeNotifier {
   final LNAddressService _lnAddressService;
@@ -286,21 +296,24 @@ class LNAddressProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       final serverName = _getServerDisplayName();
-      if (e.toString().contains('401')) {
+      final apiError = e is ApiError ? e : null;
+      if (apiError?.kind == ApiErrorKind.unauthenticated) {
         _error = 'Authentication error in $serverName.\n\n'
                 'Possible solutions:\n'
                 '• Verify your credentials\n'
                 '• Logout and login again\n'
                 '• Contact administrator if it persists';
-      } else if (e.toString().contains('404')) {
+      } else if (apiError?.statusCode == 404) {
         _error = 'LNURLP extension not found in $serverName.\n\n'
                 'The server does not have the extension installed or\n'
                 'it is in a different path. Contact the administrator.';
-      } else if (e.toString().contains('403')) {
+      } else if (apiError?.kind == ApiErrorKind.forbidden ||
+          e.toString().contains('403')) {
         _error = 'No permissions for Lightning Addresses in $serverName.\n\n'
                 'Your account does not have sufficient permissions.\n'
                 'Contact the administrator to enable access.';
-      } else if (e.toString().contains('500')) {
+      } else if (apiError?.kind == ApiErrorKind.serverError ||
+          e.toString().contains('500')) {
         _error = 'Internal server error $serverName.\n\n'
                 'The LNURLP extension has problems.\n'
                 'Try later or contact the administrator.';
@@ -309,7 +322,7 @@ class LNAddressProvider extends ChangeNotifier {
                 'The server blocks requests from browsers.\n'
                 'Try using the mobile app instead.';
       } else {
-        _error = 'Unexpected error in $serverName:\n${e.toString()}';
+        _error = 'Unexpected error in $serverName:\n${_cleanExceptionText(e)}';
         print('[LN_ADDRESS_PROVIDER] 💡 Consider using forceCapabilityRecheck() to retry');
       }
       print('[LN_ADDRESS_PROVIDER] Error loading: $_error');
@@ -402,8 +415,20 @@ class LNAddressProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _error = e.toString();
-      print('[LN_ADDRESS_PROVIDER] Error creando: $_error');
+      if (e is ApiError) {
+        // Keep the server detail (e.g. "username taken") so the UI can show
+        // something actionable instead of the generic fallback. Redact it
+        // first: a validation detail could echo a credential back.
+        final detail = e.detail?.trim();
+        _error = (e.kind != ApiErrorKind.walletKeyStale &&
+                detail != null &&
+                detail.isNotEmpty)
+            ? redactText(detail)
+            : e.fallbackMessage;
+      } else {
+        _error = _cleanExceptionText(e);
+      }
+      print('[LN_ADDRESS_PROVIDER] Error creando: ${redactText(_error ?? '')}');
       notifyListeners();
       return false;
     } finally {
@@ -434,7 +459,7 @@ class LNAddressProvider extends ChangeNotifier {
         return false;
       }
     } catch (e) {
-      _error = e.toString();
+      _error = _cleanExceptionText(e);
       print('[LN_ADDRESS_PROVIDER] Error deleting: $_error');
       notifyListeners();
       return false;
@@ -496,7 +521,7 @@ class LNAddressProvider extends ChangeNotifier {
       return metadata;
     } catch (e) {
       print('[LN_ADDRESS_PROVIDER] Error resolving Lightning Address: $e');
-      _error = 'Error resolving Lightning Address: $e';
+      _error = 'Error resolving Lightning Address: ${_cleanExceptionText(e)}';
       notifyListeners();
       return null;
     }
@@ -531,7 +556,7 @@ class LNAddressProvider extends ChangeNotifier {
       return bolt11;
     } catch (e) {
       print('[LN_ADDRESS_PROVIDER] Error generating invoice: $e');
-      _error = 'Error generating invoice: $e';
+      _error = 'Error generating invoice: ${_cleanExceptionText(e)}';
       notifyListeners();
       return null;
     }
@@ -602,7 +627,7 @@ class LNAddressProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _error = 'Error marking as default: $e';
+      _error = 'Error marking as default: ${_cleanExceptionText(e)}';
       print('[LN_ADDRESS_PROVIDER] Error marking as default: $_error');
       notifyListeners();
       return false;

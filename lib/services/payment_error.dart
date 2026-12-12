@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../core/api/api_error.dart';
+
 enum PaymentErrorKind {
   insufficientBalance,
   feeReserveRequired,
@@ -81,24 +83,7 @@ class PaymentError implements Exception {
   }
 
   static String? _extractDetail(dynamic body) {
-    if (body == null) return null;
-    if (body is String) return body;
-    if (body is Map) {
-      final d = body['detail'] ?? body['message'] ?? body['error'];
-      if (d is String) return d;
-      // FastAPI-style: detail may be a list of {loc, msg, type}. Join msgs
-      // so substring matching still works and users don't see raw maps.
-      if (d is List) {
-        final msgs = d
-            .whereType<Map>()
-            .map((m) => m['msg'])
-            .whereType<String>()
-            .toList();
-        if (msgs.isNotEmpty) return msgs.join('; ');
-      }
-      return null;
-    }
-    return null;
+    return ApiError.extractDetail(body);
   }
 
   @override

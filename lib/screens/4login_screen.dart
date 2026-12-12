@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/api/api_error_localization.dart';
 import '../providers/auth_provider.dart';
 import '../providers/server_provider.dart';
 import '../services/user_credentials_service.dart';
@@ -557,7 +558,11 @@ class _LoginScreenState extends State<LoginScreen>
         final authProvider = Provider.of<AuthProvider>(context, listen: false);
         if (authProvider.errorMessage != null) {
           print('[LoginScreen] Mostrando error: ${authProvider.errorMessage}');
-          final errorMessage = AppLocalizations.of(context)!.login_error_prefix + authProvider.errorMessage!;
+          final l10n = AppLocalizations.of(context)!;
+          final apiError = authProvider.apiError;
+          final errorMessage = apiError != null
+              ? apiError.localizedMessageWithDetail(l10n)
+              : l10n.login_error_prefix + authProvider.errorMessage!;
           _showErrorDialog(context, errorMessage);
         }
       } else if (_hasNavigated) {

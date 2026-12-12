@@ -2,8 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import '../models/ln_address.dart';
+import '../core/api/api_client.dart';
+import '../core/api/api_error.dart';
 import '../core/api/redaction.dart';
-import '../core/utils/proxy_config.dart';
 import 'app_info_service.dart';
 
 void _debugLog(String message) {
@@ -13,34 +14,19 @@ void _debugLog(String message) {
 }
 
 class LNAddressService {
-  final Dio _dio;
+  final ApiClient _client;
+  Dio get _dio => _client.dio;
   String _baseUrl;
 
-  LNAddressService(this._baseUrl) : _dio = Dio() {
-    _configureDio();
-  }
-  
-  void _configureDio() {
+  LNAddressService(this._baseUrl)
+      : _client = ApiClient(
+          connectTimeout: const Duration(seconds: 30),
+          userAgentPlatform: 'Web',
+        ) {
     _dio.options.baseUrl = _baseUrl;
-    _dio.options.connectTimeout = const Duration(seconds: 30);
-    _dio.options.receiveTimeout = const Duration(seconds: 30);
-    _dio.options.sendTimeout = const Duration(seconds: 30);
-    
-    _dio.options.headers['Content-Type'] = 'application/json';
+    // Methods that call `_dio` without `_setReadHeaders()`/`_setWriteHeaders()`
+    // still need to negotiate JSON.
     _dio.options.headers['Accept'] = 'application/json';
-    _dio.options.headers['User-Agent'] = AppInfoService.getUserAgent('Web');
-    
-    ProxyConfig.configureProxy(_dio, enableLogging: false);
-    
-    _dio.interceptors.add(LogInterceptor(
-      requestBody: false,
-      responseBody: false,
-      requestHeader: false,
-      responseHeader: false,
-      logPrint: (object) {
-        _debugLog('[LN_ADDRESS_SERVICE] ${redactText(object.toString())}');
-      },
-    ));
   }
 
   // Configure authentication headers for LNURLP extension
@@ -48,9 +34,7 @@ class LNAddressService {
     _invoiceKey = invoiceKey;
     _adminKey = adminKey;
     
-    _debugLog('[LN_ADDRESS_SERVICE] Setting up LNURLP authentication '
-        '(invoice key: ${invoiceKey.isEmpty ? "missing" : "present"}, '
-        'admin key: ${adminKey.isEmpty ? "missing" : "present"})');
+    _debugLog('[LN_ADDRESS_SERVICE] Setting up LNURLP authentication...');
   }
   
   String _invoiceKey = '';
@@ -74,9 +58,8 @@ class LNAddressService {
     _dio.options.headers['User-Agent'] = AppInfoService.getUserAgent('Web');
     _dio.options.headers['X-Api-Key'] = _adminKey;
     
-    _debugLog('[LN_ADDRESS_SERVICE] Setting up write headers '
-        '(admin key: ${_adminKey.isEmpty ? "missing" : "present"})');
-
+    _debugLog('[LN_ADDRESS_SERVICE] 🔐 Write headers configured');
+    
     if (_adminKey.isEmpty) {
       _debugLog('[LN_ADDRESS_SERVICE] ⚠️ EMPTY ADMIN KEY - this will cause authentication error');
     }
@@ -90,9 +73,6 @@ class LNAddressService {
     
     _dio.options.headers['X-Api-Key'] = adminKey;
     _dio.options.headers['Authorization'] = 'Bearer $adminKey';
-    
-    _debugLog('[LN_ADDRESS_SERVICE] Admin key configured: '
-        '${adminKey.isEmpty ? "missing" : "present"}');
   }
 
   // Get all Lightning Addresses
@@ -345,8 +325,7 @@ class LNAddressService {
         try {
           _debugLog('[LN_ADDRESS_SERVICE] 🔄 [${i+1}/${endpoints.length}] Trying: $endpoint');
           _debugLog('[LN_ADDRESS_SERVICE] 🌐 Full URL: $_baseUrl$endpoint');
-          _debugLog('[LN_ADDRESS_SERVICE] 📤 Payload: $payload');
-          
+              
           final response = await _dio.post(endpoint, data: payload);
           
           _debugLog('[LN_ADDRESS_SERVICE] ✅ Successful response: ${response.statusCode}');
@@ -397,103 +376,36 @@ class LNAddressService {
       throw Exception('All creation endpoints failed');
     } catch (e) {
       _debugLog('[LN_ADDRESS_SERVICE] Error creating: $e');
-      if (e is DioException) {
-        _debugLog('[LN_ADDRESS_SERVICE] DioException details:');
-        _debugLog('[LN_ADDRESS_SERVICE]   Type: ${e.type}');
-        _debugLog('[LN_ADDRESS_SERVICE]   Status: ${e.response?.statusCode}');
-        _debugLog('[LN_ADDRESS_SERVICE]   Data: ${redactForLog(e.response?.data)}');
-        
-        // Specific connection error handling
-        if (e.type == DioExceptionType.connectionError) {
-          if (kIsWeb) {
-            // Detect if it's lachispa.me to give specific message
-            final isLaChispa = _baseUrl.toLowerCase().contains('lachispa.me');
-            
-            if (isLaChispa) {
-              throw Exception('🌐 CORS Blocked - LaChispa.me\n\n' +
-                  '⚠️ CONFIRMED PROBLEM:\n' +
-                  'The correct endpoint (/lnurlp/api/v1/links) exists on lachispa.me\n' +
-                  'but the web browser blocks POST requests due to CORS policies.\n\n' +
-                  '✅ AVAILABLE SOLUTIONS:\n' +
-                  '1. 📱 Use mobile application (recommended)\n' +
-                  '2. 📧 Contact @lachispa_me to enable CORS\n' +
-                  '3. 🛠️ Create manually with curl:\n\n' +
-                  'curl -X POST https://lachispa.me/lnurlp/api/v1/links \\\\\n' +
-                  '  -H "Content-Type: application/json" \\\\\n' +
-                  '  -H "X-Api-Key: <ADMIN_KEY>" \\\\\n' +
-                  '  -d \'{"username": "$username", "description": "Lightning Address", "amount": 0, "max": 50000000000, "min": 1, "comment_chars": 500}\'\n\n' +
-                  '💡 CONFIRMED:\n' +
-                  '• Functional endpoint: /lnurlp/api/v1/links ✅\n' +
-                  '• Extension installed: LNURLP ✅\n' +
-                  '• Problem: Only CORS in browser 🚫');
-            } else {
-              throw Exception('🌐 CORS Error - Web Server\n\n' +
-                  '⚠️ IDENTIFIED PROBLEM:\n' +
-                  'The LNBits server does not allow POST requests from web browsers ' +
-                  'for the LNURLP extension due to CORS policies.\n\n' +
-                  '✅ RECOMMENDED SOLUTIONS:\n' +
-                  '1. Contact server administrator to enable CORS\n' +
-                  '2. Use mobile application instead of browser\n' +
-                  '3. Create Lightning Address manually with curl\n\n' +
-                  '💡 TECHNICAL NOTE:\n' +
-                  'GET requests work correctly, only POST requests are blocked by CORS.');
-            }
-          } else {
-            throw Exception('Connection error. Check your internet and server availability.');
-          }
-        }
-        
-        if (e.response?.statusCode == 404) {
-          final errorData = e.response?.data;
-          if (errorData is Map && errorData.containsKey('detail')) {
-            final detail = errorData['detail'].toString();
-            if (detail.contains('Wallet not found')) {
-              throw Exception('🚫 Wallet not found\n\n' +
-                  'Wallet with ID "$walletId" was not found on the server.\n\n' +
-                  'Possible causes:\n' +
-                  '• Wallet does not belong to your user\n' +
-                  '• There is a session synchronization problem\n' +
-                  '• Wallet was deleted\n\n' +
-                  'Try logout/login or select another wallet.');
-            } else {
-              throw Exception('🚫 Resource not found: $detail');
-            }
-          } else {
-            throw Exception('🚫 LNURLP extension not found\n\n' +
-                'LNURLP extension is not installed on this LNBits server.\n' +
-                'Contact administrator to install it.');
-          }
-        }
-        
-        if (e.response?.statusCode == 401 || e.response?.statusCode == 403) {
-          throw Exception('🔐 Permission error\n\n' +
-              'You do not have permissions to create Lightning Addresses.\n' +
-              'Verify that you have the correct admin key.');
-        }
-        
-        if (e.type == DioExceptionType.connectionTimeout) {
-          throw Exception('Connection timeout. Server took too long to respond.');
-        }
-        
-        if (e.type == DioExceptionType.receiveTimeout) {
-          throw Exception('Timeout receiving data. Server did not respond in time.');
-        }
-        
-        if (e.response?.data != null) {
-          final errorData = e.response!.data;
-          if (errorData is Map && errorData.containsKey('detail')) {
-            throw Exception('Error LNURLP: ${errorData['detail']}');
-          } else if (errorData is Map && errorData.containsKey('message')) {
-            throw Exception('Error LNURLP: ${errorData['message']}');
-          } else {
-            throw Exception('Error LNURLP: ${errorData.toString()}');
-          }
-        }
-        
-        // Generic DioException error
-        throw Exception('Connection error: ${e.message ?? "Unknown error"}');
+
+      if (e is! DioException) {
+        if (e is Exception) rethrow;
+        throw ApiError(ApiErrorKind.unknown, endpoint: 'createLNAddress');
       }
-      throw Exception('Error creating Lightning Address: $e');
+
+      // Browser-specific CORS diagnostics stay separate: they explain a web
+      // deployment problem, not an API rejection.
+      if (kIsWeb && e.type == DioExceptionType.connectionError) {
+        final isLaChispa = _baseUrl.toLowerCase().contains('lachispa.me');
+        if (isLaChispa) {
+          throw Exception('🌐 CORS Blocked - LaChispa.me\n\n' +
+              'The browser blocks POST requests to /lnurlp/api/v1/links due to CORS.\n\n'
+              'Use the mobile app or ask the administrator to enable CORS.');
+        }
+        throw Exception('🌐 CORS Error - Web Server\n\n' +
+            'The server does not allow POST requests from browsers.\n'
+            'Use the mobile app or contact the administrator.');
+      }
+
+      // Propagate the classified error so the UI can localize it and stale-key
+      // recovery (#125) can recognize `walletKeyStale`.
+      final apiError = ApiError.fromDio(
+        e,
+        endpoint: 'createLNAddress',
+        keyAuthenticated: true,
+      );
+
+      _debugLog('[LN_ADDRESS_SERVICE] $apiError');
+      throw apiError;
     }
   }
 

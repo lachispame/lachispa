@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import '../core/api/redaction.dart';
+import '../core/api/api_error.dart';
 import '../core/utils/proxy_config.dart';
 import 'app_info_service.dart';
 
@@ -15,11 +15,13 @@ class AuthService {
   final Dio _dio;
   final FlutterSecureStorage _storage;
   
-  AuthService()
-    : _dio = Dio(),
-      _storage = const FlutterSecureStorage(
-          aOptions: AndroidOptions(encryptedSharedPreferences: true),
-        ) {
+  /// [dio] lets tests inject a client with a mocked adapter.
+  AuthService({Dio? dio, FlutterSecureStorage? storage})
+    : _dio = dio ?? Dio(),
+      _storage = storage ??
+          const FlutterSecureStorage(
+            aOptions: AndroidOptions(encryptedSharedPreferences: true),
+          ) {
     _configureDio();
   }
 
@@ -68,15 +70,21 @@ class AuthService {
         }
       }
 
-      // OAuth2 Password Bearer authentication endpoints
+      // OAuth2 Password Bearer authentication endpoints.
+      // `/api/v1/auth` is the username/password endpoint and must be tried
+      // first: `/api/v1/auth/usr` is user-id-only login and answers 403 on
+      // servers where that method is disabled (LNbits >= 1.7 default).
       final loginEndpoints = [
-        '/api/v1/auth/login',           // Main OAuth2 endpoint
-        '/api/v1/auth/usr',             // Alternative user endpoint
-        '/api/v1/auth',                 // Base auth endpoint
+        '/api/v1/auth',                 // Username + password (canonical)
         '/usermanager/api/v1/auth',     // User management endpoint
-        '/auth/login',                  // Direct login endpoint
-        '/login',                       // Web login endpoint
+        '/api/v1/auth/login',           // OAuth2 style fallback
+        '/api/v1/auth/usr',             // User ID only (usually disabled)
+        '/auth/login',                  // Direct login fallback
+        '/login',                       // Web login fallback
       ];
+
+      ApiError? canonicalError;
+      ApiError? lastError;
 
       for (String endpoint in loginEndpoints) {
         try {
@@ -135,24 +143,36 @@ class AuthService {
             return _processLoginResponse(response.data, baseUrl, username);
           }
         } on DioException catch (e) {
-          _debugLog('[AUTH_SERVICE] Error at $endpoint: ${e.response?.statusCode}');
-          
-          if (e.response?.statusCode == 401) {
-            _debugLog('[AUTH_SERVICE] Invalid credentials');
-          } else if (e.response?.statusCode == 403) {
-            _debugLog('[AUTH_SERVICE] Access denied');
-          } else if (e.response?.statusCode == 404) {
-            _debugLog('[AUTH_SERVICE] Endpoint not found');
+          final statusCode = e.response?.statusCode;
+          final apiError = ApiError.fromDio(e, endpoint: '$baseUrl$endpoint');
+          _debugLog('[AUTH_SERVICE] Error at $endpoint: ${apiError.kind.name}');
+
+          if (endpoint == '/api/v1/auth') canonicalError = apiError;
+          lastError = apiError;
+
+          // Throttling is definitive; do not keep hammering the server.
+          if (statusCode == 429) {
+            return LoginResult.error(
+              apiError.fallbackMessage,
+              apiError: apiError,
+            );
           }
-          
+
+          // Keep probing the remaining endpoints. A 403/404 here can just mean
+          // "this alternative login method is not available on this server".
           continue;
         }
       }
 
+      // Prefer the verdict of the canonical username/password endpoint.
+      final error = canonicalError ?? lastError;
+      if (error != null) {
+        return LoginResult.error(error.fallbackMessage, apiError: error);
+      }
       return LoginResult.error('Invalid username or password');
 
     } on DioException catch (e) {
-      return _handleDioError(e);
+      return _loginError(e);
     } catch (e) {
       return LoginResult.error('Unexpected error: ${e.toString()}');
     }
@@ -207,31 +227,13 @@ class AuthService {
     }
   }
 
-  LoginResult _handleDioError(DioException e) {
-    switch (e.type) {
-      case DioExceptionType.connectionTimeout:
-      case DioExceptionType.receiveTimeout:
-        return LoginResult.error('Connection timeout');
-      
-      case DioExceptionType.connectionError:
-        return LoginResult.error('Connection error. Check server');
-      
-      case DioExceptionType.badResponse:
-        final statusCode = e.response?.statusCode;
-        if (statusCode == 401 || statusCode == 403) {
-          return LoginResult.error('Invalid username or password');
-        } else if (statusCode == 404) {
-          return LoginResult.error('Server not found');
-        } else {
-          return LoginResult.error('Server error ($statusCode)');
-        }
-      
-      case DioExceptionType.cancel:
-        return LoginResult.error('Operation cancelled');
-      
-      default:
-        return LoginResult.error('Connection error: ${e.message}');
-    }
+  LoginResult _loginError(DioException e) {
+    final apiError = ApiError.fromDio(
+      e,
+      endpoint: e.requestOptions.path,
+    );
+    _debugLog('[AUTH_SERVICE] $apiError');
+    return LoginResult.error(apiError.fallbackMessage, apiError: apiError);
   }
 
   Future<void> saveSession({
@@ -325,7 +327,7 @@ class AuthService {
       return await _trySignupMethods(baseUrl, username, password, serverUrl);
 
     } on DioException catch (e) {
-      return _handleDioError(e);
+      return _loginError(e);
     } catch (e) {
       return LoginResult.error('Unexpected error: ${e.toString()}');
     }
@@ -369,10 +371,13 @@ class AuthService {
       },
     ];
     
-    String? lastError;
-    
+    ApiError? canonicalError;
+    ApiError? lastError;
+
     for (int i = 0; i < endpoints.length; i++) {
       final endpoint = endpoints[i];
+      final isCanonicalRegister =
+          (endpoint['url'] as String).endsWith('/api/v1/auth/register');
       
       try {
         _debugLog('[AUTH_SERVICE] Trying method ${i + 1}: ${endpoint['name']}');
@@ -391,45 +396,81 @@ class AuthService {
           return _processSignupResponse(response.data, serverUrl, username);
         } else {
           _debugLog('[AUTH_SERVICE] ${endpoint['name']} - Unexpected status: ${response.statusCode}');
-          lastError = 'Error creating user: status ${response.statusCode}';
+          final responseError = ApiError(
+            ApiErrorKind.serverError,
+            statusCode: response.statusCode,
+            endpoint: endpoint['url'] as String,
+          );
+          lastError = responseError;
+          if (isCanonicalRegister) {
+            return LoginResult.error(
+              responseError.fallbackMessage,
+              apiError: responseError,
+            );
+          }
         }
         
       } on DioException catch (e) {
         final statusCode = e.response?.statusCode;
-        final responseData = e.response?.data;
-        
-        _debugLog('[AUTH_SERVICE] ${endpoint['name']} failed: $statusCode');
-        if (responseData is Map && responseData['detail'] is String) {
-          _debugLog('[AUTH_SERVICE] Server detail: ${redactText(responseData['detail'])}');
+        final apiError = ApiError.fromDio(
+          e,
+          endpoint: endpoint['url'] as String,
+        );
+
+        _debugLog('[AUTH_SERVICE] ${endpoint['name']} failed: ${apiError.kind.name}');
+
+        // `/api/v1/auth/register` is canonical. Only a missing route (404/405)
+        // justifies probing legacy endpoints: any other answer (registration
+        // disabled, method disabled, validation, throttling) is definitive and
+        // must not be replaced by a later fallback's error.
+        if (isCanonicalRegister &&
+            statusCode != null &&
+            statusCode != 404 &&
+            statusCode != 405) {
+          _debugLog('[AUTH_SERVICE] Canonical register rejected; stopping signup fallbacks');
+          return LoginResult.error(
+            apiError.fallbackMessage,
+            apiError: apiError,
+          );
         }
-        
-        if (statusCode == 400) {
-          lastError = 'User already exists or invalid data';
-        } else if (statusCode == 403) {
-          lastError = 'Account creation disabled on server';
-        } else if (statusCode == 401) {
-          lastError = 'Not authorized to create user';
-        } else if (statusCode == 404) {
-          lastError = 'Endpoint not found';
-        } else if (statusCode == 405) {
-          lastError = 'Method not allowed';
-        } else if (statusCode == 422) {
-          lastError = 'Invalid user data';
-        } else {
-          lastError = 'Server error ($statusCode)';
+
+        // Public registration disabled is a definitive server policy answer.
+        if (apiError.kind == ApiErrorKind.registrationDisabled) {
+          return LoginResult.error(
+            apiError.fallbackMessage,
+            apiError: apiError,
+          );
         }
-        
+
+        if (isCanonicalRegister) {
+          canonicalError = apiError;
+        }
+        lastError = apiError;
+
+        // Do not keep hammering a throttled server.
+        if (statusCode == 429) {
+          return LoginResult.error(
+            apiError.fallbackMessage,
+            apiError: apiError,
+          );
+        }
+
         continue;
         
       } catch (e) {
         _debugLog('[AUTH_SERVICE] ${endpoint['name']} unexpected error: $e');
-        lastError = 'Unexpected error: ${e.toString()}';
         continue;
       }
     }
     
     _debugLog('[AUTH_SERVICE] All signup endpoints failed');
-    return LoginResult.error(lastError ?? 'Could not create account. Server does not allow public registration.');
+    final error = canonicalError ?? lastError;
+    if (error != null) {
+      return LoginResult.error(error.fallbackMessage, apiError: error);
+    }
+    return LoginResult.error(
+      'Could not create account. Server does not allow public registration.',
+    );
   }
 
   LoginResult _processSignupResponse(dynamic data, String serverUrl, String username) {
@@ -544,6 +585,7 @@ class LoginResult {
   final String? serverUrl;
   final String? username;
   final String? error;
+  final ApiError? apiError;
 
   LoginResult._({
     required this.isSuccess,
@@ -552,6 +594,7 @@ class LoginResult {
     this.serverUrl,
     this.username,
     this.error,
+    this.apiError,
   });
 
   factory LoginResult.success({
@@ -569,10 +612,11 @@ class LoginResult {
     );
   }
 
-  factory LoginResult.error(String error) {
+  factory LoginResult.error(String error, {ApiError? apiError}) {
     return LoginResult._(
       isSuccess: false,
       error: error,
+      apiError: apiError,
     );
   }
 }

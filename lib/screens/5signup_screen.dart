@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/api/api_error_localization.dart';
 import '../providers/auth_provider.dart';
 import '../providers/server_provider.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -102,7 +103,13 @@ class _SignupScreenState extends State<SignupScreen>
       if (mounted) {
         final authProvider = Provider.of<AuthProvider>(context, listen: false);
         if (authProvider.errorMessage != null) {
-          _showErrorDialog(authProvider.errorMessage!);
+          final l10n = AppLocalizations.of(context)!;
+          final apiError = authProvider.apiError;
+          _showErrorDialog(
+            apiError != null
+                ? apiError.localizedMessageWithDetail(l10n)
+                : authProvider.errorMessage!,
+          );
         }
         setState(() => _isLoading = false);
       }

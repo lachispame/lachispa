@@ -361,5 +361,15 @@
   "share_ready_message": "Pronto da condividere",
   "lnurl_copied_message": "LNURL copiato negli appunti",
   "qr_scanner_title": "Scansiona QR",
-  "qr_scanner_instructions": "Punta la fotocamera sul codice QR\nper scansionare la fattura o l'indirizzo"
+  "qr_scanner_instructions": "Punta la fotocamera sul codice QR\nper scansionare la fattura o l'indirizzo",
+  "api_error_unauthenticated": "Credenziali non valide",
+  "api_error_forbidden": "Non hai il permesso per questa operazione",
+  "api_error_registration_disabled": "Questo server non consente la registrazione pubblica",
+  "api_error_account_disabled": "Questo account è disabilitato sul server",
+  "api_error_wallet_key_stale": "La chiave del tuo wallet non è più valida. Ricarica il wallet.",
+  "api_error_rate_limited": "Troppi tentativi. Attendi un momento e riprova.",
+  "api_error_validation": "Il server ha rifiutato i dati inviati",
+  "api_error_server": "Il server non è disponibile in questo momento",
+  "api_error_network": "Impossibile raggiungere il server. Controlla la connessione.",
+  "api_error_unknown": "Errore imprevisto del server"
 }
