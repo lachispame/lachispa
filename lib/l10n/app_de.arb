@@ -371,5 +371,22 @@
   "api_error_validation": "Der Server hat die gesendeten Daten abgelehnt",
   "api_error_server": "Der Server ist derzeit nicht verfügbar",
   "api_error_network": "Der Server ist nicht erreichbar. Prüfe deine Verbindung.",
-  "api_error_unknown": "Unerwarteter Serverfehler"
+  "api_error_unknown": "Unerwarteter Serverfehler",
+  "login_error_two_factor_required": "Dieser Server erfordert eine Zwei-Faktor-Authentifizierung. Die 2FA-Anmeldung wird in dieser Version noch nicht unterstützt.",
+  "login_error_no_token": "Der Server hat kein Zugriffstoken zurückgegeben.",
+  "session_end_token_revoked": "Deine Sitzung ist abgelaufen oder wurde vom Server widerrufen. Bitte melde dich erneut an.",
+  "session_end_account_disabled": "Dein Konto ist auf diesem Server deaktiviert.",
+  "session_end_unknown": "Deine Sitzung ist nicht mehr gültig. Bitte melde dich erneut an.",
+  "two_factor_title": "Zwei-Faktor-Verifizierung",
+  "two_factor_instructions": "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
+  "two_factor_code_label": "Code",
+  "two_factor_verify": "Bestätigen",
+  "two_factor_enrollment_title": "Zwei-Faktor-Verifizierung einrichten",
+  "two_factor_enrollment_instructions": "Füge dieses Konto deiner Authenticator-App (Google Authenticator, Aegis usw.) hinzu und gib dann den erzeugten Code ein.",
+  "two_factor_secret_label": "Manueller Schlüssel",
+  "two_factor_invalid_code": "Ungültiger Code. Versuche es erneut.",
+  "two_factor_recovery_title": "Wiederherstellungscodes",
+  "two_factor_recovery_instructions": "Bewahre diese Codes sicher auf. Sie werden nicht erneut angezeigt.",
+  "two_factor_continue": "Weiter",
+  "two_factor_cancel": "Abbrechen"
 }

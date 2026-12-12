@@ -1028,4 +1028,64 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get api_error_unknown => 'Errore imprevisto del server';
+
+  @override
+  String get login_error_two_factor_required =>
+      'Questo server richiede l\'autenticazione a due fattori. L\'accesso 2FA non è ancora supportato in questa versione.';
+
+  @override
+  String get login_error_no_token =>
+      'Il server non ha restituito un token di accesso.';
+
+  @override
+  String get session_end_token_revoked =>
+      'La tua sessione è scaduta o è stata revocata dal server. Accedi di nuovo.';
+
+  @override
+  String get session_end_account_disabled =>
+      'Il tuo account è disabilitato su questo server.';
+
+  @override
+  String get session_end_unknown =>
+      'La tua sessione non è più valida. Accedi di nuovo.';
+
+  @override
+  String get two_factor_title => 'Verifica in due passaggi';
+
+  @override
+  String get two_factor_instructions =>
+      'Inserisci il codice a 6 cifre della tua app di autenticazione.';
+
+  @override
+  String get two_factor_code_label => 'Codice';
+
+  @override
+  String get two_factor_verify => 'Verifica';
+
+  @override
+  String get two_factor_enrollment_title =>
+      'Configura la verifica in due passaggi';
+
+  @override
+  String get two_factor_enrollment_instructions =>
+      'Aggiungi questo account alla tua app di autenticazione (Google Authenticator, Aegis, ecc.) e poi inserisci il codice generato.';
+
+  @override
+  String get two_factor_secret_label => 'Chiave manuale';
+
+  @override
+  String get two_factor_invalid_code => 'Codice errato. Riprova.';
+
+  @override
+  String get two_factor_recovery_title => 'Codici di recupero';
+
+  @override
+  String get two_factor_recovery_instructions =>
+      'Conserva questi codici in un luogo sicuro. Non verranno mostrati di nuovo.';
+
+  @override
+  String get two_factor_continue => 'Continua';
+
+  @override
+  String get two_factor_cancel => 'Annulla';
 }

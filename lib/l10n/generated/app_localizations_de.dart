@@ -1026,4 +1026,64 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get api_error_unknown => 'Unerwarteter Serverfehler';
+
+  @override
+  String get login_error_two_factor_required =>
+      'Dieser Server erfordert eine Zwei-Faktor-Authentifizierung. Die 2FA-Anmeldung wird in dieser Version noch nicht unterstützt.';
+
+  @override
+  String get login_error_no_token =>
+      'Der Server hat kein Zugriffstoken zurückgegeben.';
+
+  @override
+  String get session_end_token_revoked =>
+      'Deine Sitzung ist abgelaufen oder wurde vom Server widerrufen. Bitte melde dich erneut an.';
+
+  @override
+  String get session_end_account_disabled =>
+      'Dein Konto ist auf diesem Server deaktiviert.';
+
+  @override
+  String get session_end_unknown =>
+      'Deine Sitzung ist nicht mehr gültig. Bitte melde dich erneut an.';
+
+  @override
+  String get two_factor_title => 'Zwei-Faktor-Verifizierung';
+
+  @override
+  String get two_factor_instructions =>
+      'Gib den 6-stelligen Code aus deiner Authenticator-App ein.';
+
+  @override
+  String get two_factor_code_label => 'Code';
+
+  @override
+  String get two_factor_verify => 'Bestätigen';
+
+  @override
+  String get two_factor_enrollment_title =>
+      'Zwei-Faktor-Verifizierung einrichten';
+
+  @override
+  String get two_factor_enrollment_instructions =>
+      'Füge dieses Konto deiner Authenticator-App (Google Authenticator, Aegis usw.) hinzu und gib dann den erzeugten Code ein.';
+
+  @override
+  String get two_factor_secret_label => 'Manueller Schlüssel';
+
+  @override
+  String get two_factor_invalid_code => 'Ungültiger Code. Versuche es erneut.';
+
+  @override
+  String get two_factor_recovery_title => 'Wiederherstellungscodes';
+
+  @override
+  String get two_factor_recovery_instructions =>
+      'Bewahre diese Codes sicher auf. Sie werden nicht erneut angezeigt.';
+
+  @override
+  String get two_factor_continue => 'Weiter';
+
+  @override
+  String get two_factor_cancel => 'Abbrechen';
 }
