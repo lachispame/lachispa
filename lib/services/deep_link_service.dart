@@ -103,7 +103,7 @@ class DeepLinkService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('pending_payment_data', paymentData);
-      print('[DEEP_LINK] Stored pending payment data: $paymentData');
+      print('[DEEP_LINK] Stored pending payment data (${paymentData.length} chars)');
     } catch (e) {
       print('[DEEP_LINK] Error storing pending payment: $e');
     }
@@ -114,10 +114,13 @@ class DeepLinkService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final paymentData = prefs.getString('pending_payment_data');
-      print('[DEEP_LINK] Checking pending payment data: $paymentData');
+      print(
+        '[DEEP_LINK] Checking pending payment data: '
+        '${paymentData == null ? 'none' : '${paymentData.length} chars'}',
+      );
       if (paymentData != null) {
         await prefs.remove('pending_payment_data');
-        print('[DEEP_LINK] Retrieved and cleared pending payment data: $paymentData');
+        print('[DEEP_LINK] Retrieved and cleared pending payment data');
       } else {
         print('[DEEP_LINK] No pending payment data found');
       }

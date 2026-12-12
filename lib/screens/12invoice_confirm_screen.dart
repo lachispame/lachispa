@@ -77,7 +77,12 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
         amount: widget.overrideAmountSats,
       );
 
-      print('[INVOICE_CONFIRM] Payment made: $paymentResult');
+      // Log only the status: the response carries the preimage, payment hash
+      // and bolt11, which must never reach logcat.
+      print(
+        '[INVOICE_CONFIRM] Payment status: '
+        '${paymentResult['status'] ?? 'unknown'}',
+      );
 
       // Update balance after payment is completed
       await walletProvider.refreshPrimaryBalance(
