@@ -6,7 +6,7 @@ delivery order remains in [spec.md](./spec.md#delivery-order-and-issue-triage).
 
 ## Applied now
 
-### #136 / #130 — credential log redaction (`bbf7a00`)
+### #136 / #130 — credential log redaction (`7146fb6`)
 
 Verified by CI: 13/13 redaction tests, `arm64-v8a` debug APK and
 `test-fix-130-redact-api-logs-bbf7a00` prerelease. Verified on device
@@ -26,8 +26,12 @@ is empty and a debug build of the same commit shows `<redacted>` for
 - Removed the saved-user prints in the login screen and the currency-rate header
   print.
 - Added regression tests for each redaction case.
+- CodeRabbit follow-up (`7146fb6`): split the assignment pattern into
+  map-style (colon, ends at a comma) and query-style (equals, ends at `&` or
+  whitespace), so a query password containing a comma and every cookie value
+  are fully redacted.
 
-### #137 / #127 — API error taxonomy (`ec5e9eb`)
+### #137 / #127 — API error taxonomy (`23b9ec8`)
 
 Verified by CI (analyze + 28 tests) and on device with
 `test-fix-127-api-error-mapping-ec5e9eb`: login, closed registration, invalid
@@ -51,6 +55,11 @@ prefix.
 - `_cleanExceptionText` strips Dart's `Exception: ` prefix from Lightning
   Address errors.
 - Regenerated `lib/l10n/generated/*` and added regression tests.
+- CodeRabbit follow-up (`0e9b90d`): redact a detail before truncating it,
+  redact Lightning Address details before storing/printing them, clear the
+  stale `ApiError` when an exception replaces the message, localize
+  `ApiError`/`PaymentError` in the bolt11 decode catch and classify `ApiError`
+  in the voucher analyzer.
 
 ### #138 / #123 — single login endpoint (`0e27be4`)
 
@@ -72,7 +81,7 @@ These items are valid, but they belong to a branch that is stacked above the
 one currently under review. Applying them now would force repeated rebases.
 They are applied bottom-up, one PR at a time.
 
-### #139 / #126 — session invalidation (`e95a6d6`)
+### #139 / #126 — session invalidation (`b38c7e2`)
 
 - The `default:` branch of `validateSession` returns
   `SessionValidation.unreachable()`; only `401/403/422` reject.
