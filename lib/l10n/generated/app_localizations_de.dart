@@ -1026,4 +1026,24 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get api_error_unknown => 'Unerwarteter Serverfehler';
+
+  @override
+  String get login_error_two_factor_required =>
+      'Dieser Server erfordert eine Zwei-Faktor-Authentifizierung. Die 2FA-Anmeldung wird in dieser Version noch nicht unterstützt.';
+
+  @override
+  String get login_error_no_token =>
+      'Der Server hat kein Zugriffstoken zurückgegeben.';
+
+  @override
+  String get session_end_token_revoked =>
+      'Deine Sitzung ist abgelaufen oder wurde vom Server widerrufen. Bitte melde dich erneut an.';
+
+  @override
+  String get session_end_account_disabled =>
+      'Dein Konto ist auf diesem Server deaktiviert.';
+
+  @override
+  String get session_end_unknown =>
+      'Deine Sitzung ist nicht mehr gültig. Bitte melde dich erneut an.';
 }

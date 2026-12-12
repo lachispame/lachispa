@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../core/api/api_error_localization.dart';
 import '../providers/auth_provider.dart';
 import '../providers/server_provider.dart';
+import '../services/auth_service.dart';
 import '../services/user_credentials_service.dart';
 import '../models/saved_user.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -50,7 +51,26 @@ class _LoginScreenState extends State<LoginScreen>
     // Check existing credentials after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkExistingCredentials();
+      _showSessionEndNotice();
     });
+  }
+
+  /// Explains why the previous session was closed (token revoked by a server
+  /// upgrade, account disabled, etc.). Shown only once.
+  void _showSessionEndNotice() {
+    if (!mounted) return;
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final reason = authProvider.sessionEndReason;
+    if (reason == null) return;
+
+    final l10n = AppLocalizations.of(context)!;
+    final message = switch (reason) {
+      SessionEndReason.tokenRevoked => l10n.session_end_token_revoked,
+      SessionEndReason.accountDisabled => l10n.session_end_account_disabled,
+      SessionEndReason.unknown => l10n.session_end_unknown,
+    };
+    authProvider.clearSessionEndReason();
+    _showErrorDialog(context, message);
   }
 
   @override
@@ -559,10 +579,18 @@ class _LoginScreenState extends State<LoginScreen>
         if (authProvider.errorMessage != null) {
           print('[LoginScreen] Mostrando error: ${authProvider.errorMessage}');
           final l10n = AppLocalizations.of(context)!;
+          final failureReason = authProvider.failureReason;
           final apiError = authProvider.apiError;
-          final errorMessage = apiError != null
-              ? apiError.localizedMessageWithDetail(l10n)
-              : l10n.login_error_prefix + authProvider.errorMessage!;
+          final String errorMessage;
+          if (failureReason == LoginFailureReason.twoFactorRequired) {
+            errorMessage = l10n.login_error_two_factor_required;
+          } else if (failureReason == LoginFailureReason.noToken) {
+            errorMessage = l10n.login_error_no_token;
+          } else if (apiError != null) {
+            errorMessage = apiError.localizedMessageWithDetail(l10n);
+          } else {
+            errorMessage = l10n.login_error_prefix + authProvider.errorMessage!;
+          }
           _showErrorDialog(context, errorMessage);
         }
       } else if (_hasNavigated) {

@@ -1000,4 +1000,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get api_error_unknown => 'Unexpected server error';
+
+  @override
+  String get login_error_two_factor_required =>
+      'This server requires two-factor authentication. Two-factor login is not supported in this version yet.';
+
+  @override
+  String get login_error_no_token =>
+      'The server did not return an access token.';
+
+  @override
+  String get session_end_token_revoked =>
+      'Your session expired or was revoked by the server. Please sign in again.';
+
+  @override
+  String get session_end_account_disabled =>
+      'Your account is disabled on this server.';
+
+  @override
+  String get session_end_unknown =>
+      'Your session is no longer valid. Please sign in again.';
 }

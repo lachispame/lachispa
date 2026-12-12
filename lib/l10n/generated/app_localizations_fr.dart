@@ -1030,4 +1030,24 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get api_error_unknown => 'Erreur inattendue du serveur';
+
+  @override
+  String get login_error_two_factor_required =>
+      'Ce serveur exige une authentification à deux facteurs. La connexion 2FA n\'est pas encore prise en charge dans cette version.';
+
+  @override
+  String get login_error_no_token =>
+      'Le serveur n\'a pas renvoyé de jeton d\'accès.';
+
+  @override
+  String get session_end_token_revoked =>
+      'Votre session a expiré ou a été révoquée par le serveur. Veuillez vous reconnecter.';
+
+  @override
+  String get session_end_account_disabled =>
+      'Votre compte est désactivé sur ce serveur.';
+
+  @override
+  String get session_end_unknown =>
+      'Votre session n\'est plus valide. Veuillez vous reconnecter.';
 }

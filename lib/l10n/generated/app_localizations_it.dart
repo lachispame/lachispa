@@ -1028,4 +1028,24 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get api_error_unknown => 'Errore imprevisto del server';
+
+  @override
+  String get login_error_two_factor_required =>
+      'Questo server richiede l\'autenticazione a due fattori. L\'accesso 2FA non è ancora supportato in questa versione.';
+
+  @override
+  String get login_error_no_token =>
+      'Il server non ha restituito un token di accesso.';
+
+  @override
+  String get session_end_token_revoked =>
+      'La tua sessione è scaduta o è stata revocata dal server. Accedi di nuovo.';
+
+  @override
+  String get session_end_account_disabled =>
+      'Il tuo account è disabilitato su questo server.';
+
+  @override
+  String get session_end_unknown =>
+      'La tua sessione non è più valida. Accedi di nuovo.';
 }

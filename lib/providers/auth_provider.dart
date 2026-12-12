@@ -5,6 +5,8 @@ import '../core/api/api_error.dart';
 import '../services/auth_service.dart';
 import '../providers/server_provider.dart';
 
+export '../services/auth_service.dart' show LoginFailureReason;
+
 class AuthProvider with ChangeNotifier {
   final AuthService _authService;
   
@@ -14,12 +16,19 @@ class AuthProvider with ChangeNotifier {
   bool _isLoggedIn = false;
   String? _errorMessage;
   ApiError? _apiError;
+  LoginFailureReason? _failureReason;
   SessionData? _sessionData;
+  SessionEndReason? _sessionEndReason;
   
   bool get isLoading => _isLoading;
   bool get isLoggedIn => _isLoggedIn;
   String? get errorMessage => _errorMessage;
   ApiError? get apiError => _apiError;
+  LoginFailureReason? get failureReason => _failureReason;
+
+  /// Set when a stored session was ended by the server (token revoked,
+  /// account disabled). The login screen uses it to explain why.
+  SessionEndReason? get sessionEndReason => _sessionEndReason;
   SessionData? get sessionData => _sessionData;
   String? get currentUser => _sessionData?.username;
   String? get currentServer => _sessionData?.serverUrl;
@@ -32,27 +41,31 @@ class AuthProvider with ChangeNotifier {
       if (session != null) {
         print('[AUTH_PROVIDER] Session found, validating with server...');
         
-        // Validate session with server
-        // Returns: true = valid, false = rejected (401/403/422), null = unreachable
-        final validationResult = await _authService.validateSession(
+        final validation = await _authService.validateSession(
           session.token,
-          session.serverUrl
+          session.serverUrl,
         );
 
-        if (validationResult == false) {
-          // Server explicitly rejected the token — clear session
-          print('[AUTH_PROVIDER] Session rejected by server, clearing local session ❌');
+        if (validation.isRejected) {
+          // The server no longer accepts this token. Keep wallet keys and other
+          // local data; only the session is cleared.
+          print('[AUTH_PROVIDER] Session rejected by server: ${validation.endReason}');
+          _sessionEndReason = validation.endReason;
           await _authService.logout();
           _sessionData = null;
           _isLoggedIn = false;
-        } else {
-          // true = validated, null = network unreachable — keep session
+        } else if (validation.isValid) {
           _sessionData = session;
           _isLoggedIn = true;
-          if (validationResult == null) {
-            if (kDebugMode) print('[AUTH_PROVIDER] Server unreachable, keeping local session for ${session.username}');
-          } else {
-            if (kDebugMode) print('[AUTH_PROVIDER] Session restored and validated for ${session.username}');
+          if (kDebugMode) {
+            print('[AUTH_PROVIDER] Session restored and validated for ${session.username}');
+          }
+        } else {
+          // Unreachable: keep the session instead of logging the user out.
+          _sessionData = session;
+          _isLoggedIn = true;
+          if (kDebugMode) {
+            print('[AUTH_PROVIDER] Server unreachable, keeping local session for ${session.username}');
           }
         }
       } else {
@@ -105,12 +118,14 @@ class AuthProvider with ChangeNotifier {
         );
         
         _isLoggedIn = true;
+        _sessionEndReason = null;
         print('[AUTH_PROVIDER] Successful login for $username');
         notifyListeners();
         return true;
       } else {
         _errorMessage = result.error ?? 'Unknown error';
         _apiError = result.apiError;
+        _failureReason = result.failureReason;
         print('[AUTH_PROVIDER] Login failed: ${_errorMessage}');
         notifyListeners();
         return false;
@@ -118,6 +133,7 @@ class AuthProvider with ChangeNotifier {
     } catch (e) {
       _errorMessage = 'Unexpected error: ${e.toString()}';
       _apiError = null;
+      _failureReason = null;
       print('[AUTH_PROVIDER] Login error: $e');
       notifyListeners();
       return false;
@@ -134,6 +150,7 @@ class AuthProvider with ChangeNotifier {
       await _authService.logout();
       _sessionData = null;
       _isLoggedIn = false;
+      _sessionEndReason = null;
       _clearError();
       print('[AUTH_PROVIDER] Successful logout');
     } catch (e) {
@@ -194,12 +211,14 @@ class AuthProvider with ChangeNotifier {
         );
         
         _isLoggedIn = true;
+        _sessionEndReason = null;
         print('[AUTH_PROVIDER] Successful signup for $username');
         notifyListeners();
         return true;
       } else {
         _errorMessage = result.error ?? 'Unknown error';
         _apiError = result.apiError;
+        _failureReason = result.failureReason;
         print('[AUTH_PROVIDER] Signup failed: ${_errorMessage}');
         notifyListeners();
         return false;
@@ -207,6 +226,7 @@ class AuthProvider with ChangeNotifier {
     } catch (e) {
       _errorMessage = 'Unexpected error: ${e.toString()}';
       _apiError = null;
+      _failureReason = null;
       print('[AUTH_PROVIDER] Signup error: $e');
       notifyListeners();
       return false;
@@ -240,9 +260,15 @@ class AuthProvider with ChangeNotifier {
     }
   }
   
+  void clearSessionEndReason() {
+    _sessionEndReason = null;
+    _apiError = null;
+  }
+
   void _clearError() {
     _errorMessage = null;
     _apiError = null;
+    _failureReason = null;
   }
 }
 
