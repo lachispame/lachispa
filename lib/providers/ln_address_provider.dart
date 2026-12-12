@@ -420,7 +420,9 @@ class LNAddressProvider extends ChangeNotifier {
         // something actionable instead of the generic fallback. Redact it
         // first: a validation detail could echo a credential back.
         final detail = e.detail?.trim();
-        _error = (detail != null && detail.isNotEmpty)
+        _error = (e.kind != ApiErrorKind.walletKeyStale &&
+                detail != null &&
+                detail.isNotEmpty)
             ? redactText(detail)
             : e.fallbackMessage;
       } else {
