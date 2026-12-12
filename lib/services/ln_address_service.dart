@@ -24,6 +24,9 @@ class LNAddressService {
           userAgentPlatform: 'Web',
         ) {
     _dio.options.baseUrl = _baseUrl;
+    // Methods that call `_dio` without `_setReadHeaders()`/`_setWriteHeaders()`
+    // still need to negotiate JSON.
+    _dio.options.headers['Accept'] = 'application/json';
   }
 
   // Configure authentication headers for LNURLP extension
@@ -393,22 +396,13 @@ class LNAddressService {
             'Use the mobile app or contact the administrator.');
       }
 
-      final detail = ApiError.extractDetail(e.response?.data);
+      // Propagate the classified error so the UI can localize it and stale-key
+      // recovery (#125) can recognize `walletKeyStale`.
       final apiError = ApiError.fromDio(
         e,
         endpoint: 'createLNAddress',
         keyAuthenticated: true,
       );
-
-      // LNbits uses the same "Wallet not found." detail for a rotated key, so
-      // keep the actionable guidance for the stale-key case.
-      if (apiError.kind == ApiErrorKind.walletKeyStale &&
-          detail != null &&
-          detail.toLowerCase().contains('wallet not found')) {
-        throw Exception('🚫 Wallet not found\n\n' +
-            'Wallet with ID "$walletId" was not found on the server.\n\n'
-            'Try logout/login or select another wallet.');
-      }
 
       _debugLog('[LN_ADDRESS_SERVICE] $apiError');
       throw apiError;

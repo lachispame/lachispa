@@ -101,7 +101,8 @@ class ApiError implements Exception {
         return ApiErrorKind.registrationDisabled;
       }
       if (lower.contains('account access is disabled') ||
-          lower.contains('account is disabled')) {
+          lower.contains('account is disabled') ||
+          lower.contains('user not allowed')) {
         return ApiErrorKind.accountDisabled;
       }
       return ApiErrorKind.forbidden;

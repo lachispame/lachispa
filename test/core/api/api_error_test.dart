@@ -39,6 +39,24 @@ void main() {
       expect(error.kind, ApiErrorKind.accountDisabled);
     });
 
+    test('403 user not allowed is accountDisabled', () {
+      final error = ApiError.fromDio(
+        _badResponse(403, {'detail': 'User not allowed.'}),
+      );
+      expect(error.kind, ApiErrorKind.accountDisabled);
+      expect(error.detail, 'User not allowed.');
+    });
+
+    test('403 register-by-password disabled stays forbidden with its detail',
+        () {
+      const detail = "Register by 'Username and Password' not allowed.";
+      final error = ApiError.fromDio(
+        _badResponse(403, {'detail': detail}),
+      );
+      expect(error.kind, ApiErrorKind.forbidden);
+      expect(error.detail, detail);
+    });
+
     test('generic 403 is forbidden', () {
       final error = ApiError.fromDio(_badResponse(403, {'detail': 'no'}));
       expect(error.kind, ApiErrorKind.forbidden);

@@ -30,6 +30,26 @@ bool _shouldTryNextEndpoint(int? statusCode) {
   return true;
 }
 
+/// A 404/405 that only says the route is absent, as opposed to a definitive
+/// answer from an endpoint that exists.
+bool _isGenericRouteMiss(ApiError error) {
+  if (error.kind == ApiErrorKind.walletKeyStale) return false;
+  return error.statusCode == 404 || error.statusCode == 405;
+}
+
+/// Keeps the most specific failure when several fallback endpoints fail.
+///
+/// The canonical endpoint may reject the request (400/422) or report a stale
+/// wallet key while a later fallback simply answers `404 Not Found`. That
+/// generic route miss must not replace the actionable error.
+ApiError? _preferApiError(ApiError? current, ApiError candidate) {
+  if (current == null) return candidate;
+  if (_isGenericRouteMiss(current) && !_isGenericRouteMiss(candidate)) {
+    return candidate;
+  }
+  return current;
+}
+
 class InvoiceService {
   static const _androidTimeout = Duration(seconds: 30);
   static const _defaultTimeout = Duration(seconds: 20);
@@ -40,8 +60,9 @@ class InvoiceService {
   bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  InvoiceService()
-      : _client = ApiClient(
+  /// [client] lets tests inject an [ApiClient] with a mocked adapter.
+  InvoiceService({ApiClient? client})
+      : _client = client ?? ApiClient(
           connectTimeout:
               (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
                   ? _androidTimeout
@@ -312,6 +333,7 @@ class InvoiceService {
       }
 
       Exception? lastException;
+      ApiError? preferredError;
 
       // Try each endpoint until one works
       for (int i = 0; i < endpoints.length; i++) {
@@ -368,9 +390,16 @@ class InvoiceService {
               endpoint: url,
               keyAuthenticated: true,
             );
-            lastException = apiError;
+
+            // A stale wallet key is actionable: retrying other routes with the
+            // same key only hides it behind a generic 404.
+            if (apiError.kind == ApiErrorKind.walletKeyStale) {
+              throw apiError;
+            }
 
             if (_shouldTryNextEndpoint(statusCode)) {
+              preferredError = _preferApiError(preferredError, apiError);
+              lastException = preferredError;
               _debugLog('[INVOICE_SERVICE] Trying next create endpoint');
               continue;
             }
@@ -380,13 +409,18 @@ class InvoiceService {
           }
 
           _debugLog('[INVOICE_SERVICE] ❌ Failed $url: $e');
-          lastException = e is Exception ? e : Exception(e.toString());
+          if (preferredError == null) {
+            lastException = e is Exception ? e : Exception(e.toString());
+          }
           continue;
         }
       }
       
       // All endpoints failed
       _debugLog('[INVOICE_SERVICE] ❌ All creation endpoints failed');
+      if (preferredError != null) {
+        throw preferredError;
+      }
       if (lastException != null) {
         throw lastException;
       } else {
@@ -544,6 +578,7 @@ class InvoiceService {
       ];
 
       Exception? lastException;
+      ApiError? preferredError;
 
       // Try each endpoint until one works
       for (int i = 0; i < endpoints.length; i++) {
@@ -575,9 +610,16 @@ class InvoiceService {
               endpoint: url,
               keyAuthenticated: true,
             );
-            lastException = apiError;
+
+            // A stale wallet key is actionable: retrying other routes with the
+            // same key only hides it behind a generic 404.
+            if (apiError.kind == ApiErrorKind.walletKeyStale) {
+              throw apiError;
+            }
 
             if (_shouldTryNextEndpoint(statusCode)) {
+              preferredError = _preferApiError(preferredError, apiError);
+              lastException = preferredError;
               _debugLog('[INVOICE_SERVICE] Trying next decode endpoint');
               continue;
             }
@@ -586,13 +628,18 @@ class InvoiceService {
           }
 
           _debugLog('[INVOICE_SERVICE] ❌ Failed $url: $e');
-          lastException = e is Exception ? e : Exception(e.toString());
+          if (preferredError == null) {
+            lastException = e is Exception ? e : Exception(e.toString());
+          }
           continue;
         }
       }
       
       // All endpoints failed
       _debugLog('[INVOICE_SERVICE] ❌ All decode endpoints failed');
+      if (preferredError != null) {
+        throw preferredError;
+      }
       if (lastException != null) {
         throw lastException;
       } else {
