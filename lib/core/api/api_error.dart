@@ -128,15 +128,19 @@ class ApiError implements Exception {
   /// long proxy body cannot flood the UI or the logs.
   static const int maxDetailLength = 300;
 
-  /// Cleans a raw detail: rejects HTML error pages and caps its length.
+  /// Cleans a raw detail: rejects HTML error pages, redacts credentials and
+  /// caps its length.
   static String? _cleanDetail(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return null;
     // Proxies and captive portals answer with an HTML page; it is not a
     // user-facing message and must not be shown or logged.
     if (trimmed.startsWith('<')) return null;
-    if (trimmed.length <= maxDetailLength) return trimmed;
-    return '${trimmed.substring(0, maxDetailLength)}…';
+    // Redact before truncating: cutting a quoted value first would leave an
+    // unmatched fragment that `redactText` can no longer recognise.
+    final safe = redactText(trimmed);
+    if (safe.length <= maxDetailLength) return safe;
+    return '${safe.substring(0, maxDetailLength)}…';
   }
 
   /// Extracts the human-readable part of an LNbits error body.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ln_address.dart';
 import '../core/api/api_error.dart';
+import '../core/api/redaction.dart';
 import '../services/ln_address_service.dart';
 import '../services/lightning_address_resolver.dart';
 
@@ -416,15 +417,16 @@ class LNAddressProvider extends ChangeNotifier {
     } catch (e) {
       if (e is ApiError) {
         // Keep the server detail (e.g. "username taken") so the UI can show
-        // something actionable instead of the generic fallback.
+        // something actionable instead of the generic fallback. Redact it
+        // first: a validation detail could echo a credential back.
         final detail = e.detail?.trim();
         _error = (detail != null && detail.isNotEmpty)
-            ? detail
+            ? redactText(detail)
             : e.fallbackMessage;
       } else {
         _error = _cleanExceptionText(e);
       }
-      print('[LN_ADDRESS_PROVIDER] Error creando: $_error');
+      print('[LN_ADDRESS_PROVIDER] Error creando: ${redactText(_error ?? '')}');
       notifyListeners();
       return false;
     } finally {

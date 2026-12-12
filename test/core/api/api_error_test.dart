@@ -161,6 +161,23 @@ void main() {
       expect(detail, isNotNull);
       expect(detail!.length, lessThanOrEqualTo(ApiError.maxDetailLength + 1));
     });
+
+    test('credentials are redacted before truncation', () {
+      final detail = ApiError.extractDetail('password: "secretvalue"');
+
+      expect(detail, isNot(contains('secretvalue')));
+      expect(detail, contains('<redacted>'));
+    });
+
+    test('a long credential detail keeps no fragment after truncation', () {
+      final detail = ApiError.extractDetail(
+        '${'x' * 290} password: "secretvalue"',
+      );
+
+      expect(detail, isNotNull);
+      expect(detail, isNot(contains('secretvalue')));
+      expect(detail, isNot(contains('secretva')));
+    });
   });
 
   group('ApiError safety', () {

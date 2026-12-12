@@ -117,6 +117,7 @@ class AuthProvider with ChangeNotifier {
       }
     } catch (e) {
       _errorMessage = 'Unexpected error: ${e.toString()}';
+      _apiError = null;
       print('[AUTH_PROVIDER] Login error: $e');
       notifyListeners();
       return false;
@@ -205,6 +206,7 @@ class AuthProvider with ChangeNotifier {
       }
     } catch (e) {
       _errorMessage = 'Unexpected error: ${e.toString()}';
+      _apiError = null;
       print('[AUTH_PROVIDER] Signup error: $e');
       notifyListeners();
       return false;

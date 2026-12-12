@@ -1706,8 +1706,39 @@ class InvoiceService {
       } else if (responseData.contains('tag') && responseData.contains('null')) {
         errorType = 'invalid_code';
       }
+    } else if (error is ApiError) {
+      // Invoice creation now surfaces a typed `ApiError` instead of the raw
+      // DioException, so classify it here before falling back to text.
+      _debugLog(
+        '[INVOICE_SERVICE] Analyzing ApiError - Status: ${error.statusCode}, '
+        'Kind: ${error.kind.name}',
+      );
+      final detail = (error.detail ?? '').toLowerCase();
+      switch (error.kind) {
+        case ApiErrorKind.rateLimited:
+        case ApiErrorKind.serverError:
+          errorType = 'server_error';
+        case ApiErrorKind.network:
+          errorType = 'connection_error';
+        case ApiErrorKind.validation:
+          errorType = 'invalid_code';
+        default:
+          if ((error.statusCode ?? 0) >= 500) {
+            errorType = 'server_error';
+          }
+      }
+      if (detail.contains('insufficient') || detail.contains('not enough')) {
+        errorType = 'insufficient_funds';
+      } else if (detail.contains('expired') || detail.contains('expire')) {
+        errorType = 'expired';
+      } else if (detail.contains('already') ||
+          detail.contains('used') ||
+          detail.contains('claimed')) {
+        errorType = 'already_claimed';
+      } else if (detail.contains('not found')) {
+        errorType = 'not_found';
+      }
     } else {
-      // Analyze generic exceptions
       if (technicalMessage.contains('already') || technicalMessage.contains('used') || technicalMessage.contains('claimed')) {
         errorType = 'already_claimed';
       } else if (technicalMessage.contains('expired') || technicalMessage.contains('expire')) {

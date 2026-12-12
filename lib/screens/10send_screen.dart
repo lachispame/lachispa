@@ -234,7 +234,17 @@ class _SendScreenState extends State<SendScreen> {
 
     } catch (e) {
       print('[SEND_SCREEN] Error decoding invoice: $e');
-      _showErrorSnackBar('${AppLocalizations.of(context)!.decode_invoice_error_prefix}$e');
+      if (e is ApiError) {
+        _showErrorSnackBar(
+          e.localizedMessageWithDetail(AppLocalizations.of(context)!),
+        );
+      } else if (e is PaymentError) {
+        _showErrorSnackBar(_localizePaymentError(e));
+      } else {
+        _showErrorSnackBar(
+          '${AppLocalizations.of(context)!.decode_invoice_error_prefix}$e',
+        );
+      }
     } finally {
       if (mounted) {
         setState(() {
