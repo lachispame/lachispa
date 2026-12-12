@@ -412,6 +412,7 @@ class _AmountScreenState extends State<AmountScreen> {
         amountSats: satsAmount,
         comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
       );
+      if (!mounted) return;
       
       // Only the status is logged; the response carries payment secrets.
       print(
@@ -494,6 +495,7 @@ class _AmountScreenState extends State<AmountScreen> {
         amountSats: satsAmount,
         comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
       );
+      if (!mounted) return;
       
       // Only the status is logged; the response carries payment secrets.
       print(
