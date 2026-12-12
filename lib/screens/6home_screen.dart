@@ -261,7 +261,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       walletProvider.initializeWallets(
         serverUrl: authProvider.currentServer ?? '',
         authToken: authProvider.sessionData?.token ?? '',
-      ).catchError((error) {
+        username: authProvider.sessionData?.username,
+      ).then((_) {
+        if (mounted) _showKeyRotationNotice();
+      }).catchError((error) {
         print('[HOME_SCREEN] Error initializing wallets: $error');
         // Retry in 2 seconds if it fails
         Future.delayed(const Duration(seconds: 2), () {
@@ -312,6 +315,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     walletProvider.refreshPrimaryBalance(
       serverUrl: authProvider.currentServer ?? '',
     ).then((_) {
+      if (mounted) _showKeyRotationNotice();
       // Check if there's a new deposit
       final newBalance = walletProvider.primaryBalance;
       if (newBalance > previousBalance) {
@@ -359,6 +363,59 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     });
   }
 
+
+  /// Explains an automatic recovery after the operator rotated wallet keys.
+  void _showKeyRotationNotice() {
+    final walletProvider = context.read<WalletProvider>();
+    final notice = walletProvider.consumeKeyRotationNotice();
+    if (notice == null || !mounted) return;
+
+    final l10n = AppLocalizations.of(context)!;
+    final recovered = notice == WalletKeyRotation.recovered;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(
+              recovered ? Icons.key : Icons.lock_outline,
+              color: Colors.white,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                recovered
+                    ? l10n.wallet_key_rotation_recovered
+                    : l10n.wallet_key_rotation_unrecoverable,
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: recovered
+            ? context.tokens.statusHealthy.withValues(alpha: 0.9)
+            : context.tokens.statusWarning,
+        duration: Duration(seconds: recovered ? 6 : 10),
+        action: recovered
+            ? null
+            : SnackBarAction(
+                label: l10n.logout_option,
+                textColor: Colors.white,
+                onPressed: () async {
+                  final authProvider = context.read<AuthProvider>();
+                  await authProvider.logout();
+                  walletProvider.reset();
+                  if (mounted) {
+                    Navigator.pushNamedAndRemoveUntil(
+                      context,
+                      '/',
+                      (route) => false,
+                    );
+                  }
+                },
+              ),
+      ),
+    );
+  }
 
   // Cyclic denomination toggle with animation using new system
   void _toggleCurrency() {

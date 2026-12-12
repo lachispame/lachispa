@@ -1000,4 +1000,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get api_error_unknown => 'Unexpected server error';
+
+  @override
+  String get login_error_two_factor_required =>
+      'This server requires two-factor authentication. Two-factor login is not supported in this version yet.';
+
+  @override
+  String get login_error_no_token =>
+      'The server did not return an access token.';
+
+  @override
+  String get session_end_token_revoked =>
+      'Your session expired or was revoked by the server. Please sign in again.';
+
+  @override
+  String get session_end_account_disabled =>
+      'Your account is disabled on this server.';
+
+  @override
+  String get session_end_unknown =>
+      'Your session is no longer valid. Please sign in again.';
+
+  @override
+  String get two_factor_title => 'Two-step verification';
+
+  @override
+  String get two_factor_instructions =>
+      'Enter the 6-digit code from your authenticator app.';
+
+  @override
+  String get two_factor_code_label => 'Code';
+
+  @override
+  String get two_factor_verify => 'Verify';
+
+  @override
+  String get two_factor_enrollment_title => 'Set up two-step verification';
+
+  @override
+  String get two_factor_enrollment_instructions =>
+      'Add this account to your authenticator app (Google Authenticator, Aegis, etc.) and then enter the generated code.';
+
+  @override
+  String get two_factor_secret_label => 'Manual key';
+
+  @override
+  String get two_factor_invalid_code => 'Invalid code. Try again.';
+
+  @override
+  String get two_factor_recovery_title => 'Recovery codes';
+
+  @override
+  String get two_factor_recovery_instructions =>
+      'Store these codes somewhere safe. They will not be shown again.';
+
+  @override
+  String get two_factor_continue => 'Continue';
+
+  @override
+  String get two_factor_cancel => 'Cancel';
+
+  @override
+  String get wallet_key_rotation_recovered => 'The server rotated your wallet keys and they were updated automatically. If you shared an invoice key QR, generate a new one.';
+
+  @override
+  String get wallet_key_rotation_unrecoverable => 'Your wallet keys changed on the server and could not be updated. Please sign in again.';
 }

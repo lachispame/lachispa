@@ -1,7 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/api/api_error.dart';
 import '../services/wallet_service.dart';
 import '../models/wallet_info.dart';
+import '../models/transaction_info.dart';
+
+/// Result of the automatic recovery after a server-side key rotation.
+enum WalletKeyRotation { recovered, unrecoverable }
 
 class WalletProvider extends ChangeNotifier {
   final WalletService _walletService;
@@ -11,6 +16,14 @@ class WalletProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool _isInitialized = false;
   String? _error;
+
+  // Session context, kept so a stale wallet key can be recovered without
+  // asking the UI to pass credentials again.
+  String? _sessionServerUrl;
+  String? _sessionToken;
+  String? _sessionUsername;
+
+  WalletKeyRotation? _keyRotationNotice;
   
   /// Callback to notify wallet changes to other providers
   Function(String walletId)? _onWalletChanged;
@@ -59,6 +72,16 @@ class WalletProvider extends ChangeNotifier {
   String? get error => _error;
   bool get hasWallets => _wallets.isNotEmpty;
 
+  /// One-shot notice after a key rotation was detected. Consume it with
+  /// [consumeKeyRotationNotice] so the UI can explain what happened.
+  WalletKeyRotation? get keyRotationNotice => _keyRotationNotice;
+
+  WalletKeyRotation? consumeKeyRotationNotice() {
+    final notice = _keyRotationNotice;
+    _keyRotationNotice = null;
+    return notice;
+  }
+
   int get primaryBalance => _primaryWallet?.balanceSats ?? 0;
   String get primaryBalanceFormatted => _primaryWallet?.balanceFormatted ?? '0 sats';
   String? get primaryWalletId => _primaryWallet?.id;
@@ -68,8 +91,13 @@ class WalletProvider extends ChangeNotifier {
     required String serverUrl,
     required String authToken,
     String? username,
+    bool force = false,
   }) async {
-    if (_isInitialized) return;
+    if (_isInitialized && !force) return;
+
+    _sessionServerUrl = serverUrl;
+    _sessionToken = authToken;
+    _sessionUsername = username ?? _sessionUsername;
 
     _setLoading(true);
     _error = null;
@@ -101,7 +129,9 @@ class WalletProvider extends ChangeNotifier {
     } catch (e) {
       _error = e.toString().replaceFirst('WalletException: ', '');
       print('[WALLET_PROVIDER] Error initializing wallets: $_error');
-      _isInitialized = true;
+      // Do not mark as initialized on failure: that blocked every retry until
+      // the process was restarted.
+      _isInitialized = false;
     } finally {
       _setLoading(false);
     }
@@ -130,7 +160,84 @@ class WalletProvider extends ChangeNotifier {
     print('[WALLET_PROVIDER] Balance: ${_primaryWallet!.balanceFormatted}');
   }
 
-  /// Refresh primary wallet balance and update state
+  /// Reloads the wallet list (and its keys) using the stored session.
+  ///
+  /// Keeps the primary wallet by id when it still exists.
+  Future<bool> reloadWallets() async {
+    final serverUrl = _sessionServerUrl;
+    final token = _sessionToken;
+    if (serverUrl == null || token == null) return false;
+
+    try {
+      print('[WALLET_PROVIDER] Reloading wallets after key rotation...');
+      final wallets = await _walletService.getUserWallets(
+        serverUrl: serverUrl,
+        authToken: token,
+      );
+
+      _wallets = wallets;
+      if (wallets.isEmpty) {
+        _primaryWallet = null;
+      } else {
+        await _establishPrimaryWallet(serverUrl, _sessionUsername, wallets);
+      }
+      _isInitialized = true;
+      _error = null;
+      notifyListeners();
+      print('[WALLET_PROVIDER] Wallets reloaded: ${wallets.length}');
+      return true;
+    } catch (e) {
+      _error = e.toString().replaceFirst('WalletException: ', '');
+      print('[WALLET_PROVIDER] Error reloading wallets: $_error');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Runs a key-authenticated operation and retries it once with reloaded
+  /// keys when the server reports that the wallet key is stale (404 after a
+  /// server-side `reset-keys`).
+  Future<T> _withStaleKeyRecovery<T>(
+    Future<T> Function(WalletInfo wallet) operation,
+  ) async {
+    final wallet = _primaryWallet;
+    if (wallet == null) {
+      throw WalletException('No primary wallet');
+    }
+
+    try {
+      return await operation(wallet);
+    } on WalletException catch (e) {
+      if (e.apiError?.kind != ApiErrorKind.walletKeyStale) rethrow;
+
+      print('[WALLET_PROVIDER] Stale wallet key detected, reloading...');
+      final recovered = await reloadWallets();
+      final refreshed = _primaryWallet;
+
+      if (!recovered || refreshed == null) {
+        _keyRotationNotice = WalletKeyRotation.unrecoverable;
+        notifyListeners();
+        rethrow;
+      }
+
+      try {
+        final result = await operation(refreshed);
+        _keyRotationNotice = WalletKeyRotation.recovered;
+        notifyListeners();
+        return result;
+      } on WalletException catch (retryError) {
+        if (retryError.apiError?.kind == ApiErrorKind.walletKeyStale) {
+          _keyRotationNotice = WalletKeyRotation.unrecoverable;
+          notifyListeners();
+        }
+        rethrow;
+      }
+    }
+  }
+
+  /// Refresh primary wallet balance and update state.
+  ///
+  /// A stale key triggers one automatic reload and retry.
   Future<void> refreshPrimaryBalance({
     required String serverUrl,
   }) async {
@@ -139,38 +246,67 @@ class WalletProvider extends ChangeNotifier {
       return;
     }
 
+    _sessionServerUrl = serverUrl;
+
     try {
       print('[WALLET_PROVIDER] Refreshing balance...');
-      
-      final balance = await _walletService.getWalletBalance(
-        serverUrl: serverUrl,
-        walletId: _primaryWallet!.id,
-        adminKey: _primaryWallet!.adminKey,
+
+      final balance = await _withStaleKeyRecovery(
+        (wallet) => _walletService.getWalletBalance(
+          serverUrl: serverUrl,
+          walletId: wallet.id,
+          adminKey: wallet.adminKey,
+        ),
       );
 
+      final current = _primaryWallet;
+      if (current == null) return;
+
       final updatedWallet = WalletInfo(
-        id: _primaryWallet!.id,
-        name: _primaryWallet!.name,
-        adminKey: _primaryWallet!.adminKey,
-        inKey: _primaryWallet!.inKey,
+        id: current.id,
+        name: current.name,
+        adminKey: current.adminKey,
+        inKey: current.inKey,
         balanceMsat: balance.balanceMsat,
       );
 
       _primaryWallet = updatedWallet;
 
-      final index = _wallets.indexWhere((w) => w.id == _primaryWallet!.id);
+      final index = _wallets.indexWhere((w) => w.id == updatedWallet.id);
       if (index != -1) {
         _wallets[index] = updatedWallet;
       }
 
       notifyListeners();
       print('[WALLET_PROVIDER] Balance updated: ${balance.balanceFormatted}');
-      
     } catch (e) {
-      _error = 'Error refreshing balance: ${e.toString().replaceFirst('WalletException: ', '')}';
+      _error =
+          'Error refreshing balance: ${e.toString().replaceFirst('WalletException: ', '')}';
       print('[WALLET_PROVIDER] Error refreshing balance: $_error');
       notifyListeners();
     }
+  }
+
+  /// Loads transactions for the primary wallet, recovering from a stale key
+  /// once if necessary.
+  Future<List<TransactionInfo>> getWalletTransactions({
+    int? limit,
+    int? offset,
+  }) async {
+    final serverUrl = _sessionServerUrl;
+    if (serverUrl == null) {
+      throw WalletException('No active session');
+    }
+
+    return _withStaleKeyRecovery(
+      (wallet) => _walletService.getWalletTransactions(
+        serverUrl: serverUrl,
+        walletId: wallet.id,
+        adminKey: wallet.adminKey,
+        limit: limit,
+        offset: offset,
+      ),
+    );
   }
 
   /// Change primary wallet and notify LNAddressProvider of wallet change
@@ -287,6 +423,10 @@ class WalletProvider extends ChangeNotifier {
     _isLoading = false;
     _isInitialized = false;
     _error = null;
+    _sessionServerUrl = null;
+    _sessionToken = null;
+    _sessionUsername = null;
+    _keyRotationNotice = null;
     notifyListeners();
     print('[WALLET_PROVIDER] Provider reset');
   }

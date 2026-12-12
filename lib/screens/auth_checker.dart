@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_tokens.dart';
 import '2start_screen.dart';
+import '4login_screen.dart';
 import '6home_screen.dart';
 
 class AuthChecker extends StatefulWidget {
@@ -40,6 +41,12 @@ class _AuthCheckerState extends State<AuthChecker> {
         if (authProvider.isLoggedIn) {
           print('[AUTH_CHECKER] User is logged in, navigating to HomeScreen');
           _navigateToHome();
+        } else if (authProvider.sessionEndReason != null) {
+          // A revoked/disabled session needs an explanation, otherwise the user
+          // lands on the welcome screen without knowing why they were logged
+          // out. LoginScreen shows the notice once and clears the reason.
+          print('[AUTH_CHECKER] Session ended, navigating to LoginScreen');
+          _navigateToLogin();
         } else {
           print('[AUTH_CHECKER] User not logged in, navigating to StartScreen');
           _navigateToStart();
@@ -68,6 +75,14 @@ class _AuthCheckerState extends State<AuthChecker> {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (context) => const StartScreen(),
+      ),
+    );
+  }
+
+  void _navigateToLogin() {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (context) => const LoginScreen(),
       ),
     );
   }

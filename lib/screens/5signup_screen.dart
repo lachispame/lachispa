@@ -6,6 +6,7 @@ import '../providers/server_provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
 import '6home_screen.dart';
+import '13two_factor_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -96,6 +97,11 @@ class _SignupScreenState extends State<SignupScreen>
           MaterialPageRoute(builder: (context) => const HomeScreen()),
           (route) => false, // Remove all previous routes
         );
+      } else if (authProvider.requiresTwoFactor && mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const TwoFactorScreen()),
+        );
       }
     } catch (e) {
       // Error handled by AuthProvider
@@ -104,12 +110,19 @@ class _SignupScreenState extends State<SignupScreen>
         final authProvider = Provider.of<AuthProvider>(context, listen: false);
         if (authProvider.errorMessage != null) {
           final l10n = AppLocalizations.of(context)!;
+          final failureReason = authProvider.failureReason;
           final apiError = authProvider.apiError;
-          _showErrorDialog(
-            apiError != null
-                ? apiError.localizedMessageWithDetail(l10n)
-                : authProvider.errorMessage!,
-          );
+          final String errorMessage;
+          if (failureReason == LoginFailureReason.twoFactorRequired) {
+            errorMessage = l10n.login_error_two_factor_required;
+          } else if (failureReason == LoginFailureReason.noToken) {
+            errorMessage = l10n.login_error_no_token;
+          } else if (apiError != null) {
+            errorMessage = apiError.localizedMessageWithDetail(l10n);
+          } else {
+            errorMessage = authProvider.errorMessage!;
+          }
+          _showErrorDialog(errorMessage);
         }
         setState(() => _isLoading = false);
       }

@@ -1,9 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../core/api/api_client.dart';
 import '../core/api/api_error.dart';
-import '../core/utils/proxy_config.dart';
-import 'app_info_service.dart';
 
 void _debugLog(String message) {
   if (kDebugMode) {
@@ -11,35 +10,49 @@ void _debugLog(String message) {
   }
 }
 
+/// Extracts the `two_factor_challenge` value from `set-cookie` headers.
+///
+/// Cookies may arrive folded into a single header separated by commas, so the
+/// value is matched by name instead of splitting the header blindly.
+String? extractTwoFactorChallengeToken(List<String>? setCookieHeaders) {
+  if (setCookieHeaders == null) return null;
+  final joined = setCookieHeaders.join(', ');
+  final match = RegExp(
+    r'(?:^|[;,])\s*two_factor_challenge=([^;,?\s]+)',
+  ).firstMatch(joined);
+  return match?.group(1);
+}
+
 class AuthService {
   final Dio _dio;
   final FlutterSecureStorage _storage;
-  
-  /// [dio] lets tests inject a client with a mocked adapter.
-  AuthService({Dio? dio, FlutterSecureStorage? storage})
-    : _dio = dio ?? Dio(),
-      _storage = storage ??
-          const FlutterSecureStorage(
-            aOptions: AndroidOptions(encryptedSharedPreferences: true),
-          ) {
-    _configureDio();
-  }
 
-  void _configureDio() {
-    _dio.options.connectTimeout = const Duration(seconds: 15);
-    _dio.options.receiveTimeout = const Duration(seconds: 15);
-    _dio.options.headers['Content-Type'] = 'application/json';
-    _dio.options.headers['User-Agent'] = AppInfoService.getUserAgent();
-    _dio.options.followRedirects = false;
-    _dio.options.validateStatus = (status) {
-      return status != null && status >= 200 && status < 400;
-    };
-    
-    ProxyConfig.configureProxy(_dio, enableLogging: true);
-    
-    if (ProxyConfig.hasSystemProxy()) {
-      _debugLog('[AUTH_SERVICE] System proxy detected - using automatic configuration');
+  /// [client] or [dio] lets tests inject a mocked HTTP client.
+  AuthService({
+    ApiClient? client,
+    Dio? dio,
+    FlutterSecureStorage? storage,
+  })  : _dio = dio ??
+            (client ??
+                    ApiClient(
+                      connectTimeout: const Duration(seconds: 15),
+                      followRedirects: false,
+                      acceptRedirectsAsSuccess: true,
+                    ))
+                .dio,
+        _storage = storage ??
+            const FlutterSecureStorage(
+              aOptions: AndroidOptions(encryptedSharedPreferences: true),
+            );
+
+  String _baseUrlOf(String serverUrl) {
+    var baseUrl = serverUrl.trim();
+    final lower = baseUrl.toLowerCase();
+    if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
+      baseUrl = 'https://$baseUrl';
     }
+    // A trailing `https://host///` would otherwise produce `host///api/...`.
+    return baseUrl.replaceFirst(RegExp(r'/+$'), '');
   }
 
   /// Login with traditional LNBits username and password
@@ -49,132 +62,180 @@ class AuthService {
     required String password,
   }) async {
     try {
-      String baseUrl = serverUrl;
-      if (!baseUrl.startsWith('http')) {
-        baseUrl = 'https://$baseUrl';
-      }
+      final baseUrl = _baseUrlOf(serverUrl);
       
       _debugLog('[AUTH_SERVICE] Starting login - Server: $baseUrl');
       _debugLog('[AUTH_SERVICE] User: $username');
 
-      // Check server connectivity before attempting auth
-      try {
-        await _dio.get('$baseUrl/api/v1/wallets');
-        _debugLog('[AUTH_SERVICE] LNBits server reachable');
-      } on DioException catch (e) {
-        _debugLog('[AUTH_SERVICE] Connectivity error: ${e.message}');
-        if (e.type == DioExceptionType.connectionTimeout || 
-            e.type == DioExceptionType.receiveTimeout ||
-            e.type == DioExceptionType.connectionError) {
-          return LoginResult.error('Server unavailable. Check URL');
-        }
+      // LNbits 1.6.x and 1.7.x expose username/password login only here.
+      // `/api/v1/auth/usr` is user-id-only and returns 403 by default in 1.7.
+      final response = await _dio.post(
+        '$baseUrl/api/v1/auth',
+        data: <String, dynamic>{
+          'username': username,
+          'password': password,
+        },
+        options: Options(contentType: 'application/json'),
+      );
+
+      // Redirects are not a login: a 3xx (http -> https, apex -> www, a proxy
+      // notice) must never reach `_processLoginResponse`.
+      if (response.statusCode != 200) {
+        _debugLog(
+          '[AUTH_SERVICE] Login returned HTTP ${response.statusCode}; '
+          'treating as failure',
+        );
+        return LoginResult.error(
+          'The server did not return a valid login response '
+          '(HTTP ${response.statusCode}).',
+        );
       }
 
-      // OAuth2 Password Bearer authentication endpoints.
-      // `/api/v1/auth` is the username/password endpoint and must be tried
-      // first: `/api/v1/auth/usr` is user-id-only login and answers 403 on
-      // servers where that method is disabled (LNbits >= 1.7 default).
-      final loginEndpoints = [
-        '/api/v1/auth',                 // Username + password (canonical)
-        '/usermanager/api/v1/auth',     // User management endpoint
-        '/api/v1/auth/login',           // OAuth2 style fallback
-        '/api/v1/auth/usr',             // User ID only (usually disabled)
-        '/auth/login',                  // Direct login fallback
-        '/login',                       // Web login fallback
-      ];
-
-      ApiError? canonicalError;
-      ApiError? lastError;
-
-      for (String endpoint in loginEndpoints) {
-        try {
-          _debugLog('[AUTH_SERVICE] Trying endpoint: $baseUrl$endpoint');
-          
-          // Prepare auth data based on endpoint requirements
-          Map<String, dynamic> authData;
-          String contentType = 'application/json';
-          
-          if (endpoint.contains('/auth/usr')) {
-            // /api/v1/auth/usr uses 'usr' instead of 'username'
-            authData = {
-              'usr': username,
-              'password': password,
-            };
-          } else if (endpoint.contains('/auth/login')) {
-            authData = {
-              'username': username,
-              'password': password,
-              'grant_type': 'password',
-            };
-            contentType = 'application/x-www-form-urlencoded';
-          } else if (endpoint.contains('/usermanager')) {
-            authData = {
-              'username': username,
-              'password': password,
-            };
-          } else {
-            authData = {
-              'username': username,
-              'password': password,
-            };
-          }
-          
-          dynamic requestData;
-          if (contentType == 'application/x-www-form-urlencoded') {
-            requestData = authData.entries
-                .map((e) => '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value.toString())}')
-                .join('&');
-          } else {
-            requestData = authData;
-          }
-          
-          final response = await _dio.post(
-            '$baseUrl$endpoint',
-            data: requestData,
-            options: Options(
-              headers: {
-                'Content-Type': contentType,
-              },
-            ),
-          );
-
-          if (response.statusCode == 200 && response.data != null) {
-            _debugLog('[AUTH_SERVICE] Login successful at $endpoint');
-            return _processLoginResponse(response.data, baseUrl, username);
-          }
-        } on DioException catch (e) {
-          final statusCode = e.response?.statusCode;
-          final apiError = ApiError.fromDio(e, endpoint: '$baseUrl$endpoint');
-          _debugLog('[AUTH_SERVICE] Error at $endpoint: ${apiError.kind.name}');
-
-          if (endpoint == '/api/v1/auth') canonicalError = apiError;
-          lastError = apiError;
-
-          // Throttling is definitive; do not keep hammering the server.
-          if (statusCode == 429) {
-            return LoginResult.error(
-              apiError.fallbackMessage,
-              apiError: apiError,
-            );
-          }
-
-          // Keep probing the remaining endpoints. A 403/404 here can just mean
-          // "this alternative login method is not available on this server".
-          continue;
-        }
+      if (response.data == null) {
+        return LoginResult.error('Invalid server response');
       }
 
-      // Prefer the verdict of the canonical username/password endpoint.
-      final error = canonicalError ?? lastError;
-      if (error != null) {
-        return LoginResult.error(error.fallbackMessage, apiError: error);
+      if (_isTwoFactorRequired(response.data)) {
+        return _twoFactorResult(response, baseUrl, username);
       }
-      return LoginResult.error('Invalid username or password');
+
+      _debugLog('[AUTH_SERVICE] Login response received');
+      return _processLoginResponse(response.data, baseUrl, username);
 
     } on DioException catch (e) {
       return _loginError(e);
     } catch (e) {
+      _debugLog('[AUTH_SERVICE] Unexpected login error: $e');
       return LoginResult.error('Unexpected error: ${e.toString()}');
+    }
+  }
+
+  bool _isTwoFactorRequired(dynamic data) {
+    return data is Map && data['two_factor_required'] == true;
+  }
+
+  LoginResult _twoFactorResult(
+    Response<dynamic> response,
+    String serverUrl,
+    String username,
+  ) {
+    final challenge = _extractChallengeToken(response);
+    if (challenge == null) {
+      _debugLog('[AUTH_SERVICE] 2FA challenge cookie missing');
+      return LoginResult.error('Two-factor challenge missing');
+    }
+
+    final data = response.data;
+    final enrollmentRequired =
+        data is Map && data['enrollment_required'] == true;
+
+    _debugLog('[AUTH_SERVICE] Two-factor required '
+        '(enrollment=$enrollmentRequired)');
+
+    return LoginResult.twoFactorRequired(
+      challengeToken: challenge,
+      enrollmentRequired: enrollmentRequired,
+      serverUrl: serverUrl,
+      username: username,
+    );
+  }
+
+  /// Reads the `two_factor_challenge` cookie set by the first-factor login.
+  ///
+  /// Cookies may arrive folded into a single header separated by commas, so
+  /// the value is matched by name instead of splitting the header blindly.
+  String? _extractChallengeToken(Response<dynamic> response) {
+    return extractTwoFactorChallengeToken(response.headers['set-cookie']);
+  }
+
+  /// Starts TOTP enrollment for an account that must configure 2FA.
+  Future<TwoFactorSetup?> beginTwoFactorEnrollment(
+    String challengeToken,
+    String serverUrl,
+  ) async {
+    try {
+      final baseUrl = _baseUrlOf(serverUrl);
+      final response = await _dio.post(
+        '$baseUrl/api/v1/auth/2fa/setup',
+        data: const <String, dynamic>{},
+        options: Options(
+          headers: {'Authorization': 'Bearer $challengeToken'},
+        ),
+      );
+
+      final data = response.data;
+      if (data is! Map) return null;
+      final secret = data['secret']?.toString();
+      final uri = data['uri']?.toString();
+      if (secret == null || uri == null) return null;
+      return TwoFactorSetup(secret: secret, uri: uri);
+    } on DioException catch (e) {
+      _debugLog('[AUTH_SERVICE] 2FA setup failed: ${e.response?.statusCode}');
+      return null;
+    }
+  }
+
+  /// Marks the recovery codes as saved after the user has stored them.
+  /// Required by LNbits before an operator can make 2FA mandatory.
+  Future<bool> acknowledgeRecoveryCodes(String token, String serverUrl) async {
+    try {
+      final baseUrl = _baseUrlOf(serverUrl);
+      final response = await _dio.post(
+        '$baseUrl/api/v1/auth/2fa/recovery/acknowledge',
+        data: const <String, dynamic>{},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      return response.statusCode == 200;
+    } on DioException catch (e) {
+      _debugLog('[AUTH_SERVICE] Recovery acknowledgement failed: '
+          '${e.response?.statusCode}');
+      return false;
+    }
+  }
+
+  /// Verifies the TOTP code using the challenge from the first factor.
+  ///
+  /// [enroll] uses `/2fa/confirm` (first-time enrollment) instead of
+  /// `/2fa/verify`. On success it returns a real session, never a fake token.
+  Future<LoginResult> verifyTwoFactor({
+    required String challengeToken,
+    required String serverUrl,
+    required String username,
+    required String code,
+    bool enroll = false,
+  }) async {
+    try {
+      final baseUrl = _baseUrlOf(serverUrl);
+      final path = enroll
+          ? '/api/v1/auth/2fa/confirm'
+          : '/api/v1/auth/2fa/verify';
+
+      final response = await _dio.post(
+        '$baseUrl$path',
+        data: {'code': code.trim()},
+        options: Options(
+          headers: {'Authorization': 'Bearer $challengeToken'},
+        ),
+      );
+
+      final result = _processLoginResponse(response.data, baseUrl, username);
+      if (result.isSuccess) {
+        final data = response.data;
+        final codes = data is Map ? data['recovery_codes'] : null;
+        if (codes is List) {
+          return result.copyWithRecoveryCodes(
+            codes.map((value) => value.toString()).toList(),
+          );
+        }
+      }
+      return result;
+    } on DioException catch (e) {
+      final apiError = ApiError.fromDio(
+        e,
+        endpoint: '/api/v1/auth/2fa',
+      );
+      _debugLog('[AUTH_SERVICE] 2FA verification failed: ${apiError.kind.name}');
+      return LoginResult.error(apiError.fallbackMessage, apiError: apiError);
     }
   }
 
@@ -210,17 +271,23 @@ class AuthService {
         );
       }
 
-      // Fallback: create basic session if server responds but no token
-      if (data != null) {
-        return LoginResult.success(
-          token: 'session_${DateTime.now().millisecondsSinceEpoch}',
-          userId: username,
-          serverUrl: serverUrl,
-          username: username,
+      // Never fabricate a session. Without a real token the app cannot
+      // authenticate any request, so fail explicitly instead of entering with
+      // a `session_<timestamp>` placeholder.
+      if (data is Map &&
+          (data['two_factor_required'] == true ||
+              data['enrollment_required'] == true)) {
+        return LoginResult.error(
+          'This server requires two-factor authentication. '
+          'The 2FA login flow is not available in this version yet.',
+          failureReason: LoginFailureReason.twoFactorRequired,
         );
       }
 
-      return LoginResult.error('Invalid server response');
+      return LoginResult.error(
+        'The server did not return an access token.',
+        failureReason: LoginFailureReason.noToken,
+      );
 
     } catch (e) {
       return LoginResult.error('Error processing server response');
@@ -303,10 +370,7 @@ class AuthService {
     required String password,
   }) async {
     try {
-      String baseUrl = serverUrl;
-      if (!baseUrl.startsWith('http')) {
-        baseUrl = 'https://$baseUrl';
-      }
+      final baseUrl = _baseUrlOf(serverUrl);
       
       _debugLog('[AUTH_SERVICE] Starting signup - Server: $baseUrl');
       _debugLog('[AUTH_SERVICE] User: $username');
@@ -393,6 +457,9 @@ class AuthService {
 
         if (response.statusCode == 200 || response.statusCode == 201) {
           _debugLog('[AUTH_SERVICE] User created successfully with ${endpoint['name']}: ${response.statusCode}');
+          if (_isTwoFactorRequired(response.data)) {
+            return _twoFactorResult(response, baseUrl, username);
+          }
           return _processSignupResponse(response.data, serverUrl, username);
         } else {
           _debugLog('[AUTH_SERVICE] ${endpoint['name']} - Unexpected status: ${response.statusCode}');
@@ -505,25 +572,41 @@ class AuthService {
         );
       }
 
-      // Fallback: create basic session for new user
-      if (data != null) {
-        return LoginResult.success(
-          token: 'new_user_${DateTime.now().millisecondsSinceEpoch}',
-          userId: userId ?? username,
-          serverUrl: serverUrl,
-          username: username,
+      // Never fabricate a session (`new_user_<timestamp>`). Without a real
+      // token the app cannot authenticate any request, so fail explicitly.
+      if (data is Map &&
+          (data['two_factor_required'] == true ||
+              data['enrollment_required'] == true)) {
+        return LoginResult.error(
+          'This server requires two-factor authentication. '
+          'The 2FA login flow is not available in this version yet.',
+          failureReason: LoginFailureReason.twoFactorRequired,
         );
       }
 
-      return LoginResult.error('Invalid server response');
+      return LoginResult.error(
+        'The server did not return an access token.',
+        failureReason: LoginFailureReason.noToken,
+      );
 
     } catch (e) {
       return LoginResult.error('Error processing server response');
     }
   }
 
+  /// Clears only the session keys.
+  ///
+  /// Never use `deleteAll()`: wallet keys and other local data must survive a
+  /// token revocation so the user can log back in and keep their wallets.
   Future<void> logout() async {
-    await _storage.deleteAll();
+    await Future.wait([
+      _storage.delete(key: 'auth_token'),
+      _storage.delete(key: 'user_id'),
+      _storage.delete(key: 'server_url'),
+      _storage.delete(key: 'username'),
+      _storage.delete(key: 'login_time'),
+      _storage.delete(key: 'session_expires'),
+    ]);
   }
 
   Future<bool> isLoggedIn() async {
@@ -535,15 +618,17 @@ class AuthService {
     }
   }
 
-  /// Validate session token with server
-  /// Returns true if valid, false if explicitly rejected (401/403/422), null if unreachable
-  Future<bool?> validateSession(String token, String serverUrl) async {
+  /// Validate session token with server.
+  ///
+  /// Distinguishes an explicit rejection (the server no longer accepts the
+  /// token) from a transient failure (network/5xx), which must keep the local
+  /// session instead of logging the user out.
+  Future<SessionValidation> validateSession(
+    String token,
+    String serverUrl,
+  ) async {
+    final baseUrl = _baseUrlOf(serverUrl);
     try {
-      String baseUrl = serverUrl;
-      if (!baseUrl.startsWith('http')) {
-        baseUrl = 'https://$baseUrl';
-      }
-
       _debugLog('[AUTH_SERVICE] Validating session with server: $baseUrl');
 
       final response = await _dio.get(
@@ -556,26 +641,104 @@ class AuthService {
         ),
       );
 
-      _debugLog('[AUTH_SERVICE] Session validation result: true (${response.statusCode})');
-      return true;
-
-    } on DioException catch (e) {
-      if (e.type == DioExceptionType.badResponse) {
-        final statusCode = e.response?.statusCode;
-        if (statusCode == 401 || statusCode == 403 || statusCode == 422) {
-          _debugLog('[AUTH_SERVICE] Session rejected by server: $statusCode');
-          return false;
-        }
-        _debugLog('[AUTH_SERVICE] Session validation server error: $statusCode - ${e.message}');
-        return null;
+      // `acceptRedirectsAsSuccess` means a 3xx does not throw DioException, so
+      // only an explicit 200 proves the session. A redirect, proxy notice or
+      // any other status keeps the local session untouched.
+      final statusCode = response.statusCode;
+      if (statusCode != 200) {
+        _debugLog(
+          '[AUTH_SERVICE] Session check inconclusive ($statusCode); '
+          'keeping local session',
+        );
+        return const SessionValidation.unreachable();
       }
-      _debugLog('[AUTH_SERVICE] Session validation network error: ${e.type} - ${e.message}');
-      return null;
+
+      _debugLog('[AUTH_SERVICE] Session valid (200)');
+      return const SessionValidation.valid();
+    } on DioException catch (e) {
+      if (e.type != DioExceptionType.badResponse) {
+        _debugLog('[AUTH_SERVICE] Session check unreachable: ${e.type}');
+        return const SessionValidation.unreachable();
+      }
+
+      final apiError = ApiError.fromDio(e, endpoint: '$baseUrl/api/v1/auth');
+      final statusCode = e.response?.statusCode;
+
+      // Only an explicit auth rejection ends the local session. Everything else
+      // (404 maintenance page, 400/405/408, 429, 5xx, unknown) may be temporary
+      // and must keep the session: the token can still be valid.
+      switch (statusCode) {
+        case 401:
+          _debugLog('[AUTH_SERVICE] Session token revoked (401)');
+          return SessionValidation.rejected(
+            SessionEndReason.tokenRevoked,
+            apiError,
+          );
+        case 403:
+          if (apiError.kind == ApiErrorKind.accountDisabled) {
+            _debugLog('[AUTH_SERVICE] Account disabled (403)');
+            return SessionValidation.rejected(
+              SessionEndReason.accountDisabled,
+              apiError,
+            );
+          }
+          _debugLog('[AUTH_SERVICE] Session rejected (403)');
+          return SessionValidation.rejected(
+            SessionEndReason.unknown,
+            apiError,
+          );
+        case 422:
+          _debugLog('[AUTH_SERVICE] Session rejected (422)');
+          return SessionValidation.rejected(
+            SessionEndReason.unknown,
+            apiError,
+          );
+        default:
+          _debugLog(
+            '[AUTH_SERVICE] Session check failed, keeping session '
+            '($statusCode)',
+          );
+          return const SessionValidation.unreachable();
+      }
     } catch (e) {
       _debugLog('[AUTH_SERVICE] Session validation unknown error: $e');
-      return null;
+      return const SessionValidation.unreachable();
     }
   }
+}
+
+/// Typed non-HTTP authentication failure reasons for localized UI messages.
+enum LoginFailureReason {
+  twoFactorRequired,
+  noToken,
+}
+
+/// Why a stored session was ended by the server.
+enum SessionEndReason { tokenRevoked, accountDisabled, unknown }
+
+/// Outcome of validating a stored session.
+class SessionValidation {
+  final bool isValid;
+  final bool isRejected;
+  final SessionEndReason? endReason;
+  final ApiError? error;
+
+  const SessionValidation.valid()
+      : isValid = true,
+        isRejected = false,
+        endReason = null,
+        error = null;
+
+  /// Network or server failure: the token may still be good.
+  const SessionValidation.unreachable()
+      : isValid = false,
+        isRejected = false,
+        endReason = null,
+        error = null;
+
+  const SessionValidation.rejected(this.endReason, this.error)
+      : isValid = false,
+        isRejected = true;
 }
 
 class LoginResult {
@@ -586,6 +749,13 @@ class LoginResult {
   final String? username;
   final String? error;
   final ApiError? apiError;
+  final LoginFailureReason? failureReason;
+
+  /// True when the first factor succeeded and a TOTP code is still required.
+  final bool requiresTwoFactor;
+  final bool enrollmentRequired;
+  final String? challengeToken;
+  final List<String>? recoveryCodes;
 
   LoginResult._({
     required this.isSuccess,
@@ -595,6 +765,11 @@ class LoginResult {
     this.username,
     this.error,
     this.apiError,
+    this.failureReason,
+    this.requiresTwoFactor = false,
+    this.enrollmentRequired = false,
+    this.challengeToken,
+    this.recoveryCodes,
   });
 
   factory LoginResult.success({
@@ -612,13 +787,58 @@ class LoginResult {
     );
   }
 
-  factory LoginResult.error(String error, {ApiError? apiError}) {
+  factory LoginResult.error(
+    String error, {
+    ApiError? apiError,
+    LoginFailureReason? failureReason,
+  }) {
     return LoginResult._(
       isSuccess: false,
       error: error,
       apiError: apiError,
+      failureReason: failureReason,
     );
   }
+
+  factory LoginResult.twoFactorRequired({
+    required String challengeToken,
+    required bool enrollmentRequired,
+    required String serverUrl,
+    required String username,
+  }) {
+    return LoginResult._(
+      isSuccess: false,
+      requiresTwoFactor: true,
+      challengeToken: challengeToken,
+      enrollmentRequired: enrollmentRequired,
+      serverUrl: serverUrl,
+      username: username,
+    );
+  }
+
+  LoginResult copyWithRecoveryCodes(List<String> codes) {
+    return LoginResult._(
+      isSuccess: isSuccess,
+      token: token,
+      userId: userId,
+      serverUrl: serverUrl,
+      username: username,
+      error: error,
+      apiError: apiError,
+      requiresTwoFactor: requiresTwoFactor,
+      enrollmentRequired: enrollmentRequired,
+      challengeToken: challengeToken,
+      recoveryCodes: codes,
+    );
+  }
+}
+
+/// Secret and provisioning URI for first-time TOTP enrollment.
+class TwoFactorSetup {
+  final String secret;
+  final String uri;
+
+  const TwoFactorSetup({required this.secret, required this.uri});
 }
 
 class SessionData {
