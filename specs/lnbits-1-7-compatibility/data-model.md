@@ -19,9 +19,11 @@ Represents a real LNbits session.
 
 - `unauthenticated → authenticated` only with a real token.
 - `unauthenticated → pendingTwoFactor` on `two_factor_required`.
-- `authenticated → unauthenticated` on an explicit `401`, `422`, or `403`
-  caused by `accountDisabled`, or on user logout. A generic `403` for
-  insufficient permissions is not a session revocation.
+- `authenticated → unauthenticated` on an explicit `401`, a `422` that rejects
+  the session credential, a `403` caused by `accountDisabled`, or on user
+  logout. A `422` for an invalid amount or other field validation is not a
+  session revocation, and neither is a generic `403` for insufficient
+  permissions.
 - On network/timeout/5xx: stay `authenticated` (degraded validation).
 
 ## TwoFactorChallenge
@@ -49,7 +51,7 @@ Normalized failure produced by the shared API layer.
 | `unauthenticated` | 401 | invalid credentials / re-login |
 | `forbidden` | 403 generic | permission denied |
 | `registrationDisabled` | 403 + "Account creation is disabled." | ask operator/invite |
-| `accountDisabled` | 403 + "Account access is disabled." | account disabled |
+| `accountDisabled` | 403 + "Account access is disabled." or "User not allowed." | account disabled |
 | `walletKeyStale` | 404 on key-authenticated wallet endpoint | recover once |
 | `rateLimited` | 429 | wait and retry |
 | `validation` | 422 / 400 validation | show corrected field |

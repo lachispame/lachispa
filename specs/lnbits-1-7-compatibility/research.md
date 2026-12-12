@@ -167,8 +167,9 @@ reports. Absence or failure is non-fatal.
 - Passwords: `UserCredentialsService` base64-encodes `password||hash` in
   `SharedPreferences`; that is reversible, not encryption. Remove password
   persistence; keep the session token and wallet keys in secure storage. Migrate
-  by deleting `saved_users_list` and `master_encryption_key` after a successful
-  login.
+  the non-secret identities (`username`, `serverUrl`) and delete
+  `saved_users_list` and `master_encryption_key` at startup/session restore
+  after the upgrade, without waiting for a new login.
 - Logging: the `LogInterceptor` in `wallet_service.dart` already disables bodies
   and headers, so it is not the leak. The real problems are
   `invoice_service.dart`, which logs headers (including `X-API-KEY`) on Android

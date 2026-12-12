@@ -106,7 +106,9 @@ Admin accounts receive extra funding-source fields. The client uses only
 
 ### `GET /api/v1/wallets`
 
-Requires an account token/JWT (or user ID). Returns the account's wallets:
+Requires an account token/JWT. A `?usr=<user ID>` credential is accepted only
+when user-ID authentication is enabled in LNbits; it rejects admin accounts and
+the 2FA flow still applies. Returns the account's wallets:
 
 ```json
 [ { "id": "...", "name": "...", "adminkey": "...", "inkey": "...", "balance_msat": 0 } ]
