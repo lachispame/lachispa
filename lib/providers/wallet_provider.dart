@@ -22,6 +22,7 @@ class WalletProvider extends ChangeNotifier {
   String? _sessionServerUrl;
   String? _sessionToken;
   String? _sessionUsername;
+  int _sessionGeneration = 0;
 
   WalletKeyRotation? _keyRotationNotice;
   
@@ -95,6 +96,15 @@ class WalletProvider extends ChangeNotifier {
   }) async {
     if (_isInitialized && !force) return;
 
+    final isNewSession = _sessionServerUrl != serverUrl ||
+        _sessionToken != authToken ||
+        (username != null && _sessionUsername != username);
+    if (isNewSession) {
+      _sessionGeneration++;
+    }
+    final generation = _sessionGeneration;
+    final currentWalletId = isNewSession ? null : _primaryWallet?.id;
+
     _sessionServerUrl = serverUrl;
     _sessionToken = authToken;
     _sessionUsername = username ?? _sessionUsername;
@@ -115,11 +125,20 @@ class WalletProvider extends ChangeNotifier {
         },
       );
 
-      _wallets = wallets;
-      
+      if (_sessionGeneration != generation) return;
+
       if (wallets.isNotEmpty) {
-        await _establishPrimaryWallet(serverUrl, username, wallets);
+        final committed = await _establishPrimaryWallet(
+          serverUrl,
+          _sessionUsername,
+          wallets,
+          currentWalletId: currentWalletId,
+          generation: generation,
+        );
+        if (!committed) return;
       } else {
+        _wallets = wallets;
+        _primaryWallet = null;
         print('[WALLET_PROVIDER] ⚠️ User has no wallets');
       }
 
@@ -127,22 +146,44 @@ class WalletProvider extends ChangeNotifier {
       print('[WALLET_PROVIDER] ${wallets.length} wallets initialized');
       
     } catch (e) {
+      if (_sessionGeneration != generation) return;
       _error = e.toString().replaceFirst('WalletException: ', '');
       print('[WALLET_PROVIDER] Error initializing wallets: $_error');
       // Do not mark as initialized on failure: that blocked every retry until
       // the process was restarted.
       _isInitialized = false;
     } finally {
-      _setLoading(false);
+      if (_sessionGeneration == generation) {
+        _setLoading(false);
+      }
     }
   }
 
-  /// Establish primary wallet based on saved preferences or fallback to first
-  Future<void> _establishPrimaryWallet(String serverUrl, String? username, List<WalletInfo> wallets) async {
+  /// Establish primary wallet, preferring the currently selected in-memory
+  /// wallet id, then the saved preference, then the first wallet.
+  ///
+  /// Returns `false` if the session generation changed while awaiting
+  /// preferences, so stale results are never committed.
+  Future<bool> _establishPrimaryWallet(
+    String serverUrl,
+    String? username,
+    List<WalletInfo> wallets, {
+    String? currentWalletId,
+    required int generation,
+  }) async {
     WalletInfo? selectedWallet;
-    
-    if (username != null) {
+
+    if (currentWalletId != null) {
+      selectedWallet =
+          wallets.where((w) => w.id == currentWalletId).firstOrNull;
+      if (selectedWallet != null) {
+        print('[WALLET_PROVIDER] Preserving active wallet: ${selectedWallet.name}');
+      }
+    }
+
+    if (selectedWallet == null && username != null) {
       final preferredWalletId = await _getPreferredWallet(serverUrl, username);
+      if (_sessionGeneration != generation) return false;
       if (preferredWalletId != null) {
         selectedWallet = wallets.where((w) => w.id == preferredWalletId).firstOrNull;
         if (selectedWallet != null) {
@@ -152,21 +193,30 @@ class WalletProvider extends ChangeNotifier {
         }
       }
     }
-    
+
+    if (_sessionGeneration != generation) return false;
+
     selectedWallet ??= wallets.first;
-    
+
+    _wallets = wallets;
     _primaryWallet = selectedWallet;
     print('[WALLET_PROVIDER] Primary wallet established: ${_primaryWallet!.name}');
     print('[WALLET_PROVIDER] Balance: ${_primaryWallet!.balanceFormatted}');
+    return true;
   }
 
   /// Reloads the wallet list (and its keys) using the stored session.
   ///
-  /// Keeps the primary wallet by id when it still exists.
+  /// Keeps the currently selected wallet by id when it still exists, and
+  /// discards completions if the session was reset or replaced while in flight.
   Future<bool> reloadWallets() async {
     final serverUrl = _sessionServerUrl;
     final token = _sessionToken;
+    final username = _sessionUsername;
     if (serverUrl == null || token == null) return false;
+
+    final generation = _sessionGeneration;
+    final currentWalletId = _primaryWallet?.id;
 
     try {
       print('[WALLET_PROVIDER] Reloading wallets after key rotation...');
@@ -175,11 +225,20 @@ class WalletProvider extends ChangeNotifier {
         authToken: token,
       );
 
-      _wallets = wallets;
+      if (_sessionGeneration != generation) return false;
+
       if (wallets.isEmpty) {
+        _wallets = wallets;
         _primaryWallet = null;
       } else {
-        await _establishPrimaryWallet(serverUrl, _sessionUsername, wallets);
+        final committed = await _establishPrimaryWallet(
+          serverUrl,
+          username,
+          wallets,
+          currentWalletId: currentWalletId,
+          generation: generation,
+        );
+        if (!committed) return false;
       }
       _isInitialized = true;
       _error = null;
@@ -187,6 +246,7 @@ class WalletProvider extends ChangeNotifier {
       print('[WALLET_PROVIDER] Wallets reloaded: ${wallets.length}');
       return true;
     } catch (e) {
+      if (_sessionGeneration != generation) return false;
       _error = e.toString().replaceFirst('WalletException: ', '');
       print('[WALLET_PROVIDER] Error reloading wallets: $_error');
       notifyListeners();
@@ -205,13 +265,17 @@ class WalletProvider extends ChangeNotifier {
       throw WalletException('No primary wallet');
     }
 
+    final generation = _sessionGeneration;
+
     try {
       return await operation(wallet);
     } on WalletException catch (e) {
       if (e.apiError?.kind != ApiErrorKind.walletKeyStale) rethrow;
+      if (_sessionGeneration != generation) rethrow;
 
       print('[WALLET_PROVIDER] Stale wallet key detected, reloading...');
       final recovered = await reloadWallets();
+      if (_sessionGeneration != generation) rethrow;
       final refreshed = _primaryWallet;
 
       if (!recovered || refreshed == null) {
@@ -222,11 +286,14 @@ class WalletProvider extends ChangeNotifier {
 
       try {
         final result = await operation(refreshed);
-        _keyRotationNotice = WalletKeyRotation.recovered;
-        notifyListeners();
+        if (_sessionGeneration == generation) {
+          _keyRotationNotice = WalletKeyRotation.recovered;
+          notifyListeners();
+        }
         return result;
       } on WalletException catch (retryError) {
-        if (retryError.apiError?.kind == ApiErrorKind.walletKeyStale) {
+        if (_sessionGeneration == generation &&
+            retryError.apiError?.kind == ApiErrorKind.walletKeyStale) {
           _keyRotationNotice = WalletKeyRotation.unrecoverable;
           notifyListeners();
         }
@@ -246,6 +313,7 @@ class WalletProvider extends ChangeNotifier {
       return;
     }
 
+    final generation = _sessionGeneration;
     _sessionServerUrl = serverUrl;
 
     try {
@@ -259,6 +327,7 @@ class WalletProvider extends ChangeNotifier {
         ),
       );
 
+      if (_sessionGeneration != generation) return;
       final current = _primaryWallet;
       if (current == null) return;
 
@@ -280,6 +349,7 @@ class WalletProvider extends ChangeNotifier {
       notifyListeners();
       print('[WALLET_PROVIDER] Balance updated: ${balance.balanceFormatted}');
     } catch (e) {
+      if (_sessionGeneration != generation) return;
       _error =
           'Error refreshing balance: ${e.toString().replaceFirst('WalletException: ', '')}';
       print('[WALLET_PROVIDER] Error refreshing balance: $_error');
@@ -418,6 +488,7 @@ class WalletProvider extends ChangeNotifier {
 
   /// Reset provider state on logout
   void reset() {
+    _sessionGeneration++;
     _wallets.clear();
     _primaryWallet = null;
     _isLoading = false;

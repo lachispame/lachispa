@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lachispa/core/api/api_error.dart';
@@ -34,7 +36,9 @@ class _FakeWalletService extends WalletService {
   int listCalls = 0;
   int balanceCalls = 0;
   String? lastAdminKey;
+  String? lastBalanceWalletId;
   String adminKeyAfterRotation = 'new-admin';
+  Completer<List<WalletInfo>>? pendingReload;
 
   @override
   Future<List<WalletInfo>> getUserWallets({
@@ -44,6 +48,9 @@ class _FakeWalletService extends WalletService {
     listCalls++;
     if (failListOnce && listCalls == 1) {
       throw WalletException('Network error');
+    }
+    if (pendingReload != null && listCalls >= 2) {
+      return pendingReload!.future;
     }
     return [
       _wallet('w1', adminKey: adminKeyAfterRotation),
@@ -59,6 +66,7 @@ class _FakeWalletService extends WalletService {
   }) async {
     balanceCalls++;
     lastAdminKey = adminKey;
+    lastBalanceWalletId = walletId;
     if (balanceCalls <= staleBalanceResponses) {
       throw _staleKey();
     }
@@ -132,6 +140,50 @@ void main() {
 
       expect(provider.consumeKeyRotationNotice(), isNull);
       expect(provider.error, contains('Error refreshing balance'));
+    });
+
+    test('preserves currently selected wallet without a saved preference',
+        () async {
+      final service = _FakeWalletService(staleBalanceResponses: 1);
+      final provider = await _initializedProvider(service);
+
+      // Select w2 in memory without persisting a preference (matching Home
+      // wallet selector behavior).
+      final w2 = provider.wallets.firstWhere((w) => w.id == 'w2');
+      provider.setPrimaryWallet(w2);
+      expect(provider.primaryWallet?.id, 'w2');
+
+      service.adminKeyAfterRotation = 'rotated-admin';
+      await provider.refreshPrimaryBalance(serverUrl: 'https://lnbits.test');
+
+      expect(provider.primaryWallet?.id, 'w2');
+      expect(provider.primaryWallet?.adminKey, 'rotated-admin');
+      expect(service.lastBalanceWalletId, 'w2');
+      expect(
+        provider.consumeKeyRotationNotice(),
+        WalletKeyRotation.recovered,
+      );
+    });
+
+    test('discards in-flight reload completions after reset()', () async {
+      final service = _FakeWalletService(staleBalanceResponses: 0);
+      final provider = await _initializedProvider(service);
+
+      final completer = Completer<List<WalletInfo>>();
+      service.pendingReload = completer;
+
+      final reloadFuture = provider.reloadWallets();
+      provider.reset();
+
+      completer.complete([
+        _wallet('w1', adminKey: 'leaked-admin'),
+      ]);
+
+      final reloaded = await reloadFuture;
+      expect(reloaded, isFalse);
+      expect(provider.wallets, isEmpty);
+      expect(provider.primaryWallet, isNull);
+      expect(provider.isInitialized, isFalse);
     });
   });
 
