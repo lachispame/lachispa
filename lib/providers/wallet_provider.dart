@@ -330,18 +330,21 @@ class WalletProvider extends ChangeNotifier {
     }
 
     final generation = _sessionGeneration;
-    final targetWalletId = initialWallet.id;
+    var targetWalletId = initialWallet.id;
     _sessionServerUrl = serverUrl;
 
     try {
       print('[WALLET_PROVIDER] Refreshing balance...');
 
       final balance = await _withStaleKeyRecovery(
-        (wallet) => _walletService.getWalletBalance(
-          serverUrl: serverUrl,
-          walletId: wallet.id,
-          adminKey: wallet.adminKey,
-        ),
+        (wallet) {
+          targetWalletId = wallet.id;
+          return _walletService.getWalletBalance(
+            serverUrl: serverUrl,
+            walletId: wallet.id,
+            adminKey: wallet.adminKey,
+          );
+        },
       );
 
       if (_sessionGeneration != generation) return;
