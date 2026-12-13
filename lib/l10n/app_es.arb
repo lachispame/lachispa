@@ -395,5 +395,6 @@
   "two_factor_challenge_expired": "La verificación caducó. Vuelve a iniciar sesión.",
   "two_factor_enrollment_error": "No se pudo iniciar la configuración de verificación en dos pasos.",
   "two_factor_retry": "Reintentar",
-  "two_factor_recovery_ack_error": "No se pudo confirmar que guardaste los códigos. Inténtalo de nuevo."
+  "two_factor_recovery_ack_error": "No se pudo confirmar que guardaste los códigos. Inténtalo de nuevo.",
+  "two_factor_recovery_code_instructions": "Introduce uno de los códigos de recuperación que guardaste."
 }

@@ -1113,4 +1113,8 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get two_factor_recovery_ack_error =>
       'Impossibile confermare i codici di recupero con il server. Riprova.';
+
+  @override
+  String get two_factor_recovery_code_instructions =>
+      'Inserisci uno dei codici di recupero che hai salvato.';
 }

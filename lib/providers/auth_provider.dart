@@ -14,6 +14,7 @@ class AuthProvider with ChangeNotifier {
   AuthProvider(this._authService);
 
   bool _isLoading = false;
+  int _loadingOwner = 0;
   bool _isLoggedIn = false;
   String? _errorMessage;
   ApiError? _apiError;
@@ -292,6 +293,18 @@ class AuthProvider with ChangeNotifier {
       notifyListeners();
     }
   }
+
+  int _beginLoading() {
+    final token = ++_loadingOwner;
+    _setLoading(true);
+    return token;
+  }
+
+  void _endLoading(int token) {
+    if (_loadingOwner == token) {
+      _setLoading(false);
+    }
+  }
   
   void clearSessionEndReason() {
     _sessionEndReason = null;
@@ -331,15 +344,22 @@ class AuthProvider with ChangeNotifier {
       return null;
     }
 
-    _setLoading(true);
+    final loadingToken = _beginLoading();
     _clearError();
     try {
-      final setup = await _authService.beginTwoFactorEnrollment(
+      final result = await _authService.beginTwoFactorEnrollment(
         challenge,
         serverUrl,
       );
       if (_activeTwoFactorAttemptId != attemptId) return null;
-      _twoFactorSetup = setup;
+      if (result.challengeExpired) {
+        _resetTwoFactorState();
+        _failureReason = LoginFailureReason.twoFactorChallengeExpired;
+        _errorMessage = 'Two-factor challenge expired. Please sign in again.';
+        notifyListeners();
+        return null;
+      }
+      _twoFactorSetup = result.setup;
       if (_twoFactorSetup == null) {
         _failureReason = LoginFailureReason.twoFactorEnrollmentFailed;
         _errorMessage = 'Could not start two-factor enrollment';
@@ -347,13 +367,14 @@ class AuthProvider with ChangeNotifier {
       notifyListeners();
       return _twoFactorSetup;
     } catch (e) {
+      if (_activeTwoFactorAttemptId != attemptId) return null;
       _twoFactorSetup = null;
       _failureReason = LoginFailureReason.twoFactorEnrollmentFailed;
       _errorMessage = 'Could not start two-factor enrollment';
       notifyListeners();
       return null;
     } finally {
-      _setLoading(false);
+      _endLoading(loadingToken);
     }
   }
 
@@ -452,6 +473,10 @@ class AuthProvider with ChangeNotifier {
     if (attemptId != null && attemptId != _activeTwoFactorAttemptId) {
       return;
     }
+    // Detach any in-flight enrollment setup so its finally block cannot clear
+    // a newer operation's loading state and the login form is immediately usable.
+    _loadingOwner++;
+    _isLoading = false;
     _resetTwoFactorState();
     _clearError();
     notifyListeners();

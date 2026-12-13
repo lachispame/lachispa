@@ -395,5 +395,6 @@
   "two_factor_challenge_expired": "La vérification a expiré. Veuillez vous reconnecter.",
   "two_factor_enrollment_error": "Impossible de démarrer la configuration de la double authentification.",
   "two_factor_retry": "Réessayer",
-  "two_factor_recovery_ack_error": "Impossible de confirmer l'enregistrement des codes. Veuillez réessayer."
+  "two_factor_recovery_ack_error": "Impossible de confirmer l'enregistrement des codes. Veuillez réessayer.",
+  "two_factor_recovery_code_instructions": "Saisissez l'un des codes de récupération que vous avez enregistrés."
 }

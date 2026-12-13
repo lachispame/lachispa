@@ -395,5 +395,6 @@
   "two_factor_challenge_expired": "Время проверки истекло. Войдите снова.",
   "two_factor_enrollment_error": "Не удалось начать настройку двухфакторной аутентификации.",
   "two_factor_retry": "Повторить",
-  "two_factor_recovery_ack_error": "Не удалось подтвердить сохранение кодов на сервере. Попробуйте снова."
+  "two_factor_recovery_ack_error": "Не удалось подтвердить сохранение кодов на сервере. Попробуйте снова.",
+  "two_factor_recovery_code_instructions": "Введите один из сохранённых кодов восстановления."
 }

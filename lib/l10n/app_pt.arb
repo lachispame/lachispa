@@ -395,5 +395,6 @@
   "two_factor_challenge_expired": "A verificação expirou. Inicie sessão novamente.",
   "two_factor_enrollment_error": "Não foi possível iniciar a configuração de dois fatores.",
   "two_factor_retry": "Tentar novamente",
-  "two_factor_recovery_ack_error": "Não foi possível confirmar os códigos de recuperação no servidor. Tente novamente."
+  "two_factor_recovery_ack_error": "Não foi possível confirmar os códigos de recuperação no servidor. Tente novamente.",
+  "two_factor_recovery_code_instructions": "Introduza um dos códigos de recuperação que guardou."
 }

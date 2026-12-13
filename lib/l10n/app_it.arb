@@ -395,5 +395,6 @@
   "two_factor_challenge_expired": "Verifica scaduta. Accedi nuovamente.",
   "two_factor_enrollment_error": "Impossibile avviare la configurazione della verifica in due passaggi.",
   "two_factor_retry": "Riprova",
-  "two_factor_recovery_ack_error": "Impossibile confermare i codici di recupero con il server. Riprova."
+  "two_factor_recovery_ack_error": "Impossibile confermare i codici di recupero con il server. Riprova.",
+  "two_factor_recovery_code_instructions": "Inserisci uno dei codici di recupero che hai salvato."
 }

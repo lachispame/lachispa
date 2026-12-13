@@ -168,7 +168,7 @@ class AuthService {
   }
 
   /// Starts TOTP enrollment for an account that must configure 2FA.
-  Future<TwoFactorSetup?> beginTwoFactorEnrollment(
+  Future<TwoFactorSetupResult> beginTwoFactorEnrollment(
     String challengeToken,
     String serverUrl,
   ) async {
@@ -186,23 +186,29 @@ class AuthService {
         _debugLog(
           '[AUTH_SERVICE] 2FA setup returned HTTP ${response.statusCode}',
         );
-        return null;
+        return const TwoFactorSetupResult.failed();
       }
 
       final data = response.data;
-      if (data is! Map) return null;
+      if (data is! Map) return const TwoFactorSetupResult.failed();
       final secret = data['secret']?.toString();
       final uri = data['uri']?.toString();
       if (secret == null || secret.isEmpty || uri == null || uri.isEmpty) {
-        return null;
+        return const TwoFactorSetupResult.failed();
       }
-      return TwoFactorSetup(secret: secret, uri: uri);
+      return TwoFactorSetupResult.success(
+        TwoFactorSetup(secret: secret, uri: uri),
+      );
     } on DioException catch (e) {
-      _debugLog('[AUTH_SERVICE] 2FA setup failed: ${e.response?.statusCode}');
-      return null;
+      final statusCode = e.response?.statusCode;
+      _debugLog('[AUTH_SERVICE] 2FA setup failed: $statusCode');
+      if (statusCode == 401) {
+        return const TwoFactorSetupResult.expired();
+      }
+      return const TwoFactorSetupResult.failed();
     } catch (e) {
       _debugLog('[AUTH_SERVICE] 2FA setup unexpected error: $e');
-      return null;
+      return const TwoFactorSetupResult.failed();
     }
   }
 
@@ -904,6 +910,23 @@ class TwoFactorSetup {
   final String uri;
 
   const TwoFactorSetup({required this.secret, required this.uri});
+}
+
+/// Outcome of `POST /api/v1/auth/2fa/setup`.
+class TwoFactorSetupResult {
+  final TwoFactorSetup? setup;
+  final bool challengeExpired;
+
+  const TwoFactorSetupResult.success(TwoFactorSetup this.setup)
+      : challengeExpired = false;
+
+  const TwoFactorSetupResult.expired()
+      : setup = null,
+        challengeExpired = true;
+
+  const TwoFactorSetupResult.failed()
+      : setup = null,
+        challengeExpired = false;
 }
 
 class SessionData {

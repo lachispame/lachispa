@@ -1086,4 +1086,8 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get two_factor_recovery_ack_error =>
       'Не удалось подтвердить сохранение кодов на сервере. Попробуйте снова.';
+
+  @override
+  String get two_factor_recovery_code_instructions =>
+      'Введите один из сохранённых кодов восстановления.';
 }

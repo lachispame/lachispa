@@ -410,5 +410,6 @@
   "two_factor_challenge_expired": "Verification expired. Please sign in again.",
   "two_factor_enrollment_error": "Could not start two-factor enrollment.",
   "two_factor_retry": "Retry",
-  "two_factor_recovery_ack_error": "Could not confirm your recovery codes with the server. Please try again."
+  "two_factor_recovery_ack_error": "Could not confirm your recovery codes with the server. Please try again.",
+  "two_factor_recovery_code_instructions": "Enter one of the recovery codes you saved."
 }

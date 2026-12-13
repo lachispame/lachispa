@@ -1097,4 +1097,8 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get two_factor_recovery_ack_error =>
       'Não foi possível confirmar os códigos de recuperação no servidor. Tente novamente.';
+
+  @override
+  String get two_factor_recovery_code_instructions =>
+      'Introduza um dos códigos de recuperação que guardou.';
 }

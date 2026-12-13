@@ -563,6 +563,10 @@ class _LoginScreenState extends State<LoginScreen>
       } else if (authProvider.requiresTwoFactor) {
         print('[LoginScreen] Two-factor verification required');
         final attemptId = authProvider.activeTwoFactorAttemptId;
+        if (!mounted) {
+          authProvider.cancelTwoFactor(attemptId: attemptId);
+          return;
+        }
         _hasNavigated = true;
         await Navigator.push(
           context,

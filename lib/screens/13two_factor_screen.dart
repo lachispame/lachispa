@@ -324,7 +324,9 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                     Text(
                       enrollmentRequired
                           ? l10n.two_factor_enrollment_instructions
-                          : l10n.two_factor_instructions,
+                          : (_useRecoveryCode
+                              ? l10n.two_factor_recovery_code_instructions
+                              : l10n.two_factor_instructions),
                       style: TextStyle(
                         fontSize: 16,
                         color: t.textSecondary,

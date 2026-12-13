@@ -2087,6 +2087,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No se pudo confirmar que guardaste los códigos. Inténtalo de nuevo.'**
   String get two_factor_recovery_ack_error;
+
+  /// No description provided for @two_factor_recovery_code_instructions.
+  ///
+  /// In es, this message translates to:
+  /// **'Introduce uno de los códigos de recuperación que guardaste.'**
+  String get two_factor_recovery_code_instructions;
 }
 
 class _AppLocalizationsDelegate

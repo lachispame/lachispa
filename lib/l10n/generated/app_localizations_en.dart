@@ -1083,4 +1083,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get two_factor_recovery_ack_error =>
       'Could not confirm your recovery codes with the server. Please try again.';
+
+  @override
+  String get two_factor_recovery_code_instructions =>
+      'Enter one of the recovery codes you saved.';
 }

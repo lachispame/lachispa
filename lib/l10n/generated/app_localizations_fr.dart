@@ -1115,4 +1115,8 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get two_factor_recovery_ack_error =>
       'Impossible de confirmer l\'enregistrement des codes. Veuillez réessayer.';
+
+  @override
+  String get two_factor_recovery_code_instructions =>
+      'Saisissez l\'un des codes de récupération que vous avez enregistrés.';
 }

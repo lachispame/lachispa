@@ -97,8 +97,12 @@ class _SignupScreenState extends State<SignupScreen>
           MaterialPageRoute(builder: (context) => const HomeScreen()),
           (route) => false, // Remove all previous routes
         );
-      } else if (authProvider.requiresTwoFactor && mounted) {
+      } else if (authProvider.requiresTwoFactor) {
         final attemptId = authProvider.activeTwoFactorAttemptId;
+        if (!mounted) {
+          authProvider.cancelTwoFactor(attemptId: attemptId);
+          return;
+        }
         await Navigator.push(
           context,
           MaterialPageRoute(builder: (context) => const TwoFactorScreen()),

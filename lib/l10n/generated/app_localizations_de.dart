@@ -1111,4 +1111,8 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get two_factor_recovery_ack_error =>
       'Die Wiederherstellungscodes konnten nicht bestätigt werden. Bitte erneut versuchen.';
+
+  @override
+  String get two_factor_recovery_code_instructions =>
+      'Gib einen der gespeicherten Wiederherstellungscodes ein.';
 }

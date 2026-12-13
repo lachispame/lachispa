@@ -1100,4 +1100,8 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get two_factor_recovery_ack_error =>
       'No se pudo confirmar que guardaste los códigos. Inténtalo de nuevo.';
+
+  @override
+  String get two_factor_recovery_code_instructions =>
+      'Introduce uno de los códigos de recuperación que guardaste.';
 }

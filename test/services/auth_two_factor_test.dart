@@ -301,31 +301,47 @@ void main() {
         'uri': 'otpauth://totp/LNbits:alice?secret=JBSWY3DPEHPK3PXP',
       });
 
-      final setup = await fixture.service.beginTwoFactorEnrollment(
+      final result = await fixture.service.beginTwoFactorEnrollment(
         'challenge-123',
         'https://lnbits.test',
       );
 
-      expect(setup, isNotNull);
-      expect(setup!.secret, 'JBSWY3DPEHPK3PXP');
-      expect(setup.uri, startsWith('otpauth://totp/'));
+      expect(result.challengeExpired, isFalse);
+      expect(result.setup, isNotNull);
+      expect(result.setup!.secret, 'JBSWY3DPEHPK3PXP');
+      expect(result.setup!.uri, startsWith('otpauth://totp/'));
     });
 
-    test('returns null on 3xx redirect', () async {
+    test('returns challengeExpired on 401', () async {
+      final fixture = _authServiceWith(401, {
+        'detail': 'Verification expired. Please log in again.',
+      });
+
+      final result = await fixture.service.beginTwoFactorEnrollment(
+        'challenge-123',
+        'https://lnbits.test',
+      );
+
+      expect(result.setup, isNull);
+      expect(result.challengeExpired, isTrue);
+    });
+
+    test('returns failed on 3xx redirect', () async {
       final fixture = _authServiceWith(302, {
         'secret': 'ignored',
         'uri': 'ignored',
       });
 
-      final setup = await fixture.service.beginTwoFactorEnrollment(
+      final result = await fixture.service.beginTwoFactorEnrollment(
         'challenge-123',
         'https://lnbits.test',
       );
 
-      expect(setup, isNull);
+      expect(result.setup, isNull);
+      expect(result.challengeExpired, isFalse);
     });
 
-    test('returns null instead of throwing on non-DioException error',
+    test('returns failed instead of throwing on non-DioException error',
         () async {
       final fixture = _authServiceWith(
         200,
@@ -333,12 +349,13 @@ void main() {
         throwError: StateError('boom'),
       );
 
-      final setup = await fixture.service.beginTwoFactorEnrollment(
+      final result = await fixture.service.beginTwoFactorEnrollment(
         'challenge-123',
         'https://lnbits.test',
       );
 
-      expect(setup, isNull);
+      expect(result.setup, isNull);
+      expect(result.challengeExpired, isFalse);
     });
   });
 
