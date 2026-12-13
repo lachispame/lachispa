@@ -81,7 +81,22 @@ void main() {
 
       expect(result.isSuccess, isFalse);
       expect(result.token, isNull);
-      expect(result.error, contains('301'));
+      expect(result.apiError?.kind, ApiErrorKind.unknown);
+      expect(result.apiError?.statusCode, 301);
+    });
+
+    test('maps an empty 200 body to LoginFailureReason.noToken', () async {
+      final fixture = _authServiceWith(200, null);
+
+      final result = await fixture.service.login(
+        serverUrl: 'https://lnbits.test',
+        username: 'alice',
+        password: 'secret',
+      );
+
+      expect(result.isSuccess, isFalse);
+      expect(result.token, isNull);
+      expect(result.failureReason, LoginFailureReason.noToken);
     });
 
     test('does not fabricate a token when the server returns none', () async {

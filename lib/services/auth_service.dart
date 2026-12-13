@@ -72,14 +72,22 @@ class AuthService {
           '[AUTH_SERVICE] Login returned HTTP ${response.statusCode}; '
           'treating as failure',
         );
+        final apiError = ApiError.fromResponse(
+          response.statusCode,
+          response.data,
+          endpoint: '$baseUrl/api/v1/auth',
+        );
         return LoginResult.error(
-          'The server did not return a valid login response '
-          '(HTTP ${response.statusCode}).',
+          apiError.fallbackMessage,
+          apiError: apiError,
         );
       }
 
       if (response.data == null) {
-        return LoginResult.error('Invalid server response');
+        return LoginResult.error(
+          'The server did not return an access token.',
+          failureReason: LoginFailureReason.noToken,
+        );
       }
 
       _debugLog('[AUTH_SERVICE] Login response received');
