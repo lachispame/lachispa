@@ -135,7 +135,9 @@ void main() {
       expect(result.endReason, SessionEndReason.accountDisabled);
     });
 
-    test('403 without a disabled account is a generic rejection', () async {
+    test('403 without a disabled account keeps the local session', () async {
+      // A generic 403 (for example a Cloudflare/WAF block) is not an explicit
+      // auth rejection (`ApiError.isAuthRejection` is false).
       final fixture = _serviceWith(403, {'detail': 'Forbidden'});
 
       final result = await fixture.service.validateSession(
@@ -143,8 +145,8 @@ void main() {
         'https://lnbits.test',
       );
 
-      expect(result.isRejected, isTrue);
-      expect(result.endReason, SessionEndReason.unknown);
+      expect(result.isValid, isFalse);
+      expect(result.isRejected, isFalse);
     });
 
     test('422 does not reject the session', () async {

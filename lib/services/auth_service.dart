@@ -523,12 +523,11 @@ class AuthService {
       final apiError = ApiError.fromDio(e, endpoint: '$baseUrl/api/v1/auth');
       final statusCode = e.response?.statusCode;
 
-      // Only an explicit auth rejection ends the local session. Everything else
-      // (404 maintenance page, 400/405/408, 422, 429, 5xx, unknown) may be
-      // temporary and must keep the session: the token can still be valid.
-      // `GET /api/v1/auth` has no parameters to validate, so a 422 can only
-      // come from a proxy or a malformed request, never from a rejected
-      // session credential.
+      // Only an explicit auth rejection ends the local session (`401` or `403`
+      // with account-disabled detail, matching `ApiError.isAuthRejection`).
+      // Everything else (generic 403 from a WAF/proxy, 404 maintenance page,
+      // 400/405/408, 422, 429, 5xx, unknown) may be temporary and must keep
+      // the session: the token can still be valid.
       switch (statusCode) {
         case 401:
           _debugLog('[AUTH_SERVICE] Session token revoked (401)');
@@ -544,11 +543,11 @@ class AuthService {
               apiError,
             );
           }
-          _debugLog('[AUTH_SERVICE] Session rejected (403)');
-          return SessionValidation.rejected(
-            SessionEndReason.unknown,
-            apiError,
+          _debugLog(
+            '[AUTH_SERVICE] Session check inconclusive (generic 403); '
+            'keeping session',
           );
+          return const SessionValidation.unreachable();
         case 422:
           _debugLog(
             '[AUTH_SERVICE] Session check inconclusive (422); keeping session',

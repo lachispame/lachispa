@@ -80,7 +80,13 @@ class _AuthCheckerState extends State<AuthChecker> {
   }
 
   void _navigateToLogin() {
-    Navigator.of(context).pushReplacement(
+    final navigator = Navigator.of(context);
+    navigator.pushReplacement(
+      MaterialPageRoute(
+        builder: (context) => const StartScreen(),
+      ),
+    );
+    navigator.push(
       MaterialPageRoute(
         builder: (context) => const LoginScreen(),
       ),

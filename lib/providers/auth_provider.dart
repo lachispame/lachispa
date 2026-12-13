@@ -5,7 +5,8 @@ import '../core/api/api_error.dart';
 import '../services/auth_service.dart';
 import '../providers/server_provider.dart';
 
-export '../services/auth_service.dart' show LoginFailureReason;
+export '../services/auth_service.dart'
+    show LoginFailureReason, SessionEndReason;
 
 class AuthProvider with ChangeNotifier {
   final AuthService _authService;
