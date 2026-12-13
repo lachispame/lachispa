@@ -98,10 +98,14 @@ class _SignupScreenState extends State<SignupScreen>
           (route) => false, // Remove all previous routes
         );
       } else if (authProvider.requiresTwoFactor && mounted) {
-        Navigator.push(
+        final attemptId = authProvider.activeTwoFactorAttemptId;
+        await Navigator.push(
           context,
           MaterialPageRoute(builder: (context) => const TwoFactorScreen()),
         );
+        if (mounted) {
+          authProvider.cancelTwoFactor(attemptId: attemptId);
+        }
       }
     } catch (e) {
       // Error handled by AuthProvider
@@ -113,8 +117,8 @@ class _SignupScreenState extends State<SignupScreen>
           final failureReason = authProvider.failureReason;
           final apiError = authProvider.apiError;
           final String errorMessage;
-          if (failureReason == LoginFailureReason.twoFactorRequired) {
-            errorMessage = l10n.login_error_two_factor_required;
+          if (failureReason == LoginFailureReason.twoFactorChallengeMissing) {
+            errorMessage = l10n.two_factor_challenge_missing;
           } else if (failureReason == LoginFailureReason.noToken) {
             errorMessage = l10n.login_error_no_token;
           } else if (apiError != null) {
@@ -422,7 +426,9 @@ class _SignupScreenState extends State<SignupScreen>
       ),
       style: TextStyle(color: t.textPrimary),
       textInputAction: TextInputAction.done,
-      onFieldSubmitted: (_) => _handleSignup(),
+      onFieldSubmitted: (_) {
+        if (!_isLoading) _handleSignup();
+      },
     );
   }
 

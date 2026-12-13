@@ -372,7 +372,6 @@
   "api_error_server": "Сервер сейчас недоступен",
   "api_error_network": "Не удаётся подключиться к серверу. Проверьте соединение.",
   "api_error_unknown": "Неожиданная ошибка сервера",
-  "login_error_two_factor_required": "Этот сервер требует двухфакторную аутентификацию. Вход с 2FA пока не поддерживается в этой версии.",
   "login_error_no_token": "Сервер не вернул токен доступа.",
   "session_end_token_revoked": "Ваша сессия истекла или была отозвана сервером. Войдите снова.",
   "session_end_account_disabled": "Ваша учётная запись отключена на этом сервере.",
@@ -388,5 +387,13 @@
   "two_factor_recovery_title": "Коды восстановления",
   "two_factor_recovery_instructions": "Сохраните эти коды в надёжном месте. Они больше не будут показаны.",
   "two_factor_continue": "Продолжить",
-  "two_factor_cancel": "Отмена"
+  "two_factor_cancel": "Отмена",
+  "two_factor_use_recovery_code": "Использовать код восстановления",
+  "two_factor_use_authenticator_code": "Использовать код аутентификатора",
+  "two_factor_recovery_code_label": "Код восстановления",
+  "two_factor_challenge_missing": "Сервер не вернул запрос двухфакторной проверки.",
+  "two_factor_challenge_expired": "Время проверки истекло. Войдите снова.",
+  "two_factor_enrollment_error": "Не удалось начать настройку двухфакторной аутентификации.",
+  "two_factor_retry": "Повторить",
+  "two_factor_recovery_ack_error": "Не удалось подтвердить сохранение кодов на сервере. Попробуйте снова."
 }

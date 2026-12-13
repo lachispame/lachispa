@@ -562,15 +562,16 @@ class _LoginScreenState extends State<LoginScreen>
         }
       } else if (authProvider.requiresTwoFactor) {
         print('[LoginScreen] Two-factor verification required');
+        final attemptId = authProvider.activeTwoFactorAttemptId;
         _hasNavigated = true;
         await Navigator.push(
           context,
           MaterialPageRoute(builder: (context) => const TwoFactorScreen()),
         );
         // Coming back from the 2FA screen (cancel) re-enables the form and
-        // drops the pending challenge.
+        // drops the pending challenge for this attempt.
         if (mounted) {
-          authProvider.cancelTwoFactor();
+          authProvider.cancelTwoFactor(attemptId: attemptId);
           _hasNavigated = false;
         }
       } else {
@@ -595,8 +596,8 @@ class _LoginScreenState extends State<LoginScreen>
           final failureReason = authProvider.failureReason;
           final apiError = authProvider.apiError;
           final String errorMessage;
-          if (failureReason == LoginFailureReason.twoFactorRequired) {
-            errorMessage = l10n.login_error_two_factor_required;
+          if (failureReason == LoginFailureReason.twoFactorChallengeMissing) {
+            errorMessage = l10n.two_factor_challenge_missing;
           } else if (failureReason == LoginFailureReason.noToken) {
             errorMessage = l10n.login_error_no_token;
           } else if (apiError != null) {
@@ -960,7 +961,9 @@ class _LoginScreenState extends State<LoginScreen>
       ),
       style: TextStyle(color: t.textPrimary),
       textInputAction: TextInputAction.done,
-      onFieldSubmitted: (_) => _handleLogin(),
+      onFieldSubmitted: (_) {
+        if (!_isLoading) _handleLogin();
+      },
     );
   }
 

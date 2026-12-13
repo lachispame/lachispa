@@ -372,7 +372,6 @@
   "api_error_server": "Le serveur est indisponible pour le moment",
   "api_error_network": "Impossible de joindre le serveur. Vérifiez votre connexion.",
   "api_error_unknown": "Erreur inattendue du serveur",
-  "login_error_two_factor_required": "Ce serveur exige une authentification à deux facteurs. La connexion 2FA n'est pas encore prise en charge dans cette version.",
   "login_error_no_token": "Le serveur n'a pas renvoyé de jeton d'accès.",
   "session_end_token_revoked": "Votre session a expiré ou a été révoquée par le serveur. Veuillez vous reconnecter.",
   "session_end_account_disabled": "Votre compte est désactivé sur ce serveur.",
@@ -388,5 +387,13 @@
   "two_factor_recovery_title": "Codes de récupération",
   "two_factor_recovery_instructions": "Conservez ces codes en lieu sûr. Ils ne seront plus affichés.",
   "two_factor_continue": "Continuer",
-  "two_factor_cancel": "Annuler"
+  "two_factor_cancel": "Annuler",
+  "two_factor_use_recovery_code": "Utiliser un code de récupération",
+  "two_factor_use_authenticator_code": "Utiliser le code d'authentification",
+  "two_factor_recovery_code_label": "Code de récupération",
+  "two_factor_challenge_missing": "Le serveur n'a pas renvoyé de défi de vérification en deux étapes.",
+  "two_factor_challenge_expired": "La vérification a expiré. Veuillez vous reconnecter.",
+  "two_factor_enrollment_error": "Impossible de démarrer la configuration de la double authentification.",
+  "two_factor_retry": "Réessayer",
+  "two_factor_recovery_ack_error": "Impossible de confirmer l'enregistrement des codes. Veuillez réessayer."
 }

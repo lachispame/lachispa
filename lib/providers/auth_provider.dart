@@ -6,7 +6,7 @@ import '../services/auth_service.dart';
 import '../providers/server_provider.dart';
 
 export '../services/auth_service.dart'
-    show LoginFailureReason, SessionEndReason;
+    show LoginFailureReason, SessionEndReason, TwoFactorSetup;
 
 class AuthProvider with ChangeNotifier {
   final AuthService _authService;
@@ -28,6 +28,8 @@ class AuthProvider with ChangeNotifier {
   String? _twoFactorUsername;
   List<String>? _twoFactorRecoveryCodes;
   TwoFactorSetup? _twoFactorSetup;
+  int _twoFactorAttemptCounter = 0;
+  int? _activeTwoFactorAttemptId;
   
   bool get isLoading => _isLoading;
   bool get isLoggedIn => _isLoggedIn;
@@ -43,6 +45,7 @@ class AuthProvider with ChangeNotifier {
   bool get twoFactorEnrollmentRequired => _twoFactorEnrollmentRequired;
   List<String>? get twoFactorRecoveryCodes => _twoFactorRecoveryCodes;
   TwoFactorSetup? get twoFactorSetup => _twoFactorSetup;
+  int? get activeTwoFactorAttemptId => _activeTwoFactorAttemptId;
   SessionData? get sessionData => _sessionData;
   String? get currentUser => _sessionData?.username;
   String? get currentServer => _sessionData?.serverUrl;
@@ -103,6 +106,8 @@ class AuthProvider with ChangeNotifier {
     required String password,
     required String serverUrl,
   }) async {
+    if (_isLoading) return false;
+    final attemptId = ++_twoFactorAttemptCounter;
     _setLoading(true);
     _clearError();
     _resetTwoFactorState();
@@ -138,7 +143,7 @@ class AuthProvider with ChangeNotifier {
         notifyListeners();
         return true;
       } else if (result.requiresTwoFactor) {
-        _startTwoFactor(result);
+        _startTwoFactor(result, attemptId);
         print('[AUTH_PROVIDER] Login needs two-factor verification');
         notifyListeners();
         return false;
@@ -202,6 +207,8 @@ class AuthProvider with ChangeNotifier {
     required String password,
     required String serverUrl,
   }) async {
+    if (_isLoading) return false;
+    final attemptId = ++_twoFactorAttemptCounter;
     _setLoading(true);
     _clearError();
     _resetTwoFactorState();
@@ -237,7 +244,7 @@ class AuthProvider with ChangeNotifier {
         notifyListeners();
         return true;
       } else if (result.requiresTwoFactor) {
-        _startTwoFactor(result);
+        _startTwoFactor(result, attemptId);
         print('[AUTH_PROVIDER] Signup needs two-factor verification');
         notifyListeners();
         return false;
@@ -291,16 +298,20 @@ class AuthProvider with ChangeNotifier {
     _apiError = null;
   }
 
-  void _startTwoFactor(LoginResult result) {
+  void _startTwoFactor(LoginResult result, int attemptId) {
+    _activeTwoFactorAttemptId = attemptId;
     _twoFactorChallenge = result.challengeToken;
     _twoFactorEnrollmentRequired = result.enrollmentRequired;
     _twoFactorServerUrl = result.serverUrl;
     _twoFactorUsername = result.username;
+    _twoFactorSetup = null;
     _errorMessage = null;
     _apiError = null;
+    _failureReason = null;
   }
 
   void _resetTwoFactorState() {
+    _activeTwoFactorAttemptId = null;
     _twoFactorChallenge = null;
     _twoFactorEnrollmentRequired = false;
     _twoFactorServerUrl = null;
@@ -312,31 +323,48 @@ class AuthProvider with ChangeNotifier {
   Future<TwoFactorSetup?> prepareTwoFactorEnrollment() async {
     final challenge = _twoFactorChallenge;
     final serverUrl = _twoFactorServerUrl;
-    if (challenge == null || serverUrl == null) return null;
+    final attemptId = _activeTwoFactorAttemptId;
+    if (challenge == null || serverUrl == null) {
+      _failureReason = LoginFailureReason.twoFactorChallengeExpired;
+      _errorMessage = 'Two-factor challenge expired. Please sign in again.';
+      notifyListeners();
+      return null;
+    }
 
     _setLoading(true);
     _clearError();
     try {
-      _twoFactorSetup = await _authService.beginTwoFactorEnrollment(
+      final setup = await _authService.beginTwoFactorEnrollment(
         challenge,
         serverUrl,
       );
+      if (_activeTwoFactorAttemptId != attemptId) return null;
+      _twoFactorSetup = setup;
       if (_twoFactorSetup == null) {
+        _failureReason = LoginFailureReason.twoFactorEnrollmentFailed;
         _errorMessage = 'Could not start two-factor enrollment';
       }
       notifyListeners();
       return _twoFactorSetup;
+    } catch (e) {
+      _twoFactorSetup = null;
+      _failureReason = LoginFailureReason.twoFactorEnrollmentFailed;
+      _errorMessage = 'Could not start two-factor enrollment';
+      notifyListeners();
+      return null;
     } finally {
       _setLoading(false);
     }
   }
 
-  /// Verifies the TOTP code and establishes the real session.
+  /// Verifies the TOTP or recovery code and establishes the real session.
   Future<bool> completeTwoFactor(String code) async {
     final challenge = _twoFactorChallenge;
     final serverUrl = _twoFactorServerUrl;
     final username = _twoFactorUsername;
+    final attemptId = _activeTwoFactorAttemptId;
     if (challenge == null || serverUrl == null || username == null) {
+      _failureReason = LoginFailureReason.twoFactorChallengeExpired;
       _errorMessage = 'Two-factor challenge expired. Please sign in again.';
       notifyListeners();
       return false;
@@ -352,6 +380,10 @@ class AuthProvider with ChangeNotifier {
         code: code,
         enroll: _twoFactorEnrollmentRequired,
       );
+
+      if (_activeTwoFactorAttemptId != attemptId) {
+        return false;
+      }
 
       if (result.isSuccess) {
         await _authService.saveSession(
@@ -369,19 +401,28 @@ class AuthProvider with ChangeNotifier {
         );
         _isLoggedIn = true;
         _twoFactorRecoveryCodes = result.recoveryCodes;
-        _twoFactorChallenge = null;
-        _twoFactorServerUrl = null;
-        _twoFactorUsername = null;
+        // Clear every ephemeral 2FA field (including the raw TOTP secret/URI).
+        _resetTwoFactorState();
         notifyListeners();
         return true;
       }
 
+      if (result.failureReason ==
+          LoginFailureReason.twoFactorChallengeExpired) {
+        _resetTwoFactorState();
+      }
       _errorMessage = result.error ?? 'Invalid verification code';
       _apiError = result.apiError;
+      _failureReason = result.failureReason ??
+          (result.apiError == null
+              ? LoginFailureReason.twoFactorInvalidCode
+              : null);
       notifyListeners();
       return false;
     } catch (e) {
       _errorMessage = 'Unexpected error: ${e.toString()}';
+      _apiError = null;
+      _failureReason = null;
       notifyListeners();
       return false;
     } finally {
@@ -390,10 +431,11 @@ class AuthProvider with ChangeNotifier {
   }
 
   /// Tells the server that the recovery codes were shown and stored.
-  Future<void> acknowledgeTwoFactorRecovery() async {
+  /// Returns `true` only when the server confirmed the acknowledgement.
+  Future<bool> acknowledgeTwoFactorRecovery() async {
     final session = _sessionData;
-    if (session == null) return;
-    await _authService.acknowledgeRecoveryCodes(
+    if (session == null) return false;
+    return _authService.acknowledgeRecoveryCodes(
       session.token,
       session.serverUrl,
     );
@@ -404,7 +446,12 @@ class AuthProvider with ChangeNotifier {
   }
 
   /// Cancels a pending two-factor login and returns to the login form.
-  void cancelTwoFactor() {
+  /// When [attemptId] is provided, only cancels if that attempt still owns
+  /// the active challenge.
+  void cancelTwoFactor({int? attemptId}) {
+    if (attemptId != null && attemptId != _activeTwoFactorAttemptId) {
+      return;
+    }
     _resetTwoFactorState();
     _clearError();
     notifyListeners();

@@ -1016,10 +1016,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get api_error_unknown => 'Error inesperado del servidor';
 
   @override
-  String get login_error_two_factor_required =>
-      'Este servidor requiere autenticación en dos pasos. El inicio de sesión con 2FA aún no está disponible en esta versión.';
-
-  @override
   String get login_error_no_token =>
       'El servidor no devolvió un token de acceso.';
 
@@ -1075,4 +1071,33 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get two_factor_cancel => 'Cancelar';
+
+  @override
+  String get two_factor_use_recovery_code => 'Usar un código de recuperación';
+
+  @override
+  String get two_factor_use_authenticator_code =>
+      'Usar código del autenticador';
+
+  @override
+  String get two_factor_recovery_code_label => 'Código de recuperación';
+
+  @override
+  String get two_factor_challenge_missing =>
+      'El servidor no devolvió el desafío de verificación en dos pasos.';
+
+  @override
+  String get two_factor_challenge_expired =>
+      'La verificación caducó. Vuelve a iniciar sesión.';
+
+  @override
+  String get two_factor_enrollment_error =>
+      'No se pudo iniciar la configuración de verificación en dos pasos.';
+
+  @override
+  String get two_factor_retry => 'Reintentar';
+
+  @override
+  String get two_factor_recovery_ack_error =>
+      'No se pudo confirmar que guardaste los códigos. Inténtalo de nuevo.';
 }

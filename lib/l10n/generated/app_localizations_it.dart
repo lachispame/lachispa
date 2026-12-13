@@ -1030,10 +1030,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get api_error_unknown => 'Errore imprevisto del server';
 
   @override
-  String get login_error_two_factor_required =>
-      'Questo server richiede l\'autenticazione a due fattori. L\'accesso 2FA non è ancora supportato in questa versione.';
-
-  @override
   String get login_error_no_token =>
       'Il server non ha restituito un token di accesso.';
 
@@ -1088,4 +1084,33 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get two_factor_cancel => 'Annulla';
+
+  @override
+  String get two_factor_use_recovery_code => 'Usa un codice di recupero';
+
+  @override
+  String get two_factor_use_authenticator_code =>
+      'Usa il codice dell\'autenticatore';
+
+  @override
+  String get two_factor_recovery_code_label => 'Codice di recupero';
+
+  @override
+  String get two_factor_challenge_missing =>
+      'Il server non ha restituito la verifica in due passaggi.';
+
+  @override
+  String get two_factor_challenge_expired =>
+      'Verifica scaduta. Accedi nuovamente.';
+
+  @override
+  String get two_factor_enrollment_error =>
+      'Impossibile avviare la configurazione della verifica in due passaggi.';
+
+  @override
+  String get two_factor_retry => 'Riprova';
+
+  @override
+  String get two_factor_recovery_ack_error =>
+      'Impossibile confermare i codici di recupero con il server. Riprova.';
 }

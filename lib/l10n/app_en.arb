@@ -387,7 +387,6 @@
   "api_error_server": "The server is unavailable right now",
   "api_error_network": "Cannot reach the server. Check your connection.",
   "api_error_unknown": "Unexpected server error",
-  "login_error_two_factor_required": "This server requires two-factor authentication. Two-factor login is not supported in this version yet.",
   "login_error_no_token": "The server did not return an access token.",
   "session_end_token_revoked": "Your session expired or was revoked by the server. Please sign in again.",
   "session_end_account_disabled": "Your account is disabled on this server.",
@@ -403,5 +402,13 @@
   "two_factor_recovery_title": "Recovery codes",
   "two_factor_recovery_instructions": "Store these codes somewhere safe. They will not be shown again.",
   "two_factor_continue": "Continue",
-  "two_factor_cancel": "Cancel"
+  "two_factor_cancel": "Cancel",
+  "two_factor_use_recovery_code": "Use a recovery code",
+  "two_factor_use_authenticator_code": "Use authenticator code",
+  "two_factor_recovery_code_label": "Recovery code",
+  "two_factor_challenge_missing": "The server did not return a two-factor verification challenge.",
+  "two_factor_challenge_expired": "Verification expired. Please sign in again.",
+  "two_factor_enrollment_error": "Could not start two-factor enrollment.",
+  "two_factor_retry": "Retry",
+  "two_factor_recovery_ack_error": "Could not confirm your recovery codes with the server. Please try again."
 }

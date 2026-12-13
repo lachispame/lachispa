@@ -119,7 +119,9 @@ class AuthService {
   }
 
   bool _isTwoFactorRequired(dynamic data) {
-    return data is Map && data['two_factor_required'] == true;
+    return data is Map &&
+        (data['two_factor_required'] == true ||
+            data['enrollment_required'] == true);
   }
 
   LoginResult _twoFactorResult(
@@ -130,7 +132,10 @@ class AuthService {
     final challenge = _extractChallengeToken(response);
     if (challenge == null) {
       _debugLog('[AUTH_SERVICE] 2FA challenge cookie missing');
-      return LoginResult.error('Two-factor challenge missing');
+      return LoginResult.error(
+        'Two-factor challenge missing',
+        failureReason: LoginFailureReason.twoFactorChallengeMissing,
+      );
     }
 
     final data = response.data;
@@ -152,6 +157,12 @@ class AuthService {
   ///
   /// Cookies may arrive folded into a single header separated by commas, so
   /// the value is matched by name instead of splitting the header blindly.
+  ///
+  /// Note on Flutter Web: browser-managed `HttpOnly` challenge cookies with
+  /// `withCredentials` require credentialed CORS
+  /// (`Access-Control-Allow-Credentials: true` with an explicit origin) on the
+  /// LNbits server, which the client does not control. Web 2FA is out of scope
+  /// for the Android-first release.
   String? _extractChallengeToken(Response<dynamic> response) {
     return extractTwoFactorChallengeToken(response.headers['set-cookie']);
   }
@@ -171,14 +182,26 @@ class AuthService {
         ),
       );
 
+      if (response.statusCode != 200) {
+        _debugLog(
+          '[AUTH_SERVICE] 2FA setup returned HTTP ${response.statusCode}',
+        );
+        return null;
+      }
+
       final data = response.data;
       if (data is! Map) return null;
       final secret = data['secret']?.toString();
       final uri = data['uri']?.toString();
-      if (secret == null || uri == null) return null;
+      if (secret == null || secret.isEmpty || uri == null || uri.isEmpty) {
+        return null;
+      }
       return TwoFactorSetup(secret: secret, uri: uri);
     } on DioException catch (e) {
       _debugLog('[AUTH_SERVICE] 2FA setup failed: ${e.response?.statusCode}');
+      return null;
+    } catch (e) {
+      _debugLog('[AUTH_SERVICE] 2FA setup unexpected error: $e');
       return null;
     }
   }
@@ -198,10 +221,13 @@ class AuthService {
       _debugLog('[AUTH_SERVICE] Recovery acknowledgement failed: '
           '${e.response?.statusCode}');
       return false;
+    } catch (e) {
+      _debugLog('[AUTH_SERVICE] Recovery acknowledgement unexpected error: $e');
+      return false;
     }
   }
 
-  /// Verifies the TOTP code using the challenge from the first factor.
+  /// Verifies a TOTP or recovery code using the challenge from the first factor.
   ///
   /// [enroll] uses `/2fa/confirm` (first-time enrollment) instead of
   /// `/2fa/verify`. On success it returns a real session, never a fake token.
@@ -212,12 +238,11 @@ class AuthService {
     required String code,
     bool enroll = false,
   }) async {
+    final baseUrl = _baseUrlOf(serverUrl);
+    final path = enroll
+        ? '/api/v1/auth/2fa/confirm'
+        : '/api/v1/auth/2fa/verify';
     try {
-      final baseUrl = _baseUrlOf(serverUrl);
-      final path = enroll
-          ? '/api/v1/auth/2fa/confirm'
-          : '/api/v1/auth/2fa/verify';
-
       final response = await _dio.post(
         '$baseUrl$path',
         data: {'code': code.trim()},
@@ -225,6 +250,28 @@ class AuthService {
           headers: {'Authorization': 'Bearer $challengeToken'},
         ),
       );
+
+      if (response.statusCode != 200) {
+        _debugLog(
+          '[AUTH_SERVICE] 2FA verification returned HTTP ${response.statusCode}',
+        );
+        final apiError = ApiError.fromResponse(
+          response.statusCode,
+          response.data,
+          endpoint: '$baseUrl$path',
+        );
+        return LoginResult.error(
+          apiError.fallbackMessage,
+          apiError: apiError,
+        );
+      }
+
+      if (response.data == null) {
+        return LoginResult.error(
+          'The server did not return an access token.',
+          failureReason: LoginFailureReason.noToken,
+        );
+      }
 
       final result = _processLoginResponse(response.data, baseUrl, username);
       if (result.isSuccess) {
@@ -240,11 +287,37 @@ class AuthService {
     } on DioException catch (e) {
       final apiError = ApiError.fromDio(
         e,
-        endpoint: '/api/v1/auth/2fa',
+        endpoint: '$baseUrl$path',
       );
       _debugLog('[AUTH_SERVICE] 2FA verification failed: ${apiError.kind.name}');
-      return LoginResult.error(apiError.fallbackMessage, apiError: apiError);
+      LoginFailureReason? reason;
+      if (apiError.kind == ApiErrorKind.unauthenticated) {
+        reason = _isExpiredChallengeDetail(apiError.detail)
+            ? LoginFailureReason.twoFactorChallengeExpired
+            : LoginFailureReason.twoFactorInvalidCode;
+      }
+      return LoginResult.error(
+        apiError.fallbackMessage,
+        apiError: apiError,
+        failureReason: reason,
+      );
+    } catch (e) {
+      _debugLog('[AUTH_SERVICE] 2FA verification unexpected error: $e');
+      return LoginResult.error('Unexpected error: ${e.toString()}');
     }
+  }
+
+  /// LNbits returns 401 for both a wrong TOTP/recovery code and an expired or
+  /// invalidated challenge. Distinguish them using the server detail so a
+  /// mistyped code allows retry while an expired challenge returns to login.
+  bool _isExpiredChallengeDetail(String? detail) {
+    final lower = detail?.toLowerCase() ?? '';
+    return lower.contains('expired') ||
+        lower.contains('security changed') ||
+        lower.contains('log in again') ||
+        lower.contains('sign in again') ||
+        lower.contains('invalid challenge') ||
+        lower.contains('challenge');
   }
 
   LoginResult _processLoginResponse(dynamic data, String serverUrl, String username) {
@@ -255,11 +328,11 @@ class AuthService {
       String? userId;
       
       if (data is Map<String, dynamic>) {
-        // Search for token in possible fields (priority order for LNBits)
-        accessToken = data['admin_key'] ??
+        // Search for token in possible fields (JWT access_token first).
+        accessToken = data['access_token'] ??
+                     data['token'] ??
+                     data['admin_key'] ??
                      data['adminkey'] ??
-                     data['access_token'] ?? 
-                     data['token'] ?? 
                      data['api_key'] ??
                      data['key'] ??
                      data['invoice_key'];
@@ -282,16 +355,6 @@ class AuthService {
       // Never fabricate a session. Without a real token the app cannot
       // authenticate any request, so fail explicitly instead of entering with
       // a `session_<timestamp>` placeholder.
-      if (data is Map &&
-          (data['two_factor_required'] == true ||
-              data['enrollment_required'] == true)) {
-        return LoginResult.error(
-          'This server requires two-factor authentication. '
-          'The 2FA login flow is not available in this version yet.',
-          failureReason: LoginFailureReason.twoFactorRequired,
-        );
-      }
-
       return LoginResult.error(
         'The server did not return an access token.',
         failureReason: LoginFailureReason.noToken,
@@ -556,11 +619,11 @@ class AuthService {
       String? userId;
       
       if (data is Map<String, dynamic>) {
-        // Search for token in possible fields (priority order for LNBits)
-        accessToken = data['admin_key'] ??
+        // Search for token in possible fields (JWT access_token first).
+        accessToken = data['access_token'] ??
+                     data['token'] ??
+                     data['admin_key'] ??
                      data['adminkey'] ??
-                     data['access_token'] ?? 
-                     data['token'] ?? 
                      data['api_key'] ??
                      data['key'] ??
                      data['invoice_key'];
@@ -582,16 +645,6 @@ class AuthService {
 
       // Never fabricate a session (`new_user_<timestamp>`). Without a real
       // token the app cannot authenticate any request, so fail explicitly.
-      if (data is Map &&
-          (data['two_factor_required'] == true ||
-              data['enrollment_required'] == true)) {
-        return LoginResult.error(
-          'This server requires two-factor authentication. '
-          'The 2FA login flow is not available in this version yet.',
-          failureReason: LoginFailureReason.twoFactorRequired,
-        );
-      }
-
       return LoginResult.error(
         'The server did not return an access token.',
         failureReason: LoginFailureReason.noToken,
@@ -718,8 +771,11 @@ class AuthService {
 
 /// Typed non-HTTP authentication failure reasons for localized UI messages.
 enum LoginFailureReason {
-  twoFactorRequired,
   noToken,
+  twoFactorChallengeMissing,
+  twoFactorChallengeExpired,
+  twoFactorInvalidCode,
+  twoFactorEnrollmentFailed,
 }
 
 /// Why a stored session was ended by the server.

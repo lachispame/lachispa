@@ -1002,10 +1002,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get api_error_unknown => 'Unexpected server error';
 
   @override
-  String get login_error_two_factor_required =>
-      'This server requires two-factor authentication. Two-factor login is not supported in this version yet.';
-
-  @override
   String get login_error_no_token =>
       'The server did not return an access token.';
 
@@ -1059,4 +1055,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get two_factor_cancel => 'Cancel';
+
+  @override
+  String get two_factor_use_recovery_code => 'Use a recovery code';
+
+  @override
+  String get two_factor_use_authenticator_code => 'Use authenticator code';
+
+  @override
+  String get two_factor_recovery_code_label => 'Recovery code';
+
+  @override
+  String get two_factor_challenge_missing =>
+      'The server did not return a two-factor verification challenge.';
+
+  @override
+  String get two_factor_challenge_expired =>
+      'Verification expired. Please sign in again.';
+
+  @override
+  String get two_factor_enrollment_error =>
+      'Could not start two-factor enrollment.';
+
+  @override
+  String get two_factor_retry => 'Retry';
+
+  @override
+  String get two_factor_recovery_ack_error =>
+      'Could not confirm your recovery codes with the server. Please try again.';
 }
