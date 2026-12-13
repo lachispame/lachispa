@@ -320,6 +320,8 @@ class WalletService {
         '/api/v1/transactions',
       ];
 
+      WalletException? lastError;
+
       for (final endpoint in endpoints) {
         try {
           final Map<String, dynamic> queryParams = {};
@@ -389,8 +391,13 @@ class WalletService {
             throw _walletException(e, endpoint, keyAuthenticated: true);
           }
           print('[WALLET_SERVICE] Error at $endpoint: ${e.response?.statusCode}');
+          lastError = _walletException(e, endpoint, keyAuthenticated: true);
           continue;
         }
+      }
+
+      if (lastError != null) {
+        throw lastError;
       }
 
       // If no transactions found, return empty list

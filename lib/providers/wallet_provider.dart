@@ -284,6 +284,9 @@ class WalletProvider extends ChangeNotifier {
         rethrow;
       }
 
+      final keysChanged = refreshed.adminKey != wallet.adminKey ||
+          refreshed.inKey != wallet.inKey;
+
       try {
         final result = await operation(refreshed);
         if (_sessionGeneration == generation) {
@@ -292,9 +295,21 @@ class WalletProvider extends ChangeNotifier {
         }
         return result;
       } on WalletException catch (retryError) {
-        if (_sessionGeneration == generation &&
-            retryError.apiError?.kind == ApiErrorKind.walletKeyStale) {
-          _keyRotationNotice = WalletKeyRotation.unrecoverable;
+        if (_sessionGeneration == generation) {
+          if (retryError.apiError?.kind == ApiErrorKind.walletKeyStale) {
+            _keyRotationNotice = WalletKeyRotation.unrecoverable;
+            notifyListeners();
+          } else if (keysChanged) {
+            // Keys were already replaced on reload; preserve the QR
+            // regeneration warning even though this retry failed transiently.
+            _keyRotationNotice = WalletKeyRotation.recovered;
+            notifyListeners();
+          }
+        }
+        rethrow;
+      } catch (_) {
+        if (_sessionGeneration == generation && keysChanged) {
+          _keyRotationNotice = WalletKeyRotation.recovered;
           notifyListeners();
         }
         rethrow;
@@ -308,12 +323,14 @@ class WalletProvider extends ChangeNotifier {
   Future<void> refreshPrimaryBalance({
     required String serverUrl,
   }) async {
-    if (_primaryWallet == null) {
+    final initialWallet = _primaryWallet;
+    if (initialWallet == null) {
       print('[WALLET_PROVIDER] No primary wallet to update');
       return;
     }
 
     final generation = _sessionGeneration;
+    final targetWalletId = initialWallet.id;
     _sessionServerUrl = serverUrl;
 
     try {
@@ -328,22 +345,21 @@ class WalletProvider extends ChangeNotifier {
       );
 
       if (_sessionGeneration != generation) return;
-      final current = _primaryWallet;
-      if (current == null) return;
+      final index = _wallets.indexWhere((w) => w.id == targetWalletId);
+      if (index == -1) return;
 
+      final target = _wallets[index];
       final updatedWallet = WalletInfo(
-        id: current.id,
-        name: current.name,
-        adminKey: current.adminKey,
-        inKey: current.inKey,
+        id: target.id,
+        name: target.name,
+        adminKey: target.adminKey,
+        inKey: target.inKey,
         balanceMsat: balance.balanceMsat,
       );
 
-      _primaryWallet = updatedWallet;
-
-      final index = _wallets.indexWhere((w) => w.id == updatedWallet.id);
-      if (index != -1) {
-        _wallets[index] = updatedWallet;
+      _wallets[index] = updatedWallet;
+      if (_primaryWallet?.id == targetWalletId) {
+        _primaryWallet = updatedWallet;
       }
 
       notifyListeners();

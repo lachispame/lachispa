@@ -39,6 +39,8 @@ class _FakeWalletService extends WalletService {
   String? lastBalanceWalletId;
   String adminKeyAfterRotation = 'new-admin';
   Completer<List<WalletInfo>>? pendingReload;
+  Completer<WalletBalance>? pendingBalance;
+  bool failRetryWithNetworkError = false;
 
   @override
   Future<List<WalletInfo>> getUserWallets({
@@ -69,6 +71,15 @@ class _FakeWalletService extends WalletService {
     lastBalanceWalletId = walletId;
     if (balanceCalls <= staleBalanceResponses) {
       throw _staleKey();
+    }
+    if (failRetryWithNetworkError) {
+      throw WalletException(
+        'Network error',
+        apiError: const ApiError(ApiErrorKind.network),
+      );
+    }
+    if (pendingBalance != null) {
+      return pendingBalance!.future;
     }
     return WalletBalance(id: walletId, name: 'Wallet $walletId', balanceMsat: 2500000);
   }
@@ -184,6 +195,52 @@ void main() {
       expect(provider.wallets, isEmpty);
       expect(provider.primaryWallet, isNull);
       expect(provider.isInitialized, isFalse);
+    });
+
+    test('retains QR warning when retry fails transiently after key rotation',
+        () async {
+      final service = _FakeWalletService(staleBalanceResponses: 1);
+      final provider = await _initializedProvider(service);
+
+      service.adminKeyAfterRotation = 'rotated-admin';
+      service.failRetryWithNetworkError = true;
+
+      await provider.refreshPrimaryBalance(serverUrl: 'https://lnbits.test');
+
+      expect(provider.primaryWallet?.adminKey, 'rotated-admin');
+      expect(
+        provider.consumeKeyRotationNotice(),
+        WalletKeyRotation.recovered,
+      );
+    });
+
+    test('does not apply in-flight w1 balance to w2 after wallet switch',
+        () async {
+      final service = _FakeWalletService(staleBalanceResponses: 0);
+      final provider = await _initializedProvider(service);
+
+      final balanceCompleter = Completer<WalletBalance>();
+      service.pendingBalance = balanceCompleter;
+
+      final refreshFuture = provider.refreshPrimaryBalance(
+        serverUrl: 'https://lnbits.test',
+      );
+
+      // User switches to w2 while w1's balance request is in flight.
+      final w2 = provider.wallets.firstWhere((w) => w.id == 'w2');
+      provider.setPrimaryWallet(w2);
+
+      balanceCompleter.complete(
+        WalletBalance(id: 'w1', name: 'Wallet w1', balanceMsat: 9999000),
+      );
+      await refreshFuture;
+
+      expect(provider.primaryWallet?.id, 'w2');
+      expect(provider.primaryBalance, 1000);
+      expect(
+        provider.wallets.firstWhere((w) => w.id == 'w1').balanceSats,
+        9999,
+      );
     });
   });
 
