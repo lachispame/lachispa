@@ -371,5 +371,7 @@
   "api_error_validation": "Le serveur a rejeté les données envoyées",
   "api_error_server": "Le serveur est indisponible pour le moment",
   "api_error_network": "Impossible de joindre le serveur. Vérifiez votre connexion.",
-  "api_error_unknown": "Erreur inattendue du serveur"
+  "api_error_unknown": "Erreur inattendue du serveur",
+  "login_error_two_factor_required": "Ce serveur exige une authentification à deux facteurs. La connexion 2FA n'est pas encore prise en charge dans cette version.",
+  "login_error_no_token": "Le serveur n'a pas renvoyé de jeton d'accès."
 }

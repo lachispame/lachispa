@@ -371,5 +371,7 @@
   "api_error_validation": "Il server ha rifiutato i dati inviati",
   "api_error_server": "Il server non è disponibile in questo momento",
   "api_error_network": "Impossibile raggiungere il server. Controlla la connessione.",
-  "api_error_unknown": "Errore imprevisto del server"
+  "api_error_unknown": "Errore imprevisto del server",
+  "login_error_two_factor_required": "Questo server richiede l'autenticazione a due fattori. L'accesso 2FA non è ancora supportato in questa versione.",
+  "login_error_no_token": "Il server non ha restituito un token di accesso."
 }

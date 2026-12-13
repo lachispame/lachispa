@@ -371,5 +371,7 @@
   "api_error_validation": "El servidor rechazó los datos enviados",
   "api_error_server": "El servidor no está disponible en este momento",
   "api_error_network": "No se puede conectar con el servidor. Revisa tu conexión.",
-  "api_error_unknown": "Error inesperado del servidor"
+  "api_error_unknown": "Error inesperado del servidor",
+  "login_error_two_factor_required": "Este servidor requiere autenticación en dos pasos. El inicio de sesión con 2FA aún no está disponible en esta versión.",
+  "login_error_no_token": "El servidor no devolvió un token de acceso."
 }

@@ -386,5 +386,7 @@
   "api_error_validation": "The server rejected the submitted data",
   "api_error_server": "The server is unavailable right now",
   "api_error_network": "Cannot reach the server. Check your connection.",
-  "api_error_unknown": "Unexpected server error"
+  "api_error_unknown": "Unexpected server error",
+  "login_error_two_factor_required": "This server requires two-factor authentication. Two-factor login is not supported in this version yet.",
+  "login_error_no_token": "The server did not return an access token."
 }

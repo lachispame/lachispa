@@ -559,10 +559,18 @@ class _LoginScreenState extends State<LoginScreen>
         if (authProvider.errorMessage != null) {
           print('[LoginScreen] Mostrando error: ${authProvider.errorMessage}');
           final l10n = AppLocalizations.of(context)!;
+          final failureReason = authProvider.failureReason;
           final apiError = authProvider.apiError;
-          final errorMessage = apiError != null
-              ? apiError.localizedMessageWithDetail(l10n)
-              : l10n.login_error_prefix + authProvider.errorMessage!;
+          final String errorMessage;
+          if (failureReason == LoginFailureReason.twoFactorRequired) {
+            errorMessage = l10n.login_error_two_factor_required;
+          } else if (failureReason == LoginFailureReason.noToken) {
+            errorMessage = l10n.login_error_no_token;
+          } else if (apiError != null) {
+            errorMessage = apiError.localizedMessageWithDetail(l10n);
+          } else {
+            errorMessage = l10n.login_error_prefix + authProvider.errorMessage!;
+          }
           _showErrorDialog(context, errorMessage);
         }
       } else if (_hasNavigated) {

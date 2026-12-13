@@ -1028,4 +1028,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get api_error_unknown => 'Errore imprevisto del server';
+
+  @override
+  String get login_error_two_factor_required =>
+      'Questo server richiede l\'autenticazione a due fattori. L\'accesso 2FA non è ancora supportato in questa versione.';
+
+  @override
+  String get login_error_no_token =>
+      'Il server non ha restituito un token di accesso.';
 }

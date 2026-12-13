@@ -5,6 +5,8 @@ import '../core/api/api_error.dart';
 import '../services/auth_service.dart';
 import '../providers/server_provider.dart';
 
+export '../services/auth_service.dart' show LoginFailureReason;
+
 class AuthProvider with ChangeNotifier {
   final AuthService _authService;
   
@@ -14,12 +16,14 @@ class AuthProvider with ChangeNotifier {
   bool _isLoggedIn = false;
   String? _errorMessage;
   ApiError? _apiError;
+  LoginFailureReason? _failureReason;
   SessionData? _sessionData;
   
   bool get isLoading => _isLoading;
   bool get isLoggedIn => _isLoggedIn;
   String? get errorMessage => _errorMessage;
   ApiError? get apiError => _apiError;
+  LoginFailureReason? get failureReason => _failureReason;
   SessionData? get sessionData => _sessionData;
   String? get currentUser => _sessionData?.username;
   String? get currentServer => _sessionData?.serverUrl;
@@ -111,6 +115,7 @@ class AuthProvider with ChangeNotifier {
       } else {
         _errorMessage = result.error ?? 'Unknown error';
         _apiError = result.apiError;
+        _failureReason = result.failureReason;
         print('[AUTH_PROVIDER] Login failed: ${_errorMessage}');
         notifyListeners();
         return false;
@@ -118,6 +123,7 @@ class AuthProvider with ChangeNotifier {
     } catch (e) {
       _errorMessage = 'Unexpected error: ${e.toString()}';
       _apiError = null;
+      _failureReason = null;
       print('[AUTH_PROVIDER] Login error: $e');
       notifyListeners();
       return false;
@@ -200,6 +206,7 @@ class AuthProvider with ChangeNotifier {
       } else {
         _errorMessage = result.error ?? 'Unknown error';
         _apiError = result.apiError;
+        _failureReason = result.failureReason;
         print('[AUTH_PROVIDER] Signup failed: ${_errorMessage}');
         notifyListeners();
         return false;
@@ -207,6 +214,7 @@ class AuthProvider with ChangeNotifier {
     } catch (e) {
       _errorMessage = 'Unexpected error: ${e.toString()}';
       _apiError = null;
+      _failureReason = null;
       print('[AUTH_PROVIDER] Signup error: $e');
       notifyListeners();
       return false;
@@ -243,6 +251,7 @@ class AuthProvider with ChangeNotifier {
   void _clearError() {
     _errorMessage = null;
     _apiError = null;
+    _failureReason = null;
   }
 }
 
