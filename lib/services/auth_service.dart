@@ -524,8 +524,11 @@ class AuthService {
       final statusCode = e.response?.statusCode;
 
       // Only an explicit auth rejection ends the local session. Everything else
-      // (404 maintenance page, 400/405/408, 429, 5xx, unknown) may be temporary
-      // and must keep the session: the token can still be valid.
+      // (404 maintenance page, 400/405/408, 422, 429, 5xx, unknown) may be
+      // temporary and must keep the session: the token can still be valid.
+      // `GET /api/v1/auth` has no parameters to validate, so a 422 can only
+      // come from a proxy or a malformed request, never from a rejected
+      // session credential.
       switch (statusCode) {
         case 401:
           _debugLog('[AUTH_SERVICE] Session token revoked (401)');
@@ -547,11 +550,10 @@ class AuthService {
             apiError,
           );
         case 422:
-          _debugLog('[AUTH_SERVICE] Session rejected (422)');
-          return SessionValidation.rejected(
-            SessionEndReason.unknown,
-            apiError,
+          _debugLog(
+            '[AUTH_SERVICE] Session check inconclusive (422); keeping session',
           );
+          return const SessionValidation.unreachable();
         default:
           _debugLog(
             '[AUTH_SERVICE] Session check failed, keeping session '

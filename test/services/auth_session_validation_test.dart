@@ -147,7 +147,9 @@ void main() {
       expect(result.endReason, SessionEndReason.unknown);
     });
 
-    test('422 rejects the session', () async {
+    test('422 does not reject the session', () async {
+      // `GET /api/v1/auth` has no parameters to validate, so a 422 comes from a
+      // proxy or a malformed request, not from a rejected session credential.
       final fixture = _serviceWith(422, {'detail': 'Invalid token'});
 
       final result = await fixture.service.validateSession(
@@ -155,8 +157,8 @@ void main() {
         'https://lnbits.test',
       );
 
-      expect(result.isRejected, isTrue);
-      expect(result.endReason, SessionEndReason.unknown);
+      expect(result.isValid, isFalse);
+      expect(result.isRejected, isFalse);
     });
 
     // Temporary failures must never log the user out: the token may be fine.
