@@ -336,8 +336,10 @@ class WalletProvider extends ChangeNotifier {
         rethrow;
       }
 
-      print('[WALLET_PROVIDER] Invoice key rejected for read, '
-          'retrying with admin key');
+      if (kDebugMode) {
+        print('[WALLET_PROVIDER] Invoice key rejected for read, '
+            'retrying with admin key');
+      }
       return operation(wallet.adminKey);
     }
   }
