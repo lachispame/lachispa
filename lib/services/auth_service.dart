@@ -453,8 +453,19 @@ class AuthService {
     }
   }
 
+  /// Clears only the session keys.
+  ///
+  /// Never use `deleteAll()`: wallet keys and other local data must survive a
+  /// token revocation so the user can log back in and keep their wallets.
   Future<void> logout() async {
-    await _storage.deleteAll();
+    await Future.wait([
+      _storage.delete(key: 'auth_token'),
+      _storage.delete(key: 'user_id'),
+      _storage.delete(key: 'server_url'),
+      _storage.delete(key: 'username'),
+      _storage.delete(key: 'login_time'),
+      _storage.delete(key: 'session_expires'),
+    ]);
   }
 
   Future<bool> isLoggedIn() async {
@@ -466,12 +477,17 @@ class AuthService {
     }
   }
 
-  /// Validate session token with server
-  /// Returns true if valid, false if explicitly rejected (401/403/422), null if unreachable
-  Future<bool?> validateSession(String token, String serverUrl) async {
+  /// Validate session token with server.
+  ///
+  /// Distinguishes an explicit rejection (the server no longer accepts the
+  /// token) from a transient failure (network/5xx), which must keep the local
+  /// session instead of logging the user out.
+  Future<SessionValidation> validateSession(
+    String token,
+    String serverUrl,
+  ) async {
+    final baseUrl = _baseUrlOf(serverUrl);
     try {
-      final baseUrl = _baseUrlOf(serverUrl);
-
       _debugLog('[AUTH_SERVICE] Validating session with server: $baseUrl');
 
       final response = await _dio.get(
@@ -484,24 +500,69 @@ class AuthService {
         ),
       );
 
-      _debugLog('[AUTH_SERVICE] Session validation result: true (${response.statusCode})');
-      return true;
-
-    } on DioException catch (e) {
-      if (e.type == DioExceptionType.badResponse) {
-        final statusCode = e.response?.statusCode;
-        if (statusCode == 401 || statusCode == 403 || statusCode == 422) {
-          _debugLog('[AUTH_SERVICE] Session rejected by server: $statusCode');
-          return false;
-        }
-        _debugLog('[AUTH_SERVICE] Session validation server error: $statusCode - ${e.message}');
-        return null;
+      // `acceptRedirectsAsSuccess` means a 3xx does not throw DioException, so
+      // only an explicit 200 proves the session. A redirect, proxy notice or
+      // any other status keeps the local session untouched.
+      final statusCode = response.statusCode;
+      if (statusCode != 200) {
+        _debugLog(
+          '[AUTH_SERVICE] Session check inconclusive ($statusCode); '
+          'keeping local session',
+        );
+        return const SessionValidation.unreachable();
       }
-      _debugLog('[AUTH_SERVICE] Session validation network error: ${e.type} - ${e.message}');
-      return null;
+
+      _debugLog('[AUTH_SERVICE] Session valid (200)');
+      return const SessionValidation.valid();
+    } on DioException catch (e) {
+      if (e.type != DioExceptionType.badResponse) {
+        _debugLog('[AUTH_SERVICE] Session check unreachable: ${e.type}');
+        return const SessionValidation.unreachable();
+      }
+
+      final apiError = ApiError.fromDio(e, endpoint: '$baseUrl/api/v1/auth');
+      final statusCode = e.response?.statusCode;
+
+      // Only an explicit auth rejection ends the local session (`401` or `403`
+      // with account-disabled detail, matching `ApiError.isAuthRejection`).
+      // Everything else (generic 403 from a WAF/proxy, 404 maintenance page,
+      // 400/405/408, 422, 429, 5xx, unknown) may be temporary and must keep
+      // the session: the token can still be valid.
+      switch (statusCode) {
+        case 401:
+          _debugLog('[AUTH_SERVICE] Session token revoked (401)');
+          return SessionValidation.rejected(
+            SessionEndReason.tokenRevoked,
+            apiError,
+          );
+        case 403:
+          if (apiError.kind == ApiErrorKind.accountDisabled) {
+            _debugLog('[AUTH_SERVICE] Account disabled (403)');
+            return SessionValidation.rejected(
+              SessionEndReason.accountDisabled,
+              apiError,
+            );
+          }
+          _debugLog(
+            '[AUTH_SERVICE] Session check inconclusive (generic 403); '
+            'keeping session',
+          );
+          return const SessionValidation.unreachable();
+        case 422:
+          _debugLog(
+            '[AUTH_SERVICE] Session check inconclusive (422); keeping session',
+          );
+          return const SessionValidation.unreachable();
+        default:
+          _debugLog(
+            '[AUTH_SERVICE] Session check failed, keeping session '
+            '($statusCode)',
+          );
+          return const SessionValidation.unreachable();
+      }
     } catch (e) {
       _debugLog('[AUTH_SERVICE] Session validation unknown error: $e');
-      return null;
+      return const SessionValidation.unreachable();
     }
   }
 }
@@ -510,6 +571,34 @@ class AuthService {
 enum LoginFailureReason {
   twoFactorRequired,
   noToken,
+}
+
+/// Why a stored session was ended by the server.
+enum SessionEndReason { tokenRevoked, accountDisabled, unknown }
+
+/// Outcome of validating a stored session.
+class SessionValidation {
+  final bool isValid;
+  final bool isRejected;
+  final SessionEndReason? endReason;
+  final ApiError? error;
+
+  const SessionValidation.valid()
+      : isValid = true,
+        isRejected = false,
+        endReason = null,
+        error = null;
+
+  /// Network or server failure: the token may still be good.
+  const SessionValidation.unreachable()
+      : isValid = false,
+        isRejected = false,
+        endReason = null,
+        error = null;
+
+  const SessionValidation.rejected(this.endReason, this.error)
+      : isValid = false,
+        isRejected = true;
 }
 
 class LoginResult {

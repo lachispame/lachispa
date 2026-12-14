@@ -50,7 +50,26 @@ class _LoginScreenState extends State<LoginScreen>
     // Check existing credentials after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkExistingCredentials();
+      _showSessionEndNotice();
     });
+  }
+
+  /// Explains why the previous session was closed (token revoked by a server
+  /// upgrade, account disabled, etc.). Shown only once.
+  void _showSessionEndNotice() {
+    if (!mounted) return;
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final reason = authProvider.sessionEndReason;
+    if (reason == null) return;
+
+    final l10n = AppLocalizations.of(context)!;
+    final message = switch (reason) {
+      SessionEndReason.tokenRevoked => l10n.session_end_token_revoked,
+      SessionEndReason.accountDisabled => l10n.session_end_account_disabled,
+      SessionEndReason.unknown => l10n.session_end_unknown,
+    };
+    authProvider.clearSessionEndReason();
+    _showErrorDialog(context, message);
   }
 
   @override
