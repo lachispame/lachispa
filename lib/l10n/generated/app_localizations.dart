@@ -2105,6 +2105,30 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Las claves de tu billetera cambiaron en el servidor y no se pudieron actualizar. Vuelve a iniciar sesión.'**
   String get wallet_key_rotation_unrecoverable;
+
+  /// No description provided for @session_end_token_revoked_version.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor (última versión conocida: LNbits {version}) revocó tu sesión. Vuelve a iniciar sesión.'**
+  String session_end_token_revoked_version(String version);
+
+  /// No description provided for @about_app_version.
+  ///
+  /// In es, this message translates to:
+  /// **'Versión de LaChispa: {version}'**
+  String about_app_version(String version);
+
+  /// No description provided for @about_server_version.
+  ///
+  /// In es, this message translates to:
+  /// **'Servidor LNbits: {version}'**
+  String about_server_version(String version);
+
+  /// No description provided for @about_server_version_unknown.
+  ///
+  /// In es, this message translates to:
+  /// **'Servidor LNbits: versión desconocida'**
+  String get about_server_version_unknown;
 }
 
 class _AppLocalizationsDelegate

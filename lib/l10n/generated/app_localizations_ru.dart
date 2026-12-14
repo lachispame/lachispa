@@ -1098,4 +1098,22 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get wallet_key_rotation_unrecoverable =>
       'Ключи вашего кошелька изменились на сервере, и их не удалось обновить. Войдите снова.';
+
+  @override
+  String session_end_token_revoked_version(String version) {
+    return 'Сервер (последняя известная версия: LNbits $version) отозвал вашу сессию. Войдите снова.';
+  }
+
+  @override
+  String about_app_version(String version) {
+    return 'Версия LaChispa: $version';
+  }
+
+  @override
+  String about_server_version(String version) {
+    return 'Сервер LNbits: $version';
+  }
+
+  @override
+  String get about_server_version_unknown => 'Сервер LNbits: версия неизвестна';
 }

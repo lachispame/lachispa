@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dio/dio.dart';
 
+import '../services/server_version_service.dart';
+
 enum ServerHealth { checking, healthy, unhealthy }
 
 class ServerProvider with ChangeNotifier {
@@ -12,11 +14,23 @@ class ServerProvider with ChangeNotifier {
   ServerHealth _serverHealth = ServerHealth.checking;
   int _healthRequestId = 0;
 
+  final ServerVersionService _versionService;
+  String? _serverVersion;
+  DateTime? _serverVersionCheckedAt;
+  Future<void>? _versionRequest;
+
+  static const String _versionKeyPrefix = 'server_version_';
+  static const String _versionCheckedAtKeyPrefix =
+      'server_version_checked_at_';
+
   final Dio _dio = Dio(BaseOptions(
     connectTimeout: const Duration(seconds: 3),
     receiveTimeout: const Duration(seconds: 3),
     validateStatus: (_) => true,
   ));
+
+  ServerProvider({ServerVersionService? versionService})
+      : _versionService = versionService ?? ServerVersionService();
 
   static const Map<String, String> _defaultServers = {
     'LaChispa': 'https://lachispa.me',
@@ -41,6 +55,89 @@ class ServerProvider with ChangeNotifier {
   String? get errorMessage => _errorMessage;
   Map<String, String> get defaultServers => _defaultServers;
   ServerHealth get serverHealth => _serverHealth;
+
+  /// LNbits version reported by the selected server, when known.
+  ///
+  /// Diagnostic only: `null` means it was never fetched or the lookup failed.
+  String? get serverVersion => _serverVersion;
+
+  /// When [serverVersion] was last confirmed by the server.
+  DateTime? get serverVersionCheckedAt => _serverVersionCheckedAt;
+
+  String _versionKey(String serverUrl) => '$_versionKeyPrefix$serverUrl';
+
+  String _versionCheckedAtKey(String serverUrl) =>
+      '$_versionCheckedAtKeyPrefix$serverUrl';
+
+  /// Loads the cached version for the selected server.
+  ///
+  /// The cache makes the version available in Settings and in the session-end
+  /// notice even before, or without, a successful `GET /api/v1/status`.
+  Future<void> _loadCachedVersion() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _serverVersion = ServerVersionService.sanitizeVersion(
+        prefs.getString(_versionKey(_selectedServer)),
+      );
+      final checkedAt =
+          prefs.getInt(_versionCheckedAtKey(_selectedServer));
+      _serverVersionCheckedAt = checkedAt == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(checkedAt, isUtc: true);
+    } catch (_) {
+      _serverVersion = null;
+      _serverVersionCheckedAt = null;
+    }
+  }
+
+  /// Fetches the server version once per session, silently.
+  ///
+  /// Must never block or fail the caller: the version is auxiliary
+  /// diagnostics. A failed lookup keeps the cached value, if any.
+  Future<void> refreshServerVersion({required String authToken}) async {
+    final inFlight = _versionRequest;
+    if (inFlight != null) return inFlight;
+
+    final serverUrl = _selectedServer;
+    final request = _fetchAndCacheVersion(serverUrl, authToken);
+    _versionRequest = request;
+    try {
+      await request;
+    } finally {
+      if (identical(_versionRequest, request)) {
+        _versionRequest = null;
+      }
+    }
+  }
+
+  Future<void> _fetchAndCacheVersion(
+    String serverUrl,
+    String authToken,
+  ) async {
+    final version = await _versionService.fetchVersion(
+      serverUrl: serverUrl,
+      authToken: authToken,
+    );
+    if (version == null) return;
+
+    final checkedAt = DateTime.now().toUtc();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_versionKey(serverUrl), version);
+      await prefs.setInt(
+        _versionCheckedAtKey(serverUrl),
+        checkedAt.millisecondsSinceEpoch,
+      );
+    } catch (_) {
+      // Persisting is best effort; the in-memory value still works.
+    }
+
+    // The user may have switched servers while the request was in flight.
+    if (serverUrl != _selectedServer) return;
+    _serverVersion = version;
+    _serverVersionCheckedAt = checkedAt;
+    notifyListeners();
+  }
 
   Future<void> checkHealth() async {
     final requestId = ++_healthRequestId;
@@ -89,6 +186,7 @@ class ServerProvider with ChangeNotifier {
       _selectedServer = _normalizeServerUrl(storedServer);
       _customServerUrl =
           storedCustom.isEmpty ? '' : _normalizeServerUrl(storedCustom);
+      await _loadCachedVersion();
 
       _isLoading = false;
       notifyListeners();
@@ -117,6 +215,7 @@ class ServerProvider with ChangeNotifier {
       }
 
       _selectedServer = normalizedUrl;
+      await _loadCachedVersion();
       _isLoading = false;
       notifyListeners();
     } catch (e) {
@@ -151,6 +250,7 @@ class ServerProvider with ChangeNotifier {
       await prefs.setString('custom_server_url', _customServerUrl);
 
       _selectedServer = _customServerUrl;
+      await _loadCachedVersion();
       _isLoading = false;
       notifyListeners();
     } catch (e) {
@@ -177,6 +277,7 @@ class ServerProvider with ChangeNotifier {
       
       _selectedServer = 'https://lachispa.me';
       _customServerUrl = '';
+      await _loadCachedVersion();
       _isLoading = false;
       notifyListeners();
     } catch (e) {

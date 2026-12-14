@@ -398,5 +398,9 @@
   "two_factor_recovery_ack_error": "Die Wiederherstellungscodes konnten nicht bestätigt werden. Bitte erneut versuchen.",
   "two_factor_recovery_code_instructions": "Gib einen der gespeicherten Wiederherstellungscodes ein.",
   "wallet_key_rotation_recovered": "Der Server hat die Schlüssel deiner Wallet erneuert und sie wurden automatisch aktualisiert. Wenn du einen Invoice-Key-QR geteilt hast, erzeuge einen neuen.",
-  "wallet_key_rotation_unrecoverable": "Die Wallet-Schlüssel haben sich auf dem Server geändert und konnten nicht aktualisiert werden. Bitte melde dich erneut an."
+  "wallet_key_rotation_unrecoverable": "Die Wallet-Schlüssel haben sich auf dem Server geändert und konnten nicht aktualisiert werden. Bitte melde dich erneut an.",
+  "session_end_token_revoked_version": "Der Server (zuletzt bekannte Version: LNbits {version}) hat deine Sitzung widerrufen. Bitte melde dich erneut an.",
+  "about_app_version": "LaChispa-Version: {version}",
+  "about_server_version": "LNbits-Server: {version}",
+  "about_server_version_unknown": "LNbits-Server: unbekannte Version"
 }

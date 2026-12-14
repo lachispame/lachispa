@@ -1123,4 +1123,23 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get wallet_key_rotation_unrecoverable =>
       'Die Wallet-Schlüssel haben sich auf dem Server geändert und konnten nicht aktualisiert werden. Bitte melde dich erneut an.';
+
+  @override
+  String session_end_token_revoked_version(String version) {
+    return 'Der Server (zuletzt bekannte Version: LNbits $version) hat deine Sitzung widerrufen. Bitte melde dich erneut an.';
+  }
+
+  @override
+  String about_app_version(String version) {
+    return 'LaChispa-Version: $version';
+  }
+
+  @override
+  String about_server_version(String version) {
+    return 'LNbits-Server: $version';
+  }
+
+  @override
+  String get about_server_version_unknown =>
+      'LNbits-Server: unbekannte Version';
 }
