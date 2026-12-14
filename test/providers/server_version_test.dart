@@ -10,6 +10,8 @@ class _FakeVersionService extends ServerVersionService {
   _FakeVersionService() : super(dio: Dio());
 
   final List<String> calls = <String>[];
+  final Map<String, String?> resultsByServer = <String, String?>{};
+  final Map<String, Completer<void>> gatesByServer = <String, Completer<void>>{};
   String? result;
   Completer<void>? gate;
 
@@ -19,7 +21,11 @@ class _FakeVersionService extends ServerVersionService {
     required String authToken,
   }) async {
     calls.add(serverUrl);
-    if (gate != null) await gate!.future;
+    final serverGate = gatesByServer[serverUrl] ?? gate;
+    if (serverGate != null) await serverGate.future;
+    if (resultsByServer.containsKey(serverUrl)) {
+      return resultsByServer[serverUrl];
+    }
     return result;
   }
 }
@@ -58,7 +64,10 @@ void main() {
     var notifications = 0;
     provider.addListener(() => notifications++);
 
-    await provider.refreshServerVersion(authToken: 'token');
+    await provider.refreshServerVersion(
+      serverUrl: 'https://lachispa.me',
+      authToken: 'token',
+    );
 
     expect(provider.serverVersion, '1.7.1');
     expect(provider.serverVersionCheckedAt, isNotNull);
@@ -81,7 +90,10 @@ void main() {
     await provider.initialize();
     versionService.result = null;
 
-    await provider.refreshServerVersion(authToken: 'token');
+    await provider.refreshServerVersion(
+      serverUrl: 'https://lachispa.me',
+      authToken: 'token',
+    );
 
     expect(provider.serverVersion, '1.6.2');
     expect(
@@ -109,8 +121,14 @@ void main() {
     versionService.result = '1.7.1';
     versionService.gate = Completer<void>();
 
-    final first = provider.refreshServerVersion(authToken: 'token');
-    final second = provider.refreshServerVersion(authToken: 'token');
+    final first = provider.refreshServerVersion(
+      serverUrl: 'https://lachispa.me',
+      authToken: 'token',
+    );
+    final second = provider.refreshServerVersion(
+      serverUrl: 'https://lachispa.me',
+      authToken: 'token',
+    );
 
     expect(versionService.calls, hasLength(1));
 
@@ -119,5 +137,62 @@ void main() {
 
     expect(provider.serverVersion, '1.7.1');
     expect(versionService.calls, hasLength(1));
+  });
+
+  test('sends the session token only to the session server before initialize',
+      () async {
+    versionService.result = '1.7.1';
+
+    // ServerProvider has not called initialize(), so selectedServer is still
+    // the default https://lachispa.me. The lookup must target the session
+    // server instead of leaking the token to the default server.
+    await provider.refreshServerVersion(
+      serverUrl: 'https://custom.lnbits.example/',
+      authToken: 'custom-jwt',
+    );
+
+    expect(versionService.calls, ['https://custom.lnbits.example']);
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getString('server_version_https://custom.lnbits.example'),
+      '1.7.1',
+    );
+    expect(provider.serverVersion, isNull);
+  });
+
+  test('does not share an in-flight request across different servers/sessions',
+      () async {
+    await provider.initialize();
+    final gateA = Completer<void>();
+    final gateB = Completer<void>();
+    versionService.gatesByServer['https://lachispa.me'] = gateA;
+    versionService.gatesByServer['https://other.example'] = gateB;
+    versionService.resultsByServer['https://lachispa.me'] = '1.6.2';
+    versionService.resultsByServer['https://other.example'] = '1.7.1';
+
+    final requestA = provider.refreshServerVersion(
+      serverUrl: 'https://lachispa.me',
+      authToken: 'token-a',
+    );
+
+    await provider.selectServer('https://other.example');
+    final requestB = provider.refreshServerVersion(
+      serverUrl: 'https://other.example',
+      authToken: 'token-b',
+    );
+
+    expect(
+      versionService.calls,
+      ['https://lachispa.me', 'https://other.example'],
+    );
+
+    gateB.complete();
+    await requestB;
+    expect(provider.serverVersion, '1.7.1');
+
+    // Late completion of server A must not overwrite server B in memory.
+    gateA.complete();
+    await requestA;
+    expect(provider.serverVersion, '1.7.1');
   });
 }

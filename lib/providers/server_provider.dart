@@ -18,6 +18,7 @@ class ServerProvider with ChangeNotifier {
   String? _serverVersion;
   DateTime? _serverVersionCheckedAt;
   Future<void>? _versionRequest;
+  (String, String)? _versionRequestKey;
 
   static const String _versionKeyPrefix = 'server_version_';
   static const String _versionCheckedAtKeyPrefix =
@@ -92,20 +93,33 @@ class ServerProvider with ChangeNotifier {
 
   /// Fetches the server version once per session, silently.
   ///
+  /// [serverUrl] must come from the authenticated session so [authToken] is
+  /// never sent to an unrelated or not-yet-restored default server.
+  ///
   /// Must never block or fail the caller: the version is auxiliary
   /// diagnostics. A failed lookup keeps the cached value, if any.
-  Future<void> refreshServerVersion({required String authToken}) async {
-    final inFlight = _versionRequest;
-    if (inFlight != null) return inFlight;
+  Future<void> refreshServerVersion({
+    required String serverUrl,
+    required String authToken,
+  }) async {
+    if (serverUrl.trim().isEmpty || authToken.isEmpty) return;
 
-    final serverUrl = _selectedServer;
-    final request = _fetchAndCacheVersion(serverUrl, authToken);
+    final targetServer = _normalizeServerUrl(serverUrl);
+    final requestKey = (targetServer, authToken);
+    final inFlight = _versionRequest;
+    if (inFlight != null && _versionRequestKey == requestKey) {
+      return inFlight;
+    }
+
+    final request = _fetchAndCacheVersion(targetServer, authToken);
     _versionRequest = request;
+    _versionRequestKey = requestKey;
     try {
       await request;
     } finally {
       if (identical(_versionRequest, request)) {
         _versionRequest = null;
+        _versionRequestKey = null;
       }
     }
   }
@@ -133,7 +147,7 @@ class ServerProvider with ChangeNotifier {
     }
 
     // The user may have switched servers while the request was in flight.
-    if (serverUrl != _selectedServer) return;
+    if (serverUrl != _normalizeServerUrl(_selectedServer)) return;
     _serverVersion = version;
     _serverVersionCheckedAt = checkedAt;
     notifyListeners();

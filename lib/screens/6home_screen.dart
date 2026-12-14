@@ -282,10 +282,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   // Reads the LNbits version once per session. Best effort: it never blocks
   // the UI and never surfaces an error.
   void _refreshServerVersion() {
-    final authProvider = context.read<AuthProvider>();
-    final token = authProvider.sessionData?.token;
-    if (token == null || token.isEmpty) return;
-    context.read<ServerProvider>().refreshServerVersion(authToken: token);
+    final session = context.read<AuthProvider>().sessionData;
+    if (session == null ||
+        session.token.isEmpty ||
+        session.serverUrl.isEmpty) {
+      return;
+    }
+    context.read<ServerProvider>().refreshServerVersion(
+          serverUrl: session.serverUrl,
+          authToken: session.token,
+        );
   }
 
   // Auto-refresh every 5 seconds ONLY when HomeScreen is active
