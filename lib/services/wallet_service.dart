@@ -145,6 +145,8 @@ class WalletService {
       }
 
       throw WalletException('Could not get wallets from server');
+    } on WalletException {
+      rethrow;
     } on DioException catch (e) {
       print('[WALLET_SERVICE] Error getting wallets: ${e.message}');
       throw _walletException(e, '/api/v1/wallets', keyAuthenticated: false);
@@ -184,7 +186,7 @@ class WalletService {
       throw WalletException('Unexpected server response');
     } on DioException catch (e) {
       print('[WALLET_SERVICE] Error getting balance: ${e.message}');
-      throw _walletException(e, '/api/v1/wallet');
+      throw _walletException(e, '/api/v1/wallet', keyAuthenticated: true);
     } catch (e) {
       print('[WALLET_SERVICE] Unexpected error: $e');
       throw WalletException('Unexpected error: ${e.toString()}');
@@ -301,6 +303,8 @@ class WalletService {
     int? limit,
     int? offset,
   }) async {
+    // Payloads are key-authenticated: a 404 here means the key no longer
+    // resolves to a wallet (server-side rotation), not a missing resource.
     try {
       String baseUrl = serverUrl;
       if (!baseUrl.startsWith('http')) {
@@ -315,6 +319,8 @@ class WalletService {
         '/api/v1/wallet/payments',
         '/api/v1/transactions',
       ];
+
+      WalletException? lastError;
 
       for (final endpoint in endpoints) {
         try {
@@ -378,15 +384,28 @@ class WalletService {
             return transactions;
           }
         } on DioException catch (e) {
+          if (e.response?.statusCode == 404) {
+            // A 404 on a key-authenticated payments endpoint means the wallet
+            // key is stale (rotated server-side). Do not mask it as "no
+            // transactions": let the provider attempt a key reload.
+            throw _walletException(e, endpoint, keyAuthenticated: true);
+          }
           print('[WALLET_SERVICE] Error at $endpoint: ${e.response?.statusCode}');
+          lastError = _walletException(e, endpoint, keyAuthenticated: true);
           continue;
         }
+      }
+
+      if (lastError != null) {
+        throw lastError;
       }
 
       // If no transactions found, return empty list
       print('[WALLET_SERVICE] No transactions found');
       return [];
       
+    } on WalletException {
+      rethrow;
     } on DioException catch (e) {
       print('[WALLET_SERVICE] Error getting transactions: ${e.message}');
       throw _walletException(e, '/api/v1/payments');

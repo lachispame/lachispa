@@ -2093,6 +2093,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Introduce uno de los códigos de recuperación que guardaste.'**
   String get two_factor_recovery_code_instructions;
+
+  /// No description provided for @wallet_key_rotation_recovered.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor renovó las claves de tu billetera y se han actualizado automáticamente. Si compartiste un QR de invoice key, genera uno nuevo.'**
+  String get wallet_key_rotation_recovered;
+
+  /// No description provided for @wallet_key_rotation_unrecoverable.
+  ///
+  /// In es, this message translates to:
+  /// **'Las claves de tu billetera cambiaron en el servidor y no se pudieron actualizar. Vuelve a iniciar sesión.'**
+  String get wallet_key_rotation_unrecoverable;
 }
 
 class _AppLocalizationsDelegate

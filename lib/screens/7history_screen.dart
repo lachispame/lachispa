@@ -6,7 +6,6 @@ import 'dart:async';
 import 'dart:math' as math;
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
-import '../services/wallet_service.dart';
 import '../models/transaction_info.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
@@ -109,7 +108,6 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
     try {
       final authProvider = context.read<AuthProvider>();
       final walletProvider = context.read<WalletProvider>();
-      final walletService = context.read<WalletService>();
 
       if (!authProvider.isLoggedIn || walletProvider.primaryWallet == null) {
         throw Exception('No active session or primary wallet');
@@ -119,10 +117,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
       print('Server URL: ${authProvider.currentServer}');
       print('Wallet ID: ${walletProvider.primaryWallet!.id}');
       
-      final transactions = await walletService.getWalletTransactions(
-        serverUrl: authProvider.currentServer ?? '',
-        walletId: walletProvider.primaryWallet!.id,
-        adminKey: walletProvider.primaryWallet!.adminKey,
+      final transactions = await walletProvider.getWalletTransactions(
         limit: 50,
       );
 
