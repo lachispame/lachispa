@@ -602,6 +602,9 @@ class _LoginScreenState extends State<LoginScreen>
           final String errorMessage;
           if (failureReason == LoginFailureReason.twoFactorChallengeMissing) {
             errorMessage = l10n.two_factor_challenge_missing;
+          } else if (failureReason ==
+              LoginFailureReason.twoFactorChallengeExpired) {
+            errorMessage = l10n.two_factor_challenge_expired;
           } else if (failureReason == LoginFailureReason.noToken) {
             errorMessage = l10n.login_error_no_token;
           } else if (apiError != null) {

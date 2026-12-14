@@ -214,7 +214,14 @@ class AuthService {
 
   /// Marks the recovery codes as saved after the user has stored them.
   /// Required by LNbits before an operator can make 2FA mandatory.
-  Future<bool> acknowledgeRecoveryCodes(String token, String serverUrl) async {
+  ///
+  /// LNbits requires recent authentication (120 s by default) for this
+  /// endpoint, so a 401/403 is reported distinctly as
+  /// [RecoveryAckResult.authRejected] instead of a retryable network failure.
+  Future<RecoveryAckResult> acknowledgeRecoveryCodes(
+    String token,
+    String serverUrl,
+  ) async {
     try {
       final baseUrl = _baseUrlOf(serverUrl);
       final response = await _dio.post(
@@ -222,14 +229,23 @@ class AuthService {
         data: const <String, dynamic>{},
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
-      return response.statusCode == 200;
+      if (response.statusCode == 200) {
+        return RecoveryAckResult.ok;
+      }
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        return RecoveryAckResult.authRejected;
+      }
+      return RecoveryAckResult.failed;
     } on DioException catch (e) {
-      _debugLog('[AUTH_SERVICE] Recovery acknowledgement failed: '
-          '${e.response?.statusCode}');
-      return false;
+      final statusCode = e.response?.statusCode;
+      _debugLog('[AUTH_SERVICE] Recovery acknowledgement failed: $statusCode');
+      if (statusCode == 401 || statusCode == 403) {
+        return RecoveryAckResult.authRejected;
+      }
+      return RecoveryAckResult.failed;
     } catch (e) {
       _debugLog('[AUTH_SERVICE] Recovery acknowledgement unexpected error: $e');
-      return false;
+      return RecoveryAckResult.failed;
     }
   }
 
@@ -911,6 +927,9 @@ class TwoFactorSetup {
 
   const TwoFactorSetup({required this.secret, required this.uri});
 }
+
+/// Outcome of `POST /api/v1/auth/2fa/recovery/acknowledge`.
+enum RecoveryAckResult { ok, authRejected, failed }
 
 /// Outcome of `POST /api/v1/auth/2fa/setup`.
 class TwoFactorSetupResult {

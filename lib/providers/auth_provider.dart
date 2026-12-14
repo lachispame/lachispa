@@ -6,7 +6,7 @@ import '../services/auth_service.dart';
 import '../providers/server_provider.dart';
 
 export '../services/auth_service.dart'
-    show LoginFailureReason, SessionEndReason, TwoFactorSetup;
+    show LoginFailureReason, RecoveryAckResult, SessionEndReason, TwoFactorSetup;
 
 class AuthProvider with ChangeNotifier {
   final AuthService _authService;
@@ -421,6 +421,7 @@ class AuthProvider with ChangeNotifier {
           loginTime: DateTime.now(),
         );
         _isLoggedIn = true;
+        _sessionEndReason = null;
         _twoFactorRecoveryCodes = result.recoveryCodes;
         // Clear every ephemeral 2FA field (including the raw TOTP secret/URI).
         _resetTwoFactorState();
@@ -452,10 +453,9 @@ class AuthProvider with ChangeNotifier {
   }
 
   /// Tells the server that the recovery codes were shown and stored.
-  /// Returns `true` only when the server confirmed the acknowledgement.
-  Future<bool> acknowledgeTwoFactorRecovery() async {
+  Future<RecoveryAckResult> acknowledgeTwoFactorRecovery() async {
     final session = _sessionData;
-    if (session == null) return false;
+    if (session == null) return RecoveryAckResult.authRejected;
     return _authService.acknowledgeRecoveryCodes(
       session.token,
       session.serverUrl,

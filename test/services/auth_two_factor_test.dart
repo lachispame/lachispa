@@ -360,26 +360,37 @@ void main() {
   });
 
   group('AuthService.acknowledgeRecoveryCodes', () {
-    test('returns true on 200', () async {
+    test('returns ok on 200', () async {
       final fixture = _authServiceWith(200, {'ok': true});
 
-      final ok = await fixture.service.acknowledgeRecoveryCodes(
+      final result = await fixture.service.acknowledgeRecoveryCodes(
         'real-jwt',
         'https://lnbits.test',
       );
 
-      expect(ok, isTrue);
+      expect(result, RecoveryAckResult.ok);
     });
 
-    test('returns false on server error', () async {
-      final fixture = _authServiceWith(500, {'detail': 'Server error'});
+    test('returns authRejected on 401 recent-auth expiry', () async {
+      final fixture = _authServiceWith(401, {'detail': 'Recent auth required'});
 
-      final ok = await fixture.service.acknowledgeRecoveryCodes(
+      final result = await fixture.service.acknowledgeRecoveryCodes(
         'real-jwt',
         'https://lnbits.test',
       );
 
-      expect(ok, isFalse);
+      expect(result, RecoveryAckResult.authRejected);
+    });
+
+    test('returns failed on server error', () async {
+      final fixture = _authServiceWith(500, {'detail': 'Server error'});
+
+      final result = await fixture.service.acknowledgeRecoveryCodes(
+        'real-jwt',
+        'https://lnbits.test',
+      );
+
+      expect(result, RecoveryAckResult.failed);
     });
   });
 }

@@ -126,7 +126,18 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
 
     final codes = provider.twoFactorRecoveryCodes;
     if (codes != null && codes.isNotEmpty) {
-      await _showAndAcknowledgeRecoveryCodes(codes);
+      final acknowledged = await _showAndAcknowledgeRecoveryCodes(codes);
+      if (!mounted) return;
+      if (!acknowledged) {
+        // Acknowledgement was rejected because the session is no longer
+        // recent enough (LNbits 120 s threshold). Clear the session and return
+        // to login so the user is never trapped in the dialog.
+        provider.clearTwoFactorRecoveryCodes();
+        await provider.logout();
+        if (!mounted) return;
+        Navigator.of(context).pop();
+        return;
+      }
     }
 
     if (!mounted) return;
@@ -137,37 +148,51 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
   }
 
   /// Displays recovery codes and requires explicit confirmation + server
-  /// acknowledgement before continuing. System Back cannot dismiss the dialog,
-  /// and network errors allow retrying acknowledgement without re-verifying 2FA.
-  Future<void> _showAndAcknowledgeRecoveryCodes(List<String> codes) async {
+  /// acknowledgement before continuing. System Back cannot dismiss the dialog;
+  /// transient network errors stay retryable, while an auth rejection (401/403
+  /// after the server's recent-auth window expires) lets the user return to
+  /// login cleanly after saving their codes.
+  Future<bool> _showAndAcknowledgeRecoveryCodes(List<String> codes) async {
     final l10n = AppLocalizations.of(context)!;
     final t = context.tokens;
     final provider = context.read<AuthProvider>();
 
-    await showDialog<bool>(
+    final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
         bool isAcknowledging = false;
         String? ackError;
+        bool requiresFreshLogin = false;
         return StatefulBuilder(
           builder: (context, setDialogState) {
             Future<void> onContinue() async {
               if (isAcknowledging) return;
+              if (requiresFreshLogin) {
+                Navigator.of(dialogContext).pop(false);
+                return;
+              }
               setDialogState(() {
                 isAcknowledging = true;
                 ackError = null;
               });
-              final ok = await provider.acknowledgeTwoFactorRecovery();
+              final ackResult = await provider.acknowledgeTwoFactorRecovery();
               if (!dialogContext.mounted) return;
-              if (ok) {
-                provider.clearTwoFactorRecoveryCodes();
-                Navigator.of(dialogContext).pop(true);
-              } else {
-                setDialogState(() {
-                  isAcknowledging = false;
-                  ackError = l10n.two_factor_recovery_ack_error;
-                });
+              switch (ackResult) {
+                case RecoveryAckResult.ok:
+                  provider.clearTwoFactorRecoveryCodes();
+                  Navigator.of(dialogContext).pop(true);
+                case RecoveryAckResult.authRejected:
+                  setDialogState(() {
+                    isAcknowledging = false;
+                    requiresFreshLogin = true;
+                    ackError = l10n.two_factor_challenge_expired;
+                  });
+                case RecoveryAckResult.failed:
+                  setDialogState(() {
+                    isAcknowledging = false;
+                    ackError = l10n.two_factor_recovery_ack_error;
+                  });
               }
             }
 
@@ -236,9 +261,11 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                             ),
                           )
                         : Text(
-                            ackError != null
-                                ? l10n.two_factor_retry
-                                : l10n.two_factor_continue,
+                            requiresFreshLogin
+                                ? l10n.two_factor_cancel
+                                : (ackError != null
+                                    ? l10n.two_factor_retry
+                                    : l10n.two_factor_continue),
                           ),
                   ),
                 ],
@@ -248,6 +275,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
         );
       },
     );
+    return result == true;
   }
 
   void _showError(String message) {
