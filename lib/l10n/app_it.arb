@@ -398,5 +398,9 @@
   "two_factor_recovery_ack_error": "Impossibile confermare i codici di recupero con il server. Riprova.",
   "two_factor_recovery_code_instructions": "Inserisci uno dei codici di recupero che hai salvato.",
   "wallet_key_rotation_recovered": "Il server ha rinnovato le chiavi del tuo portafoglio e sono state aggiornate automaticamente. Se hai condiviso un QR della invoice key, generane uno nuovo.",
-  "wallet_key_rotation_unrecoverable": "Le chiavi del tuo portafoglio sono cambiate sul server e non è stato possibile aggiornarle. Accedi di nuovo."
+  "wallet_key_rotation_unrecoverable": "Le chiavi del tuo portafoglio sono cambiate sul server e non è stato possibile aggiornarle. Accedi di nuovo.",
+  "session_end_token_revoked_version": "Il server (ultima versione nota: LNbits {version}) ha revocato la sessione. Accedi di nuovo.",
+  "about_app_version": "Versione di LaChispa: {version}",
+  "about_server_version": "Server LNbits: {version}",
+  "about_server_version_unknown": "Server LNbits: versione sconosciuta"
 }

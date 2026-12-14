@@ -398,5 +398,24 @@
   "two_factor_recovery_ack_error": "No se pudo confirmar que guardaste los códigos. Inténtalo de nuevo.",
   "two_factor_recovery_code_instructions": "Introduce uno de los códigos de recuperación que guardaste.",
   "wallet_key_rotation_recovered": "El servidor renovó las claves de tu billetera y se han actualizado automáticamente. Si compartiste un QR de invoice key, genera uno nuevo.",
-  "wallet_key_rotation_unrecoverable": "Las claves de tu billetera cambiaron en el servidor y no se pudieron actualizar. Vuelve a iniciar sesión."
+  "wallet_key_rotation_unrecoverable": "Las claves de tu billetera cambiaron en el servidor y no se pudieron actualizar. Vuelve a iniciar sesión.",
+  "session_end_token_revoked_version": "El servidor (última versión conocida: LNbits {version}) revocó tu sesión. Vuelve a iniciar sesión.",
+  "@session_end_token_revoked_version": {
+    "placeholders": {
+      "version": {"type": "String"}
+    }
+  },
+  "about_app_version": "Versión de LaChispa: {version}",
+  "@about_app_version": {
+    "placeholders": {
+      "version": {"type": "String"}
+    }
+  },
+  "about_server_version": "Servidor LNbits: {version}",
+  "@about_server_version": {
+    "placeholders": {
+      "version": {"type": "String"}
+    }
+  },
+  "about_server_version_unknown": "Servidor LNbits: versión desconocida"
 }

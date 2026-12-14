@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../providers/language_provider.dart';
+import '../providers/server_provider.dart';
 import '../services/transaction_detector.dart';
 import '../providers/currency_settings_provider.dart';
 import '../providers/theme_provider.dart';
@@ -89,6 +90,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       _initializeWallets();
       _startAutoRefresh(); // Only starts when HomeScreen is active
       _initializeSparkEffect();
+      _refreshServerVersion();
     });
   }
 
@@ -275,6 +277,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         });
       });
     }
+  }
+
+  // Reads the LNbits version once per session. Best effort: it never blocks
+  // the UI and never surfaces an error.
+  void _refreshServerVersion() {
+    final session = context.read<AuthProvider>().sessionData;
+    if (session == null ||
+        session.token.isEmpty ||
+        session.serverUrl.isEmpty) {
+      return;
+    }
+    context.read<ServerProvider>().refreshServerVersion(
+          serverUrl: session.serverUrl,
+          authToken: session.token,
+        );
   }
 
   // Auto-refresh every 5 seconds ONLY when HomeScreen is active
@@ -2001,7 +2018,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
 
   void _showAboutDialog() {
     final l = AppLocalizations.of(context)!;
-    final languageProvider = Provider.of<LanguageProvider>(context, listen: false);
     final subtitle = l.about_app_subtitle;
     final description = l.about_app_description;
     final sister = l.about_app_sister;
@@ -2086,6 +2102,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(
                     Icons.code,
@@ -2093,12 +2110,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                     size: 16,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    AppInfoService.getVersionDisplay(languageProvider.currentLocale.languageCode),
-                    style: TextStyle(
-                      color: context.tokens.textAccent,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                  Expanded(
+                    child: Consumer<ServerProvider>(
+                      builder: (context, serverProvider, _) {
+                        final serverVersion = serverProvider.serverVersion;
+                        final versionStyle = TextStyle(
+                          color: context.tokens.textAccent,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        );
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l.about_app_version(AppInfoService.version),
+                              style: versionStyle,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              serverVersion == null
+                                  ? l.about_server_version_unknown
+                                  : l.about_server_version(serverVersion),
+                              style: versionStyle,
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ],

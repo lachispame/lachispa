@@ -398,5 +398,9 @@
   "two_factor_recovery_ack_error": "Не удалось подтвердить сохранение кодов на сервере. Попробуйте снова.",
   "two_factor_recovery_code_instructions": "Введите один из сохранённых кодов восстановления.",
   "wallet_key_rotation_recovered": "Сервер обновил ключи вашего кошелька, и они были обновлены автоматически. Если вы делились QR-кодом invoice key, создайте новый.",
-  "wallet_key_rotation_unrecoverable": "Ключи вашего кошелька изменились на сервере, и их не удалось обновить. Войдите снова."
+  "wallet_key_rotation_unrecoverable": "Ключи вашего кошелька изменились на сервере, и их не удалось обновить. Войдите снова.",
+  "session_end_token_revoked_version": "Сервер (последняя известная версия: LNbits {version}) отозвал вашу сессию. Войдите снова.",
+  "about_app_version": "Версия LaChispa: {version}",
+  "about_server_version": "Сервер LNbits: {version}",
+  "about_server_version_unknown": "Сервер LNbits: версия неизвестна"
 }

@@ -64,8 +64,12 @@ class _LoginScreenState extends State<LoginScreen>
     if (reason == null) return;
 
     final l10n = AppLocalizations.of(context)!;
+    final serverVersion = Provider.of<ServerProvider>(context, listen: false)
+        .serverVersion;
     final message = switch (reason) {
-      SessionEndReason.tokenRevoked => l10n.session_end_token_revoked,
+      SessionEndReason.tokenRevoked => serverVersion == null
+          ? l10n.session_end_token_revoked
+          : l10n.session_end_token_revoked_version(serverVersion),
       SessionEndReason.accountDisabled => l10n.session_end_account_disabled,
       SessionEndReason.unknown => l10n.session_end_unknown,
     };

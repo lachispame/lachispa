@@ -1095,4 +1095,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get wallet_key_rotation_unrecoverable =>
       'Your wallet keys changed on the server and could not be updated. Please sign in again.';
+
+  @override
+  String session_end_token_revoked_version(String version) {
+    return 'The server (last known version: LNbits $version) revoked your session. Please sign in again.';
+  }
+
+  @override
+  String about_app_version(String version) {
+    return 'LaChispa version: $version';
+  }
+
+  @override
+  String about_server_version(String version) {
+    return 'LNbits server: $version';
+  }
+
+  @override
+  String get about_server_version_unknown => 'LNbits server: unknown version';
 }
