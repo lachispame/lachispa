@@ -1005,10 +1005,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get api_error_unknown => 'Неожиданная ошибка сервера';
 
   @override
-  String get login_error_two_factor_required =>
-      'Этот сервер требует двухфакторную аутентификацию. Вход с 2FA пока не поддерживается в этой версии.';
-
-  @override
   String get login_error_no_token => 'Сервер не вернул токен доступа.';
 
   @override
@@ -1022,4 +1018,76 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get session_end_unknown =>
       'Ваша сессия больше недействительна. Войдите снова.';
+
+  @override
+  String get two_factor_title => 'Двухэтапная проверка';
+
+  @override
+  String get two_factor_instructions =>
+      'Введите 6-значный код из приложения-аутентификатора.';
+
+  @override
+  String get two_factor_code_label => 'Код';
+
+  @override
+  String get two_factor_verify => 'Подтвердить';
+
+  @override
+  String get two_factor_enrollment_title => 'Настройка двухэтапной проверки';
+
+  @override
+  String get two_factor_enrollment_instructions =>
+      'Добавьте эту учётную запись в приложение-аутентификатор (Google Authenticator, Aegis и т. п.), затем введите сгенерированный код.';
+
+  @override
+  String get two_factor_secret_label => 'Ручной ключ';
+
+  @override
+  String get two_factor_invalid_code => 'Неверный код. Попробуйте снова.';
+
+  @override
+  String get two_factor_recovery_title => 'Коды восстановления';
+
+  @override
+  String get two_factor_recovery_instructions =>
+      'Сохраните эти коды в надёжном месте. Они больше не будут показаны.';
+
+  @override
+  String get two_factor_continue => 'Продолжить';
+
+  @override
+  String get two_factor_cancel => 'Отмена';
+
+  @override
+  String get two_factor_use_recovery_code => 'Использовать код восстановления';
+
+  @override
+  String get two_factor_use_authenticator_code =>
+      'Использовать код аутентификатора';
+
+  @override
+  String get two_factor_recovery_code_label => 'Код восстановления';
+
+  @override
+  String get two_factor_challenge_missing =>
+      'Сервер не вернул запрос двухфакторной проверки.';
+
+  @override
+  String get two_factor_challenge_expired =>
+      'Время проверки истекло. Войдите снова.';
+
+  @override
+  String get two_factor_enrollment_error =>
+      'Не удалось начать настройку двухфакторной аутентификации.';
+
+  @override
+  String get two_factor_retry => 'Повторить';
+
+  @override
+  String get two_factor_recovery_ack_error =>
+      'Не удалось подтвердить сохранение кодов на сервере. Попробуйте снова.';
+
+  @override
+  String get two_factor_recovery_code_instructions =>
+      'Введите один из сохранённых кодов восстановления.';
 }

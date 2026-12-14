@@ -6,6 +6,7 @@ import '../providers/server_provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
 import '6home_screen.dart';
+import '13two_factor_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -96,6 +97,19 @@ class _SignupScreenState extends State<SignupScreen>
           MaterialPageRoute(builder: (context) => const HomeScreen()),
           (route) => false, // Remove all previous routes
         );
+      } else if (authProvider.requiresTwoFactor) {
+        final attemptId = authProvider.activeTwoFactorAttemptId;
+        if (!mounted) {
+          authProvider.cancelTwoFactor(attemptId: attemptId);
+          return;
+        }
+        await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const TwoFactorScreen()),
+        );
+        if (mounted) {
+          authProvider.cancelTwoFactor(attemptId: attemptId);
+        }
       }
     } catch (e) {
       // Error handled by AuthProvider
@@ -107,8 +121,11 @@ class _SignupScreenState extends State<SignupScreen>
           final failureReason = authProvider.failureReason;
           final apiError = authProvider.apiError;
           final String errorMessage;
-          if (failureReason == LoginFailureReason.twoFactorRequired) {
-            errorMessage = l10n.login_error_two_factor_required;
+          if (failureReason == LoginFailureReason.twoFactorChallengeMissing) {
+            errorMessage = l10n.two_factor_challenge_missing;
+          } else if (failureReason ==
+              LoginFailureReason.twoFactorChallengeExpired) {
+            errorMessage = l10n.two_factor_challenge_expired;
           } else if (failureReason == LoginFailureReason.noToken) {
             errorMessage = l10n.login_error_no_token;
           } else if (apiError != null) {
@@ -416,7 +433,9 @@ class _SignupScreenState extends State<SignupScreen>
       ),
       style: TextStyle(color: t.textPrimary),
       textInputAction: TextInputAction.done,
-      onFieldSubmitted: (_) => _handleSignup(),
+      onFieldSubmitted: (_) {
+        if (!_isLoading) _handleSignup();
+      },
     );
   }
 

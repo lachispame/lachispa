@@ -9,10 +9,11 @@ import 'package:lachispa/services/auth_service.dart';
 
 /// Serves a fixed response and records the requests it receives.
 class _FakeAdapter implements HttpClientAdapter {
-  _FakeAdapter(this.statusCode, this.body);
+  _FakeAdapter(this.statusCode, this.body, {this.responseHeaders = const {}});
 
   final int statusCode;
   final Object? body;
+  final Map<String, List<String>> responseHeaders;
   final List<RequestOptions> requests = <RequestOptions>[];
 
   @override
@@ -27,6 +28,7 @@ class _FakeAdapter implements HttpClientAdapter {
       statusCode,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
+        ...responseHeaders,
       },
     );
   }
@@ -38,13 +40,14 @@ class _FakeAdapter implements HttpClientAdapter {
 /// Mirrors the client AuthService builds in production.
 ({AuthService service, _FakeAdapter adapter}) _authServiceWith(
   int statusCode,
-  Object? body,
-) {
+  Object? body, {
+  Map<String, List<String>> headers = const {},
+}) {
   final client = ApiClient(
     followRedirects: false,
     acceptRedirectsAsSuccess: true,
   );
-  final adapter = _FakeAdapter(statusCode, body);
+  final adapter = _FakeAdapter(statusCode, body, responseHeaders: headers);
   client.dio.httpClientAdapter = adapter;
   return (service: AuthService(client: client), adapter: adapter);
 }
@@ -114,10 +117,18 @@ void main() {
     });
 
     test('reports 2FA challenges instead of logging in', () async {
-      final fixture = _authServiceWith(200, {
-        'two_factor_required': true,
-        'enrollment_required': false,
-      });
+      final fixture = _authServiceWith(
+        200,
+        {
+          'two_factor_required': true,
+          'enrollment_required': false,
+        },
+        headers: {
+          'set-cookie': [
+            'two_factor_challenge=challenge-123; Path=/; HttpOnly',
+          ],
+        },
+      );
 
       final result = await fixture.service.login(
         serverUrl: 'https://lnbits.test',
@@ -127,8 +138,10 @@ void main() {
 
       expect(result.isSuccess, isFalse);
       expect(result.token, isNull);
-      expect(result.failureReason, LoginFailureReason.twoFactorRequired);
-      expect(result.error?.toLowerCase(), contains('two-factor'));
+      expect(result.requiresTwoFactor, isTrue);
+      expect(result.enrollmentRequired, isFalse);
+      expect(result.challengeToken, 'challenge-123');
+      expect(result.error, isNull);
     });
 
     test('maps 401 to an authentication ApiError', () async {
@@ -179,10 +192,18 @@ void main() {
 
     test('reports 2FA required instead of fabricating a signup token',
         () async {
-      final fixture = _authServiceWith(201, {
-        'two_factor_required': true,
-        'enrollment_required': true,
-      });
+      final fixture = _authServiceWith(
+        201,
+        {
+          'two_factor_required': true,
+          'enrollment_required': true,
+        },
+        headers: {
+          'set-cookie': [
+            'two_factor_challenge=challenge-123; Path=/; HttpOnly',
+          ],
+        },
+      );
 
       final result = await fixture.service.signup(
         serverUrl: 'https://lnbits.test',
@@ -192,7 +213,9 @@ void main() {
 
       expect(result.isSuccess, isFalse);
       expect(result.token, isNull);
-      expect(result.failureReason, LoginFailureReason.twoFactorRequired);
+      expect(result.requiresTwoFactor, isTrue);
+      expect(result.enrollmentRequired, isTrue);
+      expect(result.challengeToken, 'challenge-123');
     });
   });
 }

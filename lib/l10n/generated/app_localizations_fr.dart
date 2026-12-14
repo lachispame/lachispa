@@ -1032,10 +1032,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get api_error_unknown => 'Erreur inattendue du serveur';
 
   @override
-  String get login_error_two_factor_required =>
-      'Ce serveur exige une authentification à deux facteurs. La connexion 2FA n\'est pas encore prise en charge dans cette version.';
-
-  @override
   String get login_error_no_token =>
       'Le serveur n\'a pas renvoyé de jeton d\'accès.';
 
@@ -1050,4 +1046,77 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get session_end_unknown =>
       'Votre session n\'est plus valide. Veuillez vous reconnecter.';
+
+  @override
+  String get two_factor_title => 'Vérification en deux étapes';
+
+  @override
+  String get two_factor_instructions =>
+      'Saisissez le code à 6 chiffres de votre application d\'authentification.';
+
+  @override
+  String get two_factor_code_label => 'Code';
+
+  @override
+  String get two_factor_verify => 'Vérifier';
+
+  @override
+  String get two_factor_enrollment_title =>
+      'Configurer la vérification en deux étapes';
+
+  @override
+  String get two_factor_enrollment_instructions =>
+      'Ajoutez ce compte à votre application d\'authentification (Google Authenticator, Aegis, etc.), puis saisissez le code généré.';
+
+  @override
+  String get two_factor_secret_label => 'Clé manuelle';
+
+  @override
+  String get two_factor_invalid_code => 'Code incorrect. Réessayez.';
+
+  @override
+  String get two_factor_recovery_title => 'Codes de récupération';
+
+  @override
+  String get two_factor_recovery_instructions =>
+      'Conservez ces codes en lieu sûr. Ils ne seront plus affichés.';
+
+  @override
+  String get two_factor_continue => 'Continuer';
+
+  @override
+  String get two_factor_cancel => 'Annuler';
+
+  @override
+  String get two_factor_use_recovery_code => 'Utiliser un code de récupération';
+
+  @override
+  String get two_factor_use_authenticator_code =>
+      'Utiliser le code d\'authentification';
+
+  @override
+  String get two_factor_recovery_code_label => 'Code de récupération';
+
+  @override
+  String get two_factor_challenge_missing =>
+      'Le serveur n\'a pas renvoyé de défi de vérification en deux étapes.';
+
+  @override
+  String get two_factor_challenge_expired =>
+      'La vérification a expiré. Veuillez vous reconnecter.';
+
+  @override
+  String get two_factor_enrollment_error =>
+      'Impossible de démarrer la configuration de la double authentification.';
+
+  @override
+  String get two_factor_retry => 'Réessayer';
+
+  @override
+  String get two_factor_recovery_ack_error =>
+      'Impossible de confirmer l\'enregistrement des codes. Veuillez réessayer.';
+
+  @override
+  String get two_factor_recovery_code_instructions =>
+      'Saisissez l\'un des codes de récupération que vous avez enregistrés.';
 }

@@ -1028,10 +1028,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get api_error_unknown => 'Unerwarteter Serverfehler';
 
   @override
-  String get login_error_two_factor_required =>
-      'Dieser Server erfordert eine Zwei-Faktor-Authentifizierung. Die 2FA-Anmeldung wird in dieser Version noch nicht unterstützt.';
-
-  @override
   String get login_error_no_token =>
       'Der Server hat kein Zugriffstoken zurückgegeben.';
 
@@ -1046,4 +1042,77 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get session_end_unknown =>
       'Deine Sitzung ist nicht mehr gültig. Bitte melde dich erneut an.';
+
+  @override
+  String get two_factor_title => 'Zwei-Faktor-Verifizierung';
+
+  @override
+  String get two_factor_instructions =>
+      'Gib den 6-stelligen Code aus deiner Authenticator-App ein.';
+
+  @override
+  String get two_factor_code_label => 'Code';
+
+  @override
+  String get two_factor_verify => 'Bestätigen';
+
+  @override
+  String get two_factor_enrollment_title =>
+      'Zwei-Faktor-Verifizierung einrichten';
+
+  @override
+  String get two_factor_enrollment_instructions =>
+      'Füge dieses Konto deiner Authenticator-App (Google Authenticator, Aegis usw.) hinzu und gib dann den erzeugten Code ein.';
+
+  @override
+  String get two_factor_secret_label => 'Manueller Schlüssel';
+
+  @override
+  String get two_factor_invalid_code => 'Ungültiger Code. Versuche es erneut.';
+
+  @override
+  String get two_factor_recovery_title => 'Wiederherstellungscodes';
+
+  @override
+  String get two_factor_recovery_instructions =>
+      'Bewahre diese Codes sicher auf. Sie werden nicht erneut angezeigt.';
+
+  @override
+  String get two_factor_continue => 'Weiter';
+
+  @override
+  String get two_factor_cancel => 'Abbrechen';
+
+  @override
+  String get two_factor_use_recovery_code => 'Wiederherstellungscode verwenden';
+
+  @override
+  String get two_factor_use_authenticator_code =>
+      'Authenticator-Code verwenden';
+
+  @override
+  String get two_factor_recovery_code_label => 'Wiederherstellungscode';
+
+  @override
+  String get two_factor_challenge_missing =>
+      'Der Server hat keine Zwei-Faktor-Prüfung zurückgegeben.';
+
+  @override
+  String get two_factor_challenge_expired =>
+      'Die Bestätigung ist abgelaufen. Bitte melde dich erneut an.';
+
+  @override
+  String get two_factor_enrollment_error =>
+      'Die Zwei-Faktor-Einrichtung konnte nicht gestartet werden.';
+
+  @override
+  String get two_factor_retry => 'Erneut versuchen';
+
+  @override
+  String get two_factor_recovery_ack_error =>
+      'Die Wiederherstellungscodes konnten nicht bestätigt werden. Bitte erneut versuchen.';
+
+  @override
+  String get two_factor_recovery_code_instructions =>
+      'Gib einen der gespeicherten Wiederherstellungscodes ein.';
 }

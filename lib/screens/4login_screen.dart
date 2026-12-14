@@ -9,6 +9,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
 import '5signup_screen.dart';
 import '6home_screen.dart';
+import '13two_factor_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -559,6 +560,24 @@ class _LoginScreenState extends State<LoginScreen>
         } else {
           print('[LoginScreen] Widget desmontado, no se puede navegar');
         }
+      } else if (authProvider.requiresTwoFactor) {
+        print('[LoginScreen] Two-factor verification required');
+        final attemptId = authProvider.activeTwoFactorAttemptId;
+        if (!mounted) {
+          authProvider.cancelTwoFactor(attemptId: attemptId);
+          return;
+        }
+        _hasNavigated = true;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const TwoFactorScreen()),
+        );
+        // Coming back from the 2FA screen (cancel) re-enables the form and
+        // drops the pending challenge for this attempt.
+        if (mounted) {
+          authProvider.cancelTwoFactor(attemptId: attemptId);
+          _hasNavigated = false;
+        }
       } else {
         print('[LoginScreen] Login failed');
         // Reset navigation flag if login failed
@@ -581,8 +600,11 @@ class _LoginScreenState extends State<LoginScreen>
           final failureReason = authProvider.failureReason;
           final apiError = authProvider.apiError;
           final String errorMessage;
-          if (failureReason == LoginFailureReason.twoFactorRequired) {
-            errorMessage = l10n.login_error_two_factor_required;
+          if (failureReason == LoginFailureReason.twoFactorChallengeMissing) {
+            errorMessage = l10n.two_factor_challenge_missing;
+          } else if (failureReason ==
+              LoginFailureReason.twoFactorChallengeExpired) {
+            errorMessage = l10n.two_factor_challenge_expired;
           } else if (failureReason == LoginFailureReason.noToken) {
             errorMessage = l10n.login_error_no_token;
           } else if (apiError != null) {
@@ -946,7 +968,9 @@ class _LoginScreenState extends State<LoginScreen>
       ),
       style: TextStyle(color: t.textPrimary),
       textInputAction: TextInputAction.done,
-      onFieldSubmitted: (_) => _handleLogin(),
+      onFieldSubmitted: (_) {
+        if (!_isLoading) _handleLogin();
+      },
     );
   }
 

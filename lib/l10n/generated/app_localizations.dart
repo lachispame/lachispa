@@ -1944,12 +1944,6 @@ abstract class AppLocalizations {
   /// **'Error inesperado del servidor'**
   String get api_error_unknown;
 
-  /// No description provided for @login_error_two_factor_required.
-  ///
-  /// In es, this message translates to:
-  /// **'Este servidor requiere autenticación en dos pasos. El inicio de sesión con 2FA aún no está disponible en esta versión.'**
-  String get login_error_two_factor_required;
-
   /// No description provided for @login_error_no_token.
   ///
   /// In es, this message translates to:
@@ -1973,6 +1967,132 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Tu sesión ya no es válida. Vuelve a iniciar sesión.'**
   String get session_end_unknown;
+
+  /// No description provided for @two_factor_title.
+  ///
+  /// In es, this message translates to:
+  /// **'Verificación en dos pasos'**
+  String get two_factor_title;
+
+  /// No description provided for @two_factor_instructions.
+  ///
+  /// In es, this message translates to:
+  /// **'Introduce el código de 6 dígitos de tu aplicación de autenticación.'**
+  String get two_factor_instructions;
+
+  /// No description provided for @two_factor_code_label.
+  ///
+  /// In es, this message translates to:
+  /// **'Código'**
+  String get two_factor_code_label;
+
+  /// No description provided for @two_factor_verify.
+  ///
+  /// In es, this message translates to:
+  /// **'Verificar'**
+  String get two_factor_verify;
+
+  /// No description provided for @two_factor_enrollment_title.
+  ///
+  /// In es, this message translates to:
+  /// **'Configura la verificación en dos pasos'**
+  String get two_factor_enrollment_title;
+
+  /// No description provided for @two_factor_enrollment_instructions.
+  ///
+  /// In es, this message translates to:
+  /// **'Añade esta cuenta a tu aplicación de autenticación (Google Authenticator, Aegis, etc.) y después introduce el código generado.'**
+  String get two_factor_enrollment_instructions;
+
+  /// No description provided for @two_factor_secret_label.
+  ///
+  /// In es, this message translates to:
+  /// **'Clave manual'**
+  String get two_factor_secret_label;
+
+  /// No description provided for @two_factor_invalid_code.
+  ///
+  /// In es, this message translates to:
+  /// **'Código incorrecto. Inténtalo de nuevo.'**
+  String get two_factor_invalid_code;
+
+  /// No description provided for @two_factor_recovery_title.
+  ///
+  /// In es, this message translates to:
+  /// **'Códigos de recuperación'**
+  String get two_factor_recovery_title;
+
+  /// No description provided for @two_factor_recovery_instructions.
+  ///
+  /// In es, this message translates to:
+  /// **'Guarda estos códigos en un lugar seguro. No se volverán a mostrar.'**
+  String get two_factor_recovery_instructions;
+
+  /// No description provided for @two_factor_continue.
+  ///
+  /// In es, this message translates to:
+  /// **'Continuar'**
+  String get two_factor_continue;
+
+  /// No description provided for @two_factor_cancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get two_factor_cancel;
+
+  /// No description provided for @two_factor_use_recovery_code.
+  ///
+  /// In es, this message translates to:
+  /// **'Usar un código de recuperación'**
+  String get two_factor_use_recovery_code;
+
+  /// No description provided for @two_factor_use_authenticator_code.
+  ///
+  /// In es, this message translates to:
+  /// **'Usar código del autenticador'**
+  String get two_factor_use_authenticator_code;
+
+  /// No description provided for @two_factor_recovery_code_label.
+  ///
+  /// In es, this message translates to:
+  /// **'Código de recuperación'**
+  String get two_factor_recovery_code_label;
+
+  /// No description provided for @two_factor_challenge_missing.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor no devolvió el desafío de verificación en dos pasos.'**
+  String get two_factor_challenge_missing;
+
+  /// No description provided for @two_factor_challenge_expired.
+  ///
+  /// In es, this message translates to:
+  /// **'La verificación caducó. Vuelve a iniciar sesión.'**
+  String get two_factor_challenge_expired;
+
+  /// No description provided for @two_factor_enrollment_error.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo iniciar la configuración de verificación en dos pasos.'**
+  String get two_factor_enrollment_error;
+
+  /// No description provided for @two_factor_retry.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get two_factor_retry;
+
+  /// No description provided for @two_factor_recovery_ack_error.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo confirmar que guardaste los códigos. Inténtalo de nuevo.'**
+  String get two_factor_recovery_ack_error;
+
+  /// No description provided for @two_factor_recovery_code_instructions.
+  ///
+  /// In es, this message translates to:
+  /// **'Introduce uno de los códigos de recuperación que guardaste.'**
+  String get two_factor_recovery_code_instructions;
 }
 
 class _AppLocalizationsDelegate
