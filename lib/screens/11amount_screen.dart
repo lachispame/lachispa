@@ -356,11 +356,15 @@ class _AmountScreenState extends State<AmountScreen> {
         await _processLightningAddressPayment(satsAmount);
       }
     } catch (e) {
-      _showErrorSnackBar('${AppLocalizations.of(context)!.send_error_prefix}$e');
+      if (mounted) {
+        _showErrorSnackBar('${AppLocalizations.of(context)!.send_error_prefix}$e');
+      }
     } finally {
-      setState(() {
-        _isProcessingPayment = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isProcessingPayment = false;
+        });
+      }
     }
   }
 
