@@ -2129,6 +2129,30 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Servidor LNbits: versión desconocida'**
   String get about_server_version_unknown;
+
+  /// No description provided for @clear_pending_invoice.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar del historial'**
+  String get clear_pending_invoice;
+
+  /// No description provided for @clear_pending_confirm_title.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Ocultar factura pendiente?'**
+  String get clear_pending_confirm_title;
+
+  /// No description provided for @clear_pending_confirm_message.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta factura pendiente se ocultará del historial en este dispositivo. Seguirá existiendo en el servidor LNbits hasta que expire.'**
+  String get clear_pending_confirm_message;
+
+  /// No description provided for @invoice_cleared_from_history.
+  ///
+  /// In es, this message translates to:
+  /// **'Factura ocultada del historial'**
+  String get invoice_cleared_from_history;
 }
 
 class _AppLocalizationsDelegate

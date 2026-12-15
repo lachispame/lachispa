@@ -402,5 +402,9 @@
   "session_end_token_revoked_version": "Der Server (zuletzt bekannte Version: LNbits {version}) hat deine Sitzung widerrufen. Bitte melde dich erneut an.",
   "about_app_version": "LaChispa-Version: {version}",
   "about_server_version": "LNbits-Server: {version}",
-  "about_server_version_unknown": "LNbits-Server: unbekannte Version"
+  "about_server_version_unknown": "LNbits-Server: unbekannte Version",
+  "clear_pending_invoice": "Aus Verlauf ausblenden",
+  "clear_pending_confirm_title": "Ausstehende Rechnung ausblenden?",
+  "clear_pending_confirm_message": "Diese ausstehende Rechnung wird auf diesem Gerät aus dem Verlauf ausgeblendet. Sie bleibt bis zum Ablauf auf dem LNbits-Server bestehen.",
+  "invoice_cleared_from_history": "Rechnung im Verlauf ausgeblendet"
 }

@@ -417,5 +417,9 @@
       "version": {"type": "String"}
     }
   },
-  "about_server_version_unknown": "Servidor LNbits: versión desconocida"
+  "about_server_version_unknown": "Servidor LNbits: versión desconocida",
+  "clear_pending_invoice": "Ocultar del historial",
+  "clear_pending_confirm_title": "¿Ocultar factura pendiente?",
+  "clear_pending_confirm_message": "Esta factura pendiente se ocultará del historial en este dispositivo. Seguirá existiendo en el servidor LNbits hasta que expire.",
+  "invoice_cleared_from_history": "Factura ocultada del historial"
 }
