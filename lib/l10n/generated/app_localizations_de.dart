@@ -1142,4 +1142,17 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get about_server_version_unknown =>
       'LNbits-Server: unbekannte Version';
+
+  @override
+  String get qr_from_gallery_button => 'Galerie';
+
+  @override
+  String get qr_decoding => 'QR wird decodiert…';
+
+  @override
+  String get qr_not_found_in_image =>
+      'Kein QR-Code im ausgewählten Bild gefunden';
+
+  @override
+  String get error_loading_image => 'Fehler beim Laden des Bildes';
 }

@@ -402,5 +402,9 @@
   "session_end_token_revoked_version": "Il server (ultima versione nota: LNbits {version}) ha revocato la sessione. Accedi di nuovo.",
   "about_app_version": "Versione di LaChispa: {version}",
   "about_server_version": "Server LNbits: {version}",
-  "about_server_version_unknown": "Server LNbits: versione sconosciuta"
+  "about_server_version_unknown": "Server LNbits: versione sconosciuta",
+  "qr_from_gallery_button": "Galleria",
+  "qr_decoding": "Decodifica QR in corso…",
+  "qr_not_found_in_image": "Nessun codice QR trovato nell'immagine selezionata",
+  "error_loading_image": "Errore durante il caricamento dell'immagine"
 }
