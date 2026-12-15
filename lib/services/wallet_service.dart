@@ -15,10 +15,12 @@ class WalletService {
   final ApiClient _client;
   Dio get _dio => _client.dio;
 
-  WalletService()
-      : _client = ApiClient(
-          connectTimeout: const Duration(seconds: 15),
-        );
+  /// [client] lets tests inject an [ApiClient] with a mocked adapter.
+  WalletService({ApiClient? client})
+      : _client = client ??
+            ApiClient(
+              connectTimeout: const Duration(seconds: 15),
+            );
 
   /// Maps a transport failure to a wallet exception, preserving the
   /// classification so callers can react to a stale key instead of a string.
@@ -390,13 +392,17 @@ class WalletService {
             return transactions;
           }
         } on DioException catch (e) {
-          if (e.response?.statusCode == 404) {
-            // A 404 on a key-authenticated payments endpoint means the wallet
-            // key is stale (rotated server-side). Do not mask it as "no
-            // transactions": let the provider attempt a key reload.
+          final statusCode = e.response?.statusCode;
+          if (statusCode == 403 || statusCode == 404) {
+            // 403: the key lacks permission for this endpoint; propagate it
+            // immediately so the provider can fall back to adminKey instead of
+            // falling through to legacy routes that return 404 and mask it.
+            // 404: a key-authenticated payments endpoint rejecting the key
+            // means the wallet key is stale (rotated server-side); let the
+            // provider attempt a key reload.
             throw _walletException(e, endpoint, keyAuthenticated: true);
           }
-          print('[WALLET_SERVICE] Error at $endpoint: ${e.response?.statusCode}');
+          print('[WALLET_SERVICE] Error at $endpoint: $statusCode');
           lastError = _walletException(e, endpoint, keyAuthenticated: true);
           continue;
         }
