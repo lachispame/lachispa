@@ -15,6 +15,7 @@ import '../services/invoice_service.dart';
 import '../services/yadio_service.dart';
 import '../services/transaction_detector.dart';
 import '../services/nfc_charge_service.dart';
+import '../services/cleared_invoice_store.dart';
 import '../models/lightning_invoice.dart';
 import '../models/wallet_info.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -783,15 +784,24 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
   }
 
   void _clearInvoice() {
-    _invoicePaymentTimer?.cancel();
-    _invoicePaymentTimeoutTimer?.cancel();
-    setState(() {
-      _generatedInvoice = null;
-    });
+    _discardInvoice();
     _showAccentSnackBar(
       icon: Icons.check_circle,
       message: AppLocalizations.of(context)!.invoice_cleared_message,
     );
+  }
+
+  /// Hides the current pending invoice locally from history and clears it from
+  /// the receive screen. LNbits does not expose a remote cancel/DELETE endpoint.
+  void _discardInvoice() {
+    _invoicePaymentTimer?.cancel();
+    _invoicePaymentTimeoutTimer?.cancel();
+    if (_generatedInvoice != null) {
+      unawaited(ClearedInvoiceStore.instance.add(_generatedInvoice!.paymentHash));
+    }
+    setState(() {
+      _generatedInvoice = null;
+    });
   }
 
   void _showCopySheet(LNAddress? defaultAddress) {
@@ -1451,9 +1461,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
     _invoicePaymentTimeoutTimer = Timer(const Duration(minutes: 10), () {
       _invoicePaymentTimer?.cancel();
       if (!mounted) return;
-      setState(() {
-        _generatedInvoice = null;
-      });
+      _discardInvoice();
       _showInfoSnackBar(
         AppLocalizations.of(context)!.invoice_monitoring_timeout_message,
       );

@@ -1146,4 +1146,17 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get about_server_version_unknown =>
       'Serveur LNbits : version inconnue';
+
+  @override
+  String get clear_pending_invoice => 'Masquer de l\'historique';
+
+  @override
+  String get clear_pending_confirm_title => 'Masquer la facture en attente ?';
+
+  @override
+  String get clear_pending_confirm_message =>
+      'Cette facture en attente sera masquée de l\'historique sur cet appareil. Elle restera sur le serveur LNbits jusqu\'à son expiration.';
+
+  @override
+  String get invoice_cleared_from_history => 'Facture masquée de l\'historique';
 }
