@@ -417,5 +417,14 @@
       "version": {"type": "String"}
     }
   },
-  "about_server_version_unknown": "Servidor LNbits: versión desconocida"
+  "about_server_version_unknown": "Servidor LNbits: versión desconocida",
+  "history_then_label": "Entonces",
+  "history_now_label": "Ahora",
+  "history_date_label": "Fecha",
+  "history_description_label": "Descripción",
+  "history_hash_label": "Hash",
+  "history_fee_label": "Comisión",
+  "history_original_rate_label": "Tasa Original",
+  "history_wallet_amount_label": "Monto en Wallet",
+  "history_wallet_rate_label": "Tasa en Wallet"
 }

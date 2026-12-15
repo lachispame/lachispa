@@ -1144,4 +1144,31 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get about_server_version_unknown =>
       'Server LNbits: versione sconosciuta';
+
+  @override
+  String get history_then_label => 'Allora';
+
+  @override
+  String get history_now_label => 'Ora';
+
+  @override
+  String get history_date_label => 'Data';
+
+  @override
+  String get history_description_label => 'Descrizione';
+
+  @override
+  String get history_hash_label => 'Hash';
+
+  @override
+  String get history_fee_label => 'Commissione';
+
+  @override
+  String get history_original_rate_label => 'Tasso originale';
+
+  @override
+  String get history_wallet_amount_label => 'Importo nel portafoglio';
+
+  @override
+  String get history_wallet_rate_label => 'Tasso del portafoglio';
 }
