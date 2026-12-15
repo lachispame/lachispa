@@ -1113,4 +1113,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get about_server_version_unknown => 'LNbits server: unknown version';
+
+  @override
+  String get qr_from_gallery_button => 'Gallery';
+
+  @override
+  String get qr_decoding => 'Decoding QR…';
+
+  @override
+  String get qr_not_found_in_image => 'No QR code found in the selected image';
+
+  @override
+  String get error_loading_image => 'Error loading image';
 }
