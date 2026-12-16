@@ -356,11 +356,15 @@ class _AmountScreenState extends State<AmountScreen> {
         await _processLightningAddressPayment(satsAmount);
       }
     } catch (e) {
-      _showErrorSnackBar('${AppLocalizations.of(context)!.send_error_prefix}$e');
+      if (mounted) {
+        _showErrorSnackBar('${AppLocalizations.of(context)!.send_error_prefix}$e');
+      }
     } finally {
-      setState(() {
-        _isProcessingPayment = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isProcessingPayment = false;
+        });
+      }
     }
   }
 
@@ -412,6 +416,7 @@ class _AmountScreenState extends State<AmountScreen> {
         amountSats: satsAmount,
         comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
       );
+      if (!mounted) return;
       
       // Only the status is logged; the response carries payment secrets.
       print(
@@ -460,6 +465,7 @@ class _AmountScreenState extends State<AmountScreen> {
         errorMessage = 'Request timeout. Please check your connection.';
       }
       
+      if (!mounted) return;
       _showErrorSnackBar(errorMessage);
     }
   }
@@ -494,6 +500,7 @@ class _AmountScreenState extends State<AmountScreen> {
         amountSats: satsAmount,
         comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
       );
+      if (!mounted) return;
       
       // Only the status is logged; the response carries payment secrets.
       print(
@@ -542,6 +549,7 @@ class _AmountScreenState extends State<AmountScreen> {
         errorMessage = 'Request timeout. Please check your connection.';
       }
       
+      if (!mounted) return;
       _showErrorSnackBar(errorMessage);
     }
   }
