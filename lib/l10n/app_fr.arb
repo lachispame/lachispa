@@ -402,5 +402,19 @@
   "session_end_token_revoked_version": "Le serveur (dernière version connue : LNbits {version}) a révoqué votre session. Veuillez vous reconnecter.",
   "about_app_version": "Version de LaChispa : {version}",
   "about_server_version": "Serveur LNbits : {version}",
-  "about_server_version_unknown": "Serveur LNbits : version inconnue"
+  "about_server_version_unknown": "Serveur LNbits : version inconnue",
+  "nfc_mode_title": "Choisir le mode NFC",
+  "nfc_mode_hce": "Émuler une carte (HCE)",
+  "nfc_mode_hce_subtitle": "Approchez un autre téléphone avec un portefeuille Lightning",
+  "nfc_mode_boltcard": "Encaisser une BoltCard",
+  "nfc_mode_boltcard_subtitle": "Approchez une BoltCard physique pour encaisser",
+  "nfc_hce_emulating_message": "Émulation NFC... Approchez l'autre portefeuille pour payer",
+  "nfc_hce_not_supported_message": "Cet appareil ne prend pas en charge l'émulation NFC (HCE)",
+  "nfc_disabled_message": "Le NFC est désactivé. Activez-le dans les paramètres de l'appareil",
+  "nfc_hce_error_message": "Impossible de démarrer l'émulation NFC (HCE)",
+  "nfc_tag_not_compatible": "Tag NFC incompatible",
+  "nfc_invalid_response": "Réponse de la carte invalide",
+  "nfc_not_boltcard": "Cette carte n'est pas une BoltCard valide",
+  "nfc_incomplete_data": "Données de carte incomplètes",
+  "nfc_network_error": "Erreur réseau lors du paiement NFC"
 }

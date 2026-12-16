@@ -2129,6 +2129,90 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Servidor LNbits: versión desconocida'**
   String get about_server_version_unknown;
+
+  /// No description provided for @nfc_mode_title.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir modo NFC'**
+  String get nfc_mode_title;
+
+  /// No description provided for @nfc_mode_hce.
+  ///
+  /// In es, this message translates to:
+  /// **'Emular tarjeta (HCE)'**
+  String get nfc_mode_hce;
+
+  /// No description provided for @nfc_mode_hce_subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Acerca otro teléfono con billetera Lightning para pagar'**
+  String get nfc_mode_hce_subtitle;
+
+  /// No description provided for @nfc_mode_boltcard.
+  ///
+  /// In es, this message translates to:
+  /// **'Cobrar con BoltCard'**
+  String get nfc_mode_boltcard;
+
+  /// No description provided for @nfc_mode_boltcard_subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Acerca una tarjeta física BoltCard para cobrar'**
+  String get nfc_mode_boltcard_subtitle;
+
+  /// No description provided for @nfc_hce_emulating_message.
+  ///
+  /// In es, this message translates to:
+  /// **'Emulando NFC... Acerca la otra billetera para pagar'**
+  String get nfc_hce_emulating_message;
+
+  /// No description provided for @nfc_hce_not_supported_message.
+  ///
+  /// In es, this message translates to:
+  /// **'Este dispositivo no soporta emulación de tarjeta NFC (HCE)'**
+  String get nfc_hce_not_supported_message;
+
+  /// No description provided for @nfc_disabled_message.
+  ///
+  /// In es, this message translates to:
+  /// **'NFC está desactivado. Actívalo en los ajustes del dispositivo'**
+  String get nfc_disabled_message;
+
+  /// No description provided for @nfc_hce_error_message.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo iniciar la emulación NFC (HCE)'**
+  String get nfc_hce_error_message;
+
+  /// No description provided for @nfc_tag_not_compatible.
+  ///
+  /// In es, this message translates to:
+  /// **'Etiqueta NFC no compatible'**
+  String get nfc_tag_not_compatible;
+
+  /// No description provided for @nfc_invalid_response.
+  ///
+  /// In es, this message translates to:
+  /// **'Respuesta inválida de la tarjeta'**
+  String get nfc_invalid_response;
+
+  /// No description provided for @nfc_not_boltcard.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta tarjeta no es una BoltCard válida'**
+  String get nfc_not_boltcard;
+
+  /// No description provided for @nfc_incomplete_data.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos incompletos en la tarjeta'**
+  String get nfc_incomplete_data;
+
+  /// No description provided for @nfc_network_error.
+  ///
+  /// In es, this message translates to:
+  /// **'Error de red al procesar el pago NFC'**
+  String get nfc_network_error;
 }
 
 class _AppLocalizationsDelegate
