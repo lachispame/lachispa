@@ -889,10 +889,10 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
         throw Exception('No hay wallet configurado');
       }
       
-      // Claim the voucher
+      // Claim the voucher (only creates an invoice, so the invoice key suffices).
       final result = await _invoiceService.claimVoucher(
         voucherInfo: voucherInfo,
-        adminKey: wallet.adminKey,
+        adminKey: wallet.inKey.isNotEmpty ? wallet.inKey : wallet.adminKey,
         serverUrl: serverUrl,
         amountSats: amountSats,
       );

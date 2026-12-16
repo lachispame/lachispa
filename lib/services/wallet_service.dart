@@ -15,10 +15,12 @@ class WalletService {
   final ApiClient _client;
   Dio get _dio => _client.dio;
 
-  WalletService()
-      : _client = ApiClient(
-          connectTimeout: const Duration(seconds: 15),
-        );
+  /// [client] lets tests inject an [ApiClient] with a mocked adapter.
+  WalletService({ApiClient? client})
+      : _client = client ??
+            ApiClient(
+              connectTimeout: const Duration(seconds: 15),
+            );
 
   /// Maps a transport failure to a wallet exception, preserving the
   /// classification so callers can react to a stale key instead of a string.
@@ -156,11 +158,14 @@ class WalletService {
     }
   }
 
-  /// Get balance of a specific wallet
+  /// Get balance of a specific wallet.
+  ///
+  /// [apiKey] should be the invoice key: `GET /api/v1/wallet` only requires
+  /// invoice-key access. The admin key is reserved for write operations.
   Future<WalletBalance> getWalletBalance({
     required String serverUrl,
     required String walletId,
-    required String adminKey,
+    required String apiKey,
   }) async {
     try {
       String baseUrl = serverUrl;
@@ -173,7 +178,7 @@ class WalletService {
       final response = await _dio.get(
         '$baseUrl/api/v1/wallet',
         options: Options(
-          headers: {'X-Api-Key': adminKey},
+          headers: {'X-Api-Key': apiKey},
         ),
       );
 
@@ -295,11 +300,14 @@ class WalletService {
     }
   }
 
-  /// Get transaction history of a wallet
+  /// Get transaction history of a wallet.
+  ///
+  /// [apiKey] should be the invoice key: reading payments only requires
+  /// invoice-key access.
   Future<List<TransactionInfo>> getWalletTransactions({
     required String serverUrl,
     required String walletId,
-    required String adminKey,
+    required String apiKey,
     int? limit,
     int? offset,
   }) async {
@@ -334,7 +342,7 @@ class WalletService {
             '$baseUrl$endpoint',
             queryParameters: queryParams,
             options: Options(
-              headers: {'X-Api-Key': adminKey},
+              headers: {'X-Api-Key': apiKey},
             ),
           );
 
@@ -384,13 +392,17 @@ class WalletService {
             return transactions;
           }
         } on DioException catch (e) {
-          if (e.response?.statusCode == 404) {
-            // A 404 on a key-authenticated payments endpoint means the wallet
-            // key is stale (rotated server-side). Do not mask it as "no
-            // transactions": let the provider attempt a key reload.
+          final statusCode = e.response?.statusCode;
+          if (statusCode == 403 || statusCode == 404) {
+            // 403: the key lacks permission for this endpoint; propagate it
+            // immediately so the provider can fall back to adminKey instead of
+            // falling through to legacy routes that return 404 and mask it.
+            // 404: a key-authenticated payments endpoint rejecting the key
+            // means the wallet key is stale (rotated server-side); let the
+            // provider attempt a key reload.
             throw _walletException(e, endpoint, keyAuthenticated: true);
           }
-          print('[WALLET_SERVICE] Error at $endpoint: ${e.response?.statusCode}');
+          print('[WALLET_SERVICE] Error at $endpoint: $statusCode');
           lastError = _walletException(e, endpoint, keyAuthenticated: true);
           continue;
         }

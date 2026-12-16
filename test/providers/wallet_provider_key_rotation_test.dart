@@ -35,7 +35,7 @@ class _FakeWalletService extends WalletService {
 
   int listCalls = 0;
   int balanceCalls = 0;
-  String? lastAdminKey;
+  String? lastReadKey;
   String? lastBalanceWalletId;
   String adminKeyAfterRotation = 'new-admin';
   Completer<List<WalletInfo>>? pendingReload;
@@ -54,9 +54,12 @@ class _FakeWalletService extends WalletService {
     if (pendingReload != null && listCalls >= 2) {
       return pendingReload!.future;
     }
+    // The first load mirrors the keys the user already had; a later load
+    // simulates the server having rotated them.
+    final adminKey = listCalls == 1 ? 'old-admin' : adminKeyAfterRotation;
     return [
-      _wallet('w1', adminKey: adminKeyAfterRotation),
-      _wallet('w2', adminKey: adminKeyAfterRotation),
+      _wallet('w1', adminKey: adminKey),
+      _wallet('w2', adminKey: adminKey),
     ];
   }
 
@@ -64,10 +67,10 @@ class _FakeWalletService extends WalletService {
   Future<WalletBalance> getWalletBalance({
     required String serverUrl,
     required String walletId,
-    required String adminKey,
+    required String apiKey,
   }) async {
     balanceCalls++;
-    lastAdminKey = adminKey;
+    lastReadKey = apiKey;
     lastBalanceWalletId = walletId;
     if (balanceCalls <= staleBalanceResponses) {
       throw _staleKey();
@@ -114,7 +117,7 @@ void main() {
 
       expect(service.balanceCalls, 2);
       expect(service.listCalls, 2, reason: 'wallets must be reloaded once');
-      expect(service.lastAdminKey, 'new-admin');
+      expect(service.lastReadKey, 'in-new-admin');
       expect(provider.primaryWallet?.adminKey, 'new-admin');
       expect(provider.primaryBalance, 2500);
       expect(
@@ -244,6 +247,31 @@ void main() {
     });
   });
 
+  group('invoice key reads', () {
+    test('balance uses the invoice key', () async {
+      final service = _FakeWalletService(staleBalanceResponses: 0);
+      final provider = await _initializedProvider(service);
+
+      await provider.refreshPrimaryBalance(serverUrl: 'https://lnbits.test');
+
+      expect(service.lastReadKey, 'in-old-admin');
+      expect(provider.consumeKeyRotationNotice(), isNull);
+    });
+
+    test('falls back to the admin key once when the invoice key is '
+        'rejected', () async {
+      final service = _ForbiddenInvoiceKeyService();
+      final provider = await _initializedProvider(service);
+
+      await provider.refreshPrimaryBalance(serverUrl: 'https://lnbits.test');
+
+      expect(service.balanceCalls, 2);
+      expect(service.lastReadKey, 'old-admin');
+      expect(provider.primaryBalance, 2500);
+      expect(provider.consumeKeyRotationNotice(), isNull);
+    });
+  });
+
   group('wallet initialization', () {
     test('failure does not mark wallets as initialized', () async {
       final service = _FakeWalletService(failListOnce: true);
@@ -288,9 +316,34 @@ class _FailingBalanceService extends _FakeWalletService {
   Future<WalletBalance> getWalletBalance({
     required String serverUrl,
     required String walletId,
-    required String adminKey,
+    required String apiKey,
   }) async {
     balanceCalls++;
     throw WalletException('Server error');
+  }
+}
+
+class _ForbiddenInvoiceKeyService extends _FakeWalletService {
+  _ForbiddenInvoiceKeyService() : super(staleBalanceResponses: 0);
+
+  @override
+  Future<WalletBalance> getWalletBalance({
+    required String serverUrl,
+    required String walletId,
+    required String apiKey,
+  }) async {
+    balanceCalls++;
+    lastReadKey = apiKey;
+    if (apiKey.startsWith('in-')) {
+      throw WalletException(
+        'Forbidden',
+        apiError: ApiError(ApiErrorKind.forbidden, statusCode: 403),
+      );
+    }
+    return WalletBalance(
+      id: walletId,
+      name: 'Wallet $walletId',
+      balanceMsat: 2500000,
+    );
   }
 }
