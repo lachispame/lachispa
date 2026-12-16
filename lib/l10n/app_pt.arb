@@ -402,5 +402,14 @@
   "session_end_token_revoked_version": "O servidor (última versão conhecida: LNbits {version}) revogou a sua sessão. Inicie sessão novamente.",
   "about_app_version": "Versão do LaChispa: {version}",
   "about_server_version": "Servidor LNbits: {version}",
-  "about_server_version_unknown": "Servidor LNbits: versão desconhecida"
+  "about_server_version_unknown": "Servidor LNbits: versão desconhecida",
+  "history_then_label": "Então",
+  "history_now_label": "Agora",
+  "history_date_label": "Data",
+  "history_description_label": "Descrição",
+  "history_hash_label": "Hash",
+  "history_fee_label": "Taxa",
+  "history_original_rate_label": "Taxa original",
+  "history_wallet_amount_label": "Valor na carteira",
+  "history_wallet_rate_label": "Taxa da carteira"
 }
