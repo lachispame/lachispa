@@ -83,6 +83,15 @@ class UserCredentialsService {
                   final parsed = SavedUser.tryFromMap(entry);
                   if (parsed == null) continue;
 
+                  final key =
+                      _accountKey(parsed.serverUrl, parsed.username);
+                  final current = merged[key];
+                  // Check recency BEFORE writing to FlutterSecureStorage so an
+                  // older legacy entry can never overwrite a newer v2 password.
+                  final winsMerge = current == null ||
+                      _isMoreRecent(parsed.lastLogin, current.lastLogin);
+                  if (!winsMerge) continue;
+
                   var remembered = false;
                   if (parsed.rememberPassword) {
                     final legacyPassword = _extractLegacyPassword(entry);
@@ -104,14 +113,7 @@ class UserCredentialsService {
                     }
                   }
 
-                  final account = parsed.copyWith(rememberPassword: remembered);
-                  final key =
-                      _accountKey(account.serverUrl, account.username);
-                  final current = merged[key];
-                  if (current == null ||
-                      _isMoreRecent(account.lastLogin, current.lastLogin)) {
-                    merged[key] = account;
-                  }
+                  merged[key] = parsed.copyWith(rememberPassword: remembered);
                   migratedCount++;
                 }
               }
@@ -136,14 +138,36 @@ class UserCredentialsService {
         // Always remove legacy reversible passwords first. If the initial v2
         // write failed (e.g. near storage quota), retry once now that the
         // larger legacy payload has been freed.
-        await prefs.remove(legacySavedUsersKey);
+        try {
+          final removed = await prefs.remove(legacySavedUsersKey);
+          if (!removed) {
+            _debugLog(
+              '[UserCredentialsService] SharedPreferences.remove($legacySavedUsersKey) returned false',
+            );
+          }
+        } catch (e) {
+          _debugLog(
+            '[UserCredentialsService] Could not remove legacy user list: ${e.runtimeType}',
+          );
+        }
         if (!savedV2 && migratedAccounts != null) {
           await _saveAccountsToPrefs(prefs, migratedAccounts);
         }
       }
 
       if (hasLegacyMasterInPrefs) {
-        await prefs.remove(legacyMasterKeyName);
+        try {
+          final removed = await prefs.remove(legacyMasterKeyName);
+          if (!removed) {
+            _debugLog(
+              '[UserCredentialsService] SharedPreferences.remove($legacyMasterKeyName) returned false',
+            );
+          }
+        } catch (e) {
+          _debugLog(
+            '[UserCredentialsService] Could not remove legacy master key from prefs: ${e.runtimeType}',
+          );
+        }
       }
 
       // Always attempt to remove the legacy master key from secure storage.
@@ -218,6 +242,9 @@ class UserCredentialsService {
           _debugLog(
             '[UserCredentialsService] Could not delete password from secure storage: ${e.runtimeType}',
           );
+          // Keep metadata intact so a later retry/clear can still locate and
+          // delete the secure-storage entry.
+          return false;
         }
         return await _removeAccountFromPrefs(prefs, cleanServer, cleanUsername);
       }
@@ -226,14 +253,15 @@ class UserCredentialsService {
         return false;
       }
 
-      // Write the secret exclusively to FlutterSecureStorage first.
-      await _secureStorage.write(key: secureKey, value: password);
-
       final accounts = await _getSavedAccountsFromPrefs(prefs);
       final now = DateTime.now();
       final existingIndex = accounts.indexWhere(
         (u) => u.serverUrl == cleanServer && u.username == cleanUsername,
       );
+      final isNewAccount = existingIndex < 0;
+
+      // Write the secret exclusively to FlutterSecureStorage first.
+      await _secureStorage.write(key: secureKey, value: password);
 
       if (existingIndex >= 0) {
         accounts[existingIndex] = accounts[existingIndex].copyWith(
@@ -252,7 +280,14 @@ class UserCredentialsService {
         );
       }
 
-      return await _saveAccountsToPrefs(prefs, accounts);
+      final metadataSaved = await _saveAccountsToPrefs(prefs, accounts);
+      if (!metadataSaved && isNewAccount) {
+        // Roll back the newly written secret so it is never left untracked.
+        try {
+          await _secureStorage.delete(key: secureKey);
+        } catch (_) {}
+      }
+      return metadataSaved;
     } catch (e) {
       _debugLog(
         '[UserCredentialsService] Error saving credentials: ${e.runtimeType}',
@@ -362,13 +397,13 @@ class UserCredentialsService {
   }
 
   /// Removes a single account's metadata and its secure-storage password.
+  /// Keeps metadata intact and returns `false` if secure deletion fails so
+  /// the secret remains discoverable for retry.
   Future<bool> deleteUserCredentials(String serverUrl, String username) async {
     try {
-      try {
-        await _secureStorage.delete(
-          key: securePasswordKeyFor(serverUrl, username),
-        );
-      } catch (_) {}
+      await _secureStorage.delete(
+        key: securePasswordKeyFor(serverUrl, username),
+      );
       final prefs = await SharedPreferences.getInstance();
       return await _removeAccountFromPrefs(prefs, serverUrl, username);
     } catch (e) {
@@ -380,21 +415,47 @@ class UserCredentialsService {
   }
 
   /// Clears all remembered accounts and their stored passwords without touching
-  /// session tokens or wallet keys.
+  /// session tokens or wallet keys. Accounts whose secure deletion fails are
+  /// retained in metadata so a future retry can still remove them.
   Future<void> clearAllCredentials() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final accounts = await _getSavedAccountsFromPrefs(prefs);
+      final failedDeletions = <SavedUser>[];
       for (final account in accounts) {
         try {
           await _secureStorage.delete(
             key: securePasswordKeyFor(account.serverUrl, account.username),
           );
-        } catch (_) {}
+        } catch (e) {
+          _debugLog(
+            '[UserCredentialsService] Failed to delete secure password during clear: ${e.runtimeType}',
+          );
+          failedDeletions.add(account);
+        }
       }
-      await prefs.remove(savedAccountsKey);
-      await prefs.remove(legacySavedUsersKey);
-      await prefs.remove(legacyMasterKeyName);
+      if (failedDeletions.isEmpty) {
+        try {
+          final removed = await prefs.remove(savedAccountsKey);
+          if (!removed) {
+            _debugLog(
+              '[UserCredentialsService] SharedPreferences.remove($savedAccountsKey) returned false',
+            );
+          }
+        } catch (e) {
+          _debugLog(
+            '[UserCredentialsService] Could not remove saved accounts: ${e.runtimeType}',
+          );
+        }
+      } else {
+        await _saveAccountsToPrefs(prefs, failedDeletions);
+      }
+      try {
+        await prefs.remove(legacySavedUsersKey);
+      } catch (_) {}
+      try {
+        await prefs.remove(legacyMasterKeyName);
+      } catch (_) {}
       try {
         await _secureStorage.delete(key: legacyMasterKeyName);
       } catch (_) {}

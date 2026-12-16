@@ -23,9 +23,12 @@ order is defined in [spec.md](./spec.md#delivery-order-and-issue-triage).
 **Primary Dependencies**: `dio` 5.x, `provider` 6.x, `flutter_secure_storage`
 9.x, `shared_preferences` 2.x, `flutter_localizations` / `intl`, `qr_flutter`
 
-**Storage**: `flutter_secure_storage` for session token, server, username and
-wallet keys; `shared_preferences` only for non-sensitive preferences (selected
-server, theme, language, UI state). Passwords must not be persisted.
+**Storage**: `flutter_secure_storage` (Android Keystore /
+`EncryptedSharedPreferences`, iOS Keychain) for session token, server, username,
+wallet keys, and opt-in remembered passwords (`#129`); `shared_preferences` only
+for non-sensitive preferences and non-secret account metadata (`saved_accounts_v2`,
+selected server, theme, language, UI state). Reversible password storage in
+`shared_preferences` is forbidden.
 
 **Testing**: Unit/widget tests live beside the code (`*.test.dart`/`test/`) and
 are run by CI, the maintainer, or the contributor. The Android acceptance

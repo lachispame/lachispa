@@ -101,9 +101,9 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
       _codeController.text.trim(),
     );
     if (!mounted) return;
-    setState(() => _isSubmitting = false);
 
     if (!success) {
+      setState(() => _isSubmitting = false);
       final l10n = AppLocalizations.of(context)!;
       final failureReason = provider.failureReason;
       if (failureReason == LoginFailureReason.twoFactorChallengeExpired) {
@@ -146,7 +146,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
 
     if (widget.onAuthenticated != null) {
       try {
-        await widget.onAuthenticated!();
+        await widget.onAuthenticated!().timeout(const Duration(seconds: 5));
       } catch (_) {}
     }
 

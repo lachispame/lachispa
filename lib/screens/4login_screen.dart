@@ -525,7 +525,7 @@ class _LoginScreenState extends State<LoginScreen>
       if (success) {
         print('[LoginScreen] Successful login, starting post-login process...');
         _hasNavigated = true;
-        TextInput.finishAutofillContext();
+        TextInput.finishAutofillContext(shouldSave: rememberPassword);
 
         // Persist or clear opt-in credentials in FlutterSecureStorage using the
         // authenticated session identity (not the editable form controllers).
@@ -581,7 +581,7 @@ class _LoginScreenState extends State<LoginScreen>
           MaterialPageRoute(
             builder: (context) => TwoFactorScreen(
               onAuthenticated: () async {
-                TextInput.finishAutofillContext();
+                TextInput.finishAutofillContext(shouldSave: rememberPassword);
                 final session = authProvider.sessionData;
                 if (session == null) return;
                 await _credentialsService.saveUserCredentials(
@@ -737,6 +737,7 @@ class _LoginScreenState extends State<LoginScreen>
       ),
       padding: const EdgeInsets.all(24),
       child: AutofillGroup(
+        onDisposeAction: AutofillContextAction.cancel,
         child: Form(
           key: _formKey,
           child: Column(

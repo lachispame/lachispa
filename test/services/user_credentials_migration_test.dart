@@ -247,6 +247,15 @@ void main() {
           await service.getSavedPassword('https://lachispa.me', 'alice'),
           isNull,
         );
+        expect(
+          secureStorage.data.containsKey(
+            UserCredentialsService.securePasswordKeyFor(
+              'https://lachispa.me',
+              'alice',
+            ),
+          ),
+          isFalse,
+        );
         expect(await service.getSavedUsers('https://lachispa.me'), isEmpty);
         expect(secureStorage.data['auth_token'], 'keep-jwt');
       },
