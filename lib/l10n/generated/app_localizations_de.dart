@@ -1142,4 +1142,52 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get about_server_version_unknown =>
       'LNbits-Server: unbekannte Version';
+
+  @override
+  String get nfc_mode_title => 'NFC-Modus wählen';
+
+  @override
+  String get nfc_mode_hce => 'Karte emulieren (HCE)';
+
+  @override
+  String get nfc_mode_hce_subtitle =>
+      'Anderes Telefon mit Lightning-Wallet zum Bezahlen antippen';
+
+  @override
+  String get nfc_mode_boltcard => 'BoltCard belasten';
+
+  @override
+  String get nfc_mode_boltcard_subtitle =>
+      'Physische BoltCard zum Bezahlen antippen';
+
+  @override
+  String get nfc_hce_emulating_message =>
+      'NFC-Emulation aktiv... Andere Wallet zum Bezahlen antippen';
+
+  @override
+  String get nfc_hce_not_supported_message =>
+      'Dieses Gerät unterstützt keine NFC-Kartenemulation (HCE)';
+
+  @override
+  String get nfc_disabled_message =>
+      'NFC ist deaktiviert. Bitte in den Geräteeinstellungen aktivieren';
+
+  @override
+  String get nfc_hce_error_message =>
+      'NFC-Kartenemulation (HCE) konnte nicht gestartet werden';
+
+  @override
+  String get nfc_tag_not_compatible => 'Inkompatibles NFC-Tag';
+
+  @override
+  String get nfc_invalid_response => 'Ungültige Kartenantwort';
+
+  @override
+  String get nfc_not_boltcard => 'Diese Karte ist keine gültige BoltCard';
+
+  @override
+  String get nfc_incomplete_data => 'Unvollständige Kartendaten';
+
+  @override
+  String get nfc_network_error => 'Netzwerkfehler bei der NFC-Zahlung';
 }

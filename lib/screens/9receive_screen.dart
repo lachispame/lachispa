@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -46,7 +47,9 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
   Timer? _invoicePaymentTimeoutTimer;
 
   bool _nfcAvailable = false;
+  bool _hceAvailable = false;
   bool _nfcChecked = false;
+  final ValueNotifier<bool> _invoicePaidNotifier = ValueNotifier<bool>(false);
 
   @override
   void initState() {
@@ -60,9 +63,13 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
 
   Future<void> _checkNfcAvailability() async {
     final available = await NfcChargeService.isAvailable();
+    final nfcService = NfcChargeService();
+    final hceSupported = await nfcService.isHceSupported();
+    nfcService.dispose();
     if (!mounted) return;
     setState(() {
       _nfcAvailable = available;
+      _hceAvailable = hceSupported;
       _nfcChecked = true;
     });
   }
@@ -127,6 +134,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
     _yadioService.dispose();
     _invoicePaymentTimer?.cancel();
     _invoicePaymentTimeoutTimer?.cancel();
+    _invoicePaidNotifier.dispose();
     super.dispose();
   }
 
@@ -983,21 +991,136 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
     }
 
     if (_generatedInvoice != null) {
-      _openNfcChargeSheet(_generatedInvoice!.paymentRequest);
+      if (_hceAvailable) {
+        _showNfcModeSelector(_generatedInvoice!.paymentRequest);
+      } else {
+        _openNfcChargeSheet(
+          _generatedInvoice!.paymentRequest,
+          NfcReceiveMode.boltCardReader,
+        );
+      }
       return;
+    }
+
+    if (_hceAvailable) {
+      final lnAddressProvider = context.read<LNAddressProvider>();
+      final defaultLnurl = lnAddressProvider.defaultAddress?.lnurl;
+      if (defaultLnurl != null && defaultLnurl.isNotEmpty) {
+        _openNfcChargeSheet(defaultLnurl, NfcReceiveMode.hceWallet);
+        return;
+      }
     }
 
     _showRequestAmountModal(autoStartNfcAfterGenerate: true);
   }
 
-  void _openNfcChargeSheet(String invoice) {
+  void _showNfcModeSelector(String invoice) {
+    final l10n = AppLocalizations.of(context)!;
+    final t = context.tokens;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => Container(
+        decoration: BoxDecoration(
+          color: t.dialogBackground,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          24,
+          12,
+          24,
+          24 + MediaQuery.of(sheetContext).viewPadding.bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: t.textTertiary,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              l10n.nfc_mode_title,
+              style: TextStyle(
+                color: t.textPrimary,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            ListTile(
+              leading: Icon(Icons.contactless_rounded, color: t.accentSolid),
+              title: Text(
+                l10n.nfc_mode_hce,
+                style: TextStyle(
+                  color: t.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Text(
+                l10n.nfc_mode_hce_subtitle,
+                style: TextStyle(color: t.textSecondary),
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: t.outline),
+              ),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _openNfcChargeSheet(invoice, NfcReceiveMode.hceWallet);
+              },
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              leading: Icon(Icons.nfc_rounded, color: t.accentSolid),
+              title: Text(
+                l10n.nfc_mode_boltcard,
+                style: TextStyle(
+                  color: t.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Text(
+                l10n.nfc_mode_boltcard_subtitle,
+                style: TextStyle(color: t.textSecondary),
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: t.outline),
+              ),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _openNfcChargeSheet(invoice, NfcReceiveMode.boltCardReader);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openNfcChargeSheet(String payload, NfcReceiveMode mode) {
+    _invoicePaidNotifier.value = false;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       isDismissible: false,
       enableDrag: false,
-      builder: (sheetContext) => _NfcChargeSheet(invoice: invoice),
+      builder: (sheetContext) => _NfcChargeSheet(
+        payload: payload,
+        mode: mode,
+        paymentConfirmedListenable: _invoicePaidNotifier,
+      ),
     );
   }
 
@@ -1371,7 +1494,14 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
       _startInvoicePaymentMonitoring(invoice, wallet, serverUrl);
 
       if (autoStartNfcAfterGenerate && _nfcAvailable) {
-        _openNfcChargeSheet(invoice.paymentRequest);
+        if (_hceAvailable) {
+          _showNfcModeSelector(invoice.paymentRequest);
+        } else {
+          _openNfcChargeSheet(
+            invoice.paymentRequest,
+            NfcReceiveMode.boltCardReader,
+          );
+        }
       }
     } catch (e) {
       setState(() {
@@ -1410,6 +1540,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
           timer.cancel();
           _invoicePaymentTimeoutTimer?.cancel();
           _invoicePaymentTimeoutTimer = null;
+          _invoicePaidNotifier.value = true;
 
           if (mounted) {
             _transactionDetector.triggerEventSpark('invoice_paid');
@@ -1555,34 +1686,80 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
 }
 
 class _NfcChargeSheet extends StatefulWidget {
-  final String invoice;
-  const _NfcChargeSheet({required this.invoice});
+  final String payload;
+  final NfcReceiveMode mode;
+  final ValueListenable<bool>? paymentConfirmedListenable;
+
+  const _NfcChargeSheet({
+    required this.payload,
+    required this.mode,
+    this.paymentConfirmedListenable,
+  });
 
   @override
   State<_NfcChargeSheet> createState() => _NfcChargeSheetState();
 }
 
-class _NfcChargeSheetState extends State<_NfcChargeSheet> {
+class _NfcChargeSheetState extends State<_NfcChargeSheet>
+    with WidgetsBindingObserver {
   late final NfcChargeService _service;
   NfcChargeStatus _status = NfcChargeStatus.scanning;
   String? _errorMessage;
+  NfcTagErrorCode? _tagError;
   bool _autoCloseScheduled = false;
+  bool _started = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _service = NfcChargeService();
-    _start();
+    widget.paymentConfirmedListenable?.addListener(_onPaymentConfirmed);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      _start();
+    }
+  }
+
+  void _onPaymentConfirmed() {
+    if (widget.paymentConfirmedListenable?.value == true) {
+      _service.stopSession();
+      if (mounted) {
+        setState(() {
+          _status = NfcChargeStatus.success;
+        });
+      }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Never leave HCE emulating in the background when the user leaves the app.
+    if (widget.mode == NfcReceiveMode.hceWallet &&
+        (state == AppLifecycleState.paused ||
+            state == AppLifecycleState.inactive ||
+            state == AppLifecycleState.detached)) {
+      _service.stopSession();
+    }
   }
 
   Future<void> _start() async {
+    final l10n = AppLocalizations.of(context)!;
     await _service.startChargeSession(
-      invoice: widget.invoice,
+      payload: widget.payload,
+      mode: widget.mode,
+      alertMessage: l10n.nfc_scanning_message,
       onStatus: (result) {
         if (!mounted) return;
         setState(() {
           _status = result.status;
           _errorMessage = result.message;
+          _tagError = result.tagError;
         });
         if (result.status == NfcChargeStatus.success && !_autoCloseScheduled) {
           _autoCloseScheduled = true;
@@ -1596,6 +1773,8 @@ class _NfcChargeSheetState extends State<_NfcChargeSheet> {
 
   @override
   void dispose() {
+    widget.paymentConfirmedListenable?.removeListener(_onPaymentConfirmed);
+    WidgetsBinding.instance.removeObserver(this);
     _service.stopSession();
     _service.dispose();
     super.dispose();
@@ -1608,6 +1787,9 @@ class _NfcChargeSheetState extends State<_NfcChargeSheet> {
       case NfcChargeStatus.invalidTag:
       case NfcChargeStatus.networkError:
       case NfcChargeStatus.callbackError:
+      case NfcChargeStatus.hceNotSupported:
+      case NfcChargeStatus.nfcDisabled:
+      case NfcChargeStatus.hceError:
         return context.tokens.statusUnhealthy;
       default:
         return context.tokens.accentSolid;
@@ -1621,9 +1803,13 @@ class _NfcChargeSheetState extends State<_NfcChargeSheet> {
       case NfcChargeStatus.invalidTag:
       case NfcChargeStatus.networkError:
       case NfcChargeStatus.callbackError:
+      case NfcChargeStatus.hceNotSupported:
+      case NfcChargeStatus.nfcDisabled:
+      case NfcChargeStatus.hceError:
         return Icons.error_rounded;
       case NfcChargeStatus.charging:
         return Icons.bolt_rounded;
+      case NfcChargeStatus.emulating:
       case NfcChargeStatus.reading:
         return Icons.contactless_rounded;
       case NfcChargeStatus.scanning:
@@ -1634,6 +1820,8 @@ class _NfcChargeSheetState extends State<_NfcChargeSheet> {
   String _statusText(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     switch (_status) {
+      case NfcChargeStatus.emulating:
+        return l10n.nfc_hce_emulating_message;
       case NfcChargeStatus.scanning:
       case NfcChargeStatus.reading:
         return l10n.nfc_scanning_message;
@@ -1641,9 +1829,27 @@ class _NfcChargeSheetState extends State<_NfcChargeSheet> {
         return l10n.nfc_charging_message;
       case NfcChargeStatus.success:
         return l10n.invoice_generated_message;
+      case NfcChargeStatus.hceNotSupported:
+        return l10n.nfc_hce_not_supported_message;
+      case NfcChargeStatus.nfcDisabled:
+        return l10n.nfc_disabled_message;
+      case NfcChargeStatus.hceError:
+        return l10n.nfc_hce_error_message;
       case NfcChargeStatus.invalidTag:
-        return l10n.nfc_invalid_tag_message;
+        switch (_tagError) {
+          case NfcTagErrorCode.incompatibleTag:
+            return l10n.nfc_tag_not_compatible;
+          case NfcTagErrorCode.invalidResponse:
+            return l10n.nfc_invalid_response;
+          case NfcTagErrorCode.notBoltCard:
+            return l10n.nfc_not_boltcard;
+          case NfcTagErrorCode.incompleteData:
+            return l10n.nfc_incomplete_data;
+          case null:
+            return l10n.nfc_invalid_tag_message;
+        }
       case NfcChargeStatus.networkError:
+        return l10n.nfc_network_error;
       case NfcChargeStatus.callbackError:
         final detail = _errorMessage?.trim() ?? '';
         return detail.isNotEmpty
@@ -1656,7 +1862,10 @@ class _NfcChargeSheetState extends State<_NfcChargeSheet> {
       _status == NfcChargeStatus.success ||
       _status == NfcChargeStatus.invalidTag ||
       _status == NfcChargeStatus.networkError ||
-      _status == NfcChargeStatus.callbackError;
+      _status == NfcChargeStatus.callbackError ||
+      _status == NfcChargeStatus.hceNotSupported ||
+      _status == NfcChargeStatus.nfcDisabled ||
+      _status == NfcChargeStatus.hceError;
 
   @override
   Widget build(BuildContext context) {

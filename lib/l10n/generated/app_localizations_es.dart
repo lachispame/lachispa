@@ -1131,4 +1131,52 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get about_server_version_unknown =>
       'Servidor LNbits: versión desconocida';
+
+  @override
+  String get nfc_mode_title => 'Elegir modo NFC';
+
+  @override
+  String get nfc_mode_hce => 'Emular tarjeta (HCE)';
+
+  @override
+  String get nfc_mode_hce_subtitle =>
+      'Acerca otro teléfono con billetera Lightning para pagar';
+
+  @override
+  String get nfc_mode_boltcard => 'Cobrar con BoltCard';
+
+  @override
+  String get nfc_mode_boltcard_subtitle =>
+      'Acerca una tarjeta física BoltCard para cobrar';
+
+  @override
+  String get nfc_hce_emulating_message =>
+      'Emulando NFC... Acerca la otra billetera para pagar';
+
+  @override
+  String get nfc_hce_not_supported_message =>
+      'Este dispositivo no soporta emulación de tarjeta NFC (HCE)';
+
+  @override
+  String get nfc_disabled_message =>
+      'NFC está desactivado. Actívalo en los ajustes del dispositivo';
+
+  @override
+  String get nfc_hce_error_message =>
+      'No se pudo iniciar la emulación NFC (HCE)';
+
+  @override
+  String get nfc_tag_not_compatible => 'Etiqueta NFC no compatible';
+
+  @override
+  String get nfc_invalid_response => 'Respuesta inválida de la tarjeta';
+
+  @override
+  String get nfc_not_boltcard => 'Esta tarjeta no es una BoltCard válida';
+
+  @override
+  String get nfc_incomplete_data => 'Datos incompletos en la tarjeta';
+
+  @override
+  String get nfc_network_error => 'Error de red al procesar el pago NFC';
 }
