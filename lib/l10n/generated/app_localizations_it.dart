@@ -1144,4 +1144,18 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get about_server_version_unknown =>
       'Server LNbits: versione sconosciuta';
+
+  @override
+  String get clear_pending_invoice => 'Nascondi dalla cronologia';
+
+  @override
+  String get clear_pending_confirm_title => 'Nascondere la fattura in sospeso?';
+
+  @override
+  String get clear_pending_confirm_message =>
+      'Questa fattura in sospeso verrà nascosta dalla cronologia su questo dispositivo. Rimarrà sul server LNbits fino alla scadenza.';
+
+  @override
+  String get invoice_cleared_from_history =>
+      'Fattura nascosta dalla cronologia';
 }

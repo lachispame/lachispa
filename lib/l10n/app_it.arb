@@ -402,5 +402,9 @@
   "session_end_token_revoked_version": "Il server (ultima versione nota: LNbits {version}) ha revocato la sessione. Accedi di nuovo.",
   "about_app_version": "Versione di LaChispa: {version}",
   "about_server_version": "Server LNbits: {version}",
-  "about_server_version_unknown": "Server LNbits: versione sconosciuta"
+  "about_server_version_unknown": "Server LNbits: versione sconosciuta",
+  "clear_pending_invoice": "Nascondi dalla cronologia",
+  "clear_pending_confirm_title": "Nascondere la fattura in sospeso?",
+  "clear_pending_confirm_message": "Questa fattura in sospeso verrà nascosta dalla cronologia su questo dispositivo. Rimarrà sul server LNbits fino alla scadenza.",
+  "invoice_cleared_from_history": "Fattura nascosta dalla cronologia"
 }

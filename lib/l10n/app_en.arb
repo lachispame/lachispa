@@ -417,5 +417,9 @@
   "session_end_token_revoked_version": "The server (last known version: LNbits {version}) revoked your session. Please sign in again.",
   "about_app_version": "LaChispa version: {version}",
   "about_server_version": "LNbits server: {version}",
-  "about_server_version_unknown": "LNbits server: unknown version"
+  "about_server_version_unknown": "LNbits server: unknown version",
+  "clear_pending_invoice": "Hide from history",
+  "clear_pending_confirm_title": "Hide pending invoice?",
+  "clear_pending_confirm_message": "This pending invoice will be hidden from history on this device. It will remain on the LNbits server until it expires.",
+  "invoice_cleared_from_history": "Invoice hidden from history"
 }

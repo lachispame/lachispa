@@ -1131,4 +1131,17 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get about_server_version_unknown =>
       'Servidor LNbits: versión desconocida';
+
+  @override
+  String get clear_pending_invoice => 'Ocultar del historial';
+
+  @override
+  String get clear_pending_confirm_title => '¿Ocultar factura pendiente?';
+
+  @override
+  String get clear_pending_confirm_message =>
+      'Esta factura pendiente se ocultará del historial en este dispositivo. Seguirá existiendo en el servidor LNbits hasta que expire.';
+
+  @override
+  String get invoice_cleared_from_history => 'Factura ocultada del historial';
 }

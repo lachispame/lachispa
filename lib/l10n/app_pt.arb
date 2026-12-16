@@ -402,5 +402,9 @@
   "session_end_token_revoked_version": "O servidor (última versão conhecida: LNbits {version}) revogou a sua sessão. Inicie sessão novamente.",
   "about_app_version": "Versão do LaChispa: {version}",
   "about_server_version": "Servidor LNbits: {version}",
-  "about_server_version_unknown": "Servidor LNbits: versão desconhecida"
+  "about_server_version_unknown": "Servidor LNbits: versão desconhecida",
+  "clear_pending_invoice": "Ocultar do histórico",
+  "clear_pending_confirm_title": "Ocultar fatura pendente?",
+  "clear_pending_confirm_message": "Esta fatura pendente será ocultada do histórico neste dispositivo. Continuará no servidor LNbits até expirar.",
+  "invoice_cleared_from_history": "Fatura ocultada do histórico"
 }
