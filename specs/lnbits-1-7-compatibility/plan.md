@@ -63,7 +63,7 @@ for more than a short timeout.
 |---|---|---|
 | User and payment correctness | No synthetic tokens or success states; payments unchanged | PASS — spec FR-002/FR-011 |
 | Verify backend contracts | Contracts checked against LNbits 1.7.1 source | PASS — see `contracts/lnbits-api.md` and `research.md` |
-| Security by default | Least-privilege keys, redacted logs, no password persistence | PASS — issues #129–#131 in scope |
+| Security by default | Least-privilege keys, redacted logs, no reversible password storage (opt-in passwords in `FlutterSecureStorage` only) | PASS — issues #129–#131 in scope |
 | Test behavior at boundaries | 401/403/404/429/5xx/timeout/2FA/stale-key cases covered | PASS — tasks include focused tests |
 | Incremental, localized changes | One branch per issue, seven locales, shared Flutter code | PASS — tasks and delivery order |
 

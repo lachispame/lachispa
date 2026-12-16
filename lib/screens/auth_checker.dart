@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../services/user_credentials_service.dart';
 import '../theme/app_tokens.dart';
 import '2start_screen.dart';
 import '4login_screen.dart';
@@ -26,7 +27,11 @@ class _AuthCheckerState extends State<AuthChecker> {
     try {
       print('[AUTH_CHECKER] Starting authentication check...');
       final authProvider = context.read<AuthProvider>();
-      
+
+      // Migrate non-secret account identities and remove legacy reversible
+      // password storage on startup without touching the active session token.
+      await UserCredentialsService.instance.migrateLegacyCredentials();
+
       // Initialize auth provider (this will check for existing session)
       await authProvider.initialize();
       
