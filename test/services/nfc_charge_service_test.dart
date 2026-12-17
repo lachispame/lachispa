@@ -5,15 +5,14 @@ class _FakeHceAdapter implements NfcHceAdapter {
   _FakeHceAdapter({
     this.supported = true,
     this.enabled = true,
-    this.startResult = 'success',
+    this.startResult = true,
   });
 
   bool supported;
   bool enabled;
-  String? startResult;
+  bool startResult;
 
   String? lastContent;
-  bool? lastPersistMessage;
   int startCalls = 0;
   int stopCalls = 0;
 
@@ -24,14 +23,9 @@ class _FakeHceAdapter implements NfcHceAdapter {
   Future<bool> isNfcEnabled() async => enabled;
 
   @override
-  Future<String?> startNfcHce(
-    String content, {
-    String mimeType = 'text/plain',
-    bool persistMessage = false,
-  }) async {
+  Future<bool> startNfcHce(String content) async {
     startCalls++;
     lastContent = content;
-    lastPersistMessage = persistMessage;
     return startResult;
   }
 
@@ -108,11 +102,11 @@ void main() {
       service.dispose();
     });
 
-    test('starts HCE with normalized lightning: URI and persistMessage=false', () async {
+    test('starts HCE with normalized lightning: URI', () async {
       final adapter = _FakeHceAdapter(
         supported: true,
         enabled: true,
-        startResult: 'success',
+        startResult: true,
       );
       final service = NfcChargeService(
         hceAdapter: adapter,
@@ -129,7 +123,6 @@ void main() {
       expect(statuses, [NfcChargeStatus.emulating]);
       expect(adapter.startCalls, 1);
       expect(adapter.lastContent, 'lightning:lnbc10u1p0test');
-      expect(adapter.lastPersistMessage, isFalse);
       expect(service.isHceActive, isTrue);
 
       await service.stopSession();
@@ -139,11 +132,11 @@ void main() {
       service.dispose();
     });
 
-    test('reports hceError when plugin fails to start emulation', () async {
+    test('reports hceError when native service fails to start emulation', () async {
       final adapter = _FakeHceAdapter(
         supported: true,
         enabled: true,
-        startResult: 'failure',
+        startResult: false,
       );
       final service = NfcChargeService(
         hceAdapter: adapter,
