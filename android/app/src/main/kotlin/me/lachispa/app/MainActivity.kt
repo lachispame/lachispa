@@ -1,9 +1,13 @@
 package me.lachispa.app
 
+import android.app.PendingIntent
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.nfc.NfcAdapter
 import android.nfc.cardemulation.CardEmulation
+import android.os.Build
+import android.util.Log
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -11,7 +15,10 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     companion object {
         private const val HCE_CHANNEL = "me.lachispa.app/hce"
+        private const val TAG = "LightningHce"
     }
+
+    private var hceForegroundActive: Boolean = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -36,14 +43,14 @@ class MainActivity : FlutterActivity() {
                         } else {
                             val ok = LightningHceService.setPayload(content)
                             if (ok) {
-                                setPreferredHceService()
+                                enableHceForegroundMode()
                             }
                             result.success(ok)
                         }
                     }
                     "stopNfcHce" -> {
                         LightningHceService.clearPayload()
-                        unsetPreferredHceService()
+                        disableHceForegroundMode()
                         result.success(true)
                     }
                     else -> result.notImplemented()
@@ -51,37 +58,73 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    private fun setPreferredHceService() {
+    private fun enableHceForegroundMode() {
+        hceForegroundActive = true
         try {
             val adapter = NfcAdapter.getDefaultAdapter(this) ?: return
             val cardEmulation = CardEmulation.getInstance(adapter)
-            cardEmulation.setPreferredService(
+            val preferred = cardEmulation.setPreferredService(
                 this,
                 ComponentName(this, LightningHceService::class.java)
             )
-        } catch (_: Exception) {
-            // Best-effort foreground routing preference.
+            Log.d(TAG, "setPreferredService=$preferred")
+
+            // Capture any incidental NFC tag discovery while emulating HCE so
+            // other installed NFC apps cannot steal foreground focus on tap.
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            } else {
+                PendingIntent.FLAG_UPDATE_CURRENT
+            }
+            val intent = Intent(this, javaClass).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            val pendingIntent = PendingIntent.getActivity(this, 0, intent, flags)
+            adapter.enableForegroundDispatch(this, pendingIntent, null, null)
+        } catch (e: Exception) {
+            Log.d(TAG, "enableHceForegroundMode error: ${e.javaClass.simpleName}")
         }
     }
 
-    private fun unsetPreferredHceService() {
+    private fun disableHceForegroundMode() {
+        hceForegroundActive = false
         try {
             val adapter = NfcAdapter.getDefaultAdapter(this) ?: return
-            val cardEmulation = CardEmulation.getInstance(adapter)
-            cardEmulation.unsetPreferredService(this)
+            try {
+                adapter.disableForegroundDispatch(this)
+            } catch (_: Exception) {
+                // Ignore if not enabled.
+            }
+            try {
+                val cardEmulation = CardEmulation.getInstance(adapter)
+                cardEmulation.unsetPreferredService(this)
+            } catch (_: Exception) {
+                // Ignore if already unset.
+            }
         } catch (_: Exception) {
-            // Ignore if already unset or activity is pausing.
+            // Ignore during lifecycle transitions.
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        if (hceForegroundActive && (
+                intent.action == NfcAdapter.ACTION_NDEF_DISCOVERED ||
+                    intent.action == NfcAdapter.ACTION_TECH_DISCOVERED ||
+                    intent.action == NfcAdapter.ACTION_TAG_DISCOVERED
+                )
+        ) {
+            Log.d(TAG, "Suppressed foreground NFC tag intent while HCE active")
+            return
+        }
+        super.onNewIntent(intent)
     }
 
     override fun onPause() {
-        unsetPreferredHceService()
+        disableHceForegroundMode()
         super.onPause()
     }
 
     override fun onDestroy() {
         LightningHceService.clearPayload()
-        unsetPreferredHceService()
+        disableHceForegroundMode()
         super.onDestroy()
     }
 }
