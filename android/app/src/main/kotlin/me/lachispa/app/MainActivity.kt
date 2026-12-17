@@ -43,14 +43,16 @@ class MainActivity : FlutterActivity() {
                         } else {
                             val ok = LightningHceService.setPayload(content)
                             if (ok) {
-                                enableHceForegroundMode()
+                                hceForegroundActive = true
+                                applyHceForegroundMode()
                             }
                             result.success(ok)
                         }
                     }
                     "stopNfcHce" -> {
+                        hceForegroundActive = false
                         LightningHceService.clearPayload()
-                        disableHceForegroundMode()
+                        releaseHceForegroundMode()
                         result.success(true)
                     }
                     else -> result.notImplemented()
@@ -58,8 +60,7 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    private fun enableHceForegroundMode() {
-        hceForegroundActive = true
+    private fun applyHceForegroundMode() {
         try {
             val adapter = NfcAdapter.getDefaultAdapter(this) ?: return
             val cardEmulation = CardEmulation.getInstance(adapter)
@@ -80,12 +81,11 @@ class MainActivity : FlutterActivity() {
             val pendingIntent = PendingIntent.getActivity(this, 0, intent, flags)
             adapter.enableForegroundDispatch(this, pendingIntent, null, null)
         } catch (e: Exception) {
-            Log.d(TAG, "enableHceForegroundMode error: ${e.javaClass.simpleName}")
+            Log.d(TAG, "applyHceForegroundMode error: ${e.javaClass.simpleName}")
         }
     }
 
-    private fun disableHceForegroundMode() {
-        hceForegroundActive = false
+    private fun releaseHceForegroundMode() {
         try {
             val adapter = NfcAdapter.getDefaultAdapter(this) ?: return
             try {
@@ -117,14 +117,22 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (hceForegroundActive) {
+            applyHceForegroundMode()
+        }
+    }
+
     override fun onPause() {
-        disableHceForegroundMode()
+        releaseHceForegroundMode()
         super.onPause()
     }
 
     override fun onDestroy() {
+        hceForegroundActive = false
         LightningHceService.clearPayload()
-        disableHceForegroundMode()
+        releaseHceForegroundMode()
         super.onDestroy()
     }
 }
