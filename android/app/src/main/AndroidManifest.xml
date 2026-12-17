@@ -80,9 +80,9 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- HCE Service for flutter_nfc_hce (NFC Forum Type 4 NDEF Tag) -->
+        <!-- Native HCE Service (NFC Forum Type 4 NDEF Tag) -->
         <service
-            android:name="com.novice.flutter_nfc_hce.KHostApduService"
+            android:name=".LightningHceService"
             android:exported="true"
             android:permission="android.permission.BIND_NFC_SERVICE">
             <intent-filter>

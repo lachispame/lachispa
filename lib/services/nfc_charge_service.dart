@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_nfc_hce/flutter_nfc_hce.dart';
+import 'package:flutter/services.dart';
 import 'package:nfc_manager/nfc_manager.dart';
 import '../core/utils/proxy_config.dart';
 import 'app_info_service.dart';
@@ -52,45 +52,37 @@ class NfcChargeResult {
   const NfcChargeResult(this.status, {this.message, this.tagError});
 }
 
-/// Thin wrapper around `FlutterNfcHce` so unit tests can exercise HCE flows
-/// without native platform channels.
+/// Thin wrapper around the native Android HCE MethodChannel so unit tests can
+/// exercise HCE flows without native platform channels.
 abstract class NfcHceAdapter {
   Future<bool> isNfcHceSupported();
   Future<bool> isNfcEnabled();
-  Future<String?> startNfcHce(
-    String content, {
-    String mimeType = 'text/plain',
-    bool persistMessage = false,
-  });
+  Future<bool> startNfcHce(String content);
   Future<void> stopNfcHce();
 }
 
-class _FlutterNfcHceAdapter implements NfcHceAdapter {
-  final FlutterNfcHce _plugin = FlutterNfcHce();
+class _MethodChannelHceAdapter implements NfcHceAdapter {
+  static const MethodChannel _channel = MethodChannel('me.lachispa.app/hce');
 
   @override
   Future<bool> isNfcHceSupported() async =>
-      await _plugin.isNfcHceSupported() == true;
+      await _channel.invokeMethod<bool>('isNfcHceSupported') == true;
 
   @override
-  Future<bool> isNfcEnabled() async => await _plugin.isNfcEnabled() == true;
+  Future<bool> isNfcEnabled() async =>
+      await _channel.invokeMethod<bool>('isNfcEnabled') == true;
 
   @override
-  Future<String?> startNfcHce(
-    String content, {
-    String mimeType = 'text/plain',
-    bool persistMessage = false,
-  }) {
-    return _plugin.startNfcHce(
-      content,
-      mimeType: mimeType,
-      persistMessage: persistMessage,
-    );
-  }
+  Future<bool> startNfcHce(String content) async =>
+      await _channel.invokeMethod<bool>(
+        'startNfcHce',
+        {'content': content},
+      ) ==
+      true;
 
   @override
   Future<void> stopNfcHce() async {
-    await _plugin.stopNfcHce();
+    await _channel.invokeMethod<bool>('stopNfcHce');
   }
 }
 
@@ -105,7 +97,7 @@ class NfcChargeService {
   NfcChargeService({
     NfcHceAdapter? hceAdapter,
     bool? isAndroidOverride,
-  })  : _hce = hceAdapter ?? _FlutterNfcHceAdapter(),
+  })  : _hce = hceAdapter ?? _MethodChannelHceAdapter(),
         _isAndroidOverride = isAndroidOverride ??
             (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     _configureDio();
@@ -253,16 +245,8 @@ class NfcChargeService {
     // Abort if stopSession() was called during the cooldown window.
     if (!_sessionActive) return;
 
-    final result = await _hce.startNfcHce(
-      normalized,
-      mimeType: 'text/plain',
-      persistMessage: false,
-    );
-
-    final failed = result == null ||
-        result.toLowerCase().contains('fail') ||
-        result.toLowerCase().contains('error');
-    if (failed) {
+    final started = await _hce.startNfcHce(normalized);
+    if (!started) {
       _debugLog('startNfcHce reported failure');
       _sessionActive = false;
       _hceActive = false;
