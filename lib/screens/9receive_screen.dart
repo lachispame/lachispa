@@ -1739,10 +1739,11 @@ class _NfcChargeSheetState extends State<_NfcChargeSheet>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Never leave HCE emulating in the background when the user leaves the app.
+    // Stop HCE when the app actually leaves the foreground (paused/detached).
+    // Do NOT stop on `inactive`, which fires transiently during foreground NFC
+    // dispatch (`onNewIntent`) and would prematurely clear the HCE payload.
     if (widget.mode == NfcReceiveMode.hceWallet &&
         (state == AppLifecycleState.paused ||
-            state == AppLifecycleState.inactive ||
             state == AppLifecycleState.detached)) {
       _service.stopSession();
     }
