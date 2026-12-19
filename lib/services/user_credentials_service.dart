@@ -1,459 +1,550 @@
 import 'dart:convert';
-import 'dart:math';
-import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/saved_user.dart';
 
+void _debugLog(String message) {
+  if (kDebugMode) {
+    print(message);
+  }
+}
+
+/// Manages remembered login accounts and opt-in password persistence.
+///
+/// - Non-secret account metadata (`serverUrl`, `username`, `rememberPassword`,
+///   timestamps) is stored in `SharedPreferences` under [savedAccountsKey].
+/// - Opt-in passwords are stored **exclusively** in `FlutterSecureStorage`
+///   (Android Keystore / `EncryptedSharedPreferences`, iOS Keychain) under a
+///   key derived from `(serverUrl, username)`. Passwords are never written to
+///   `SharedPreferences`, never base64-encoded with a custom scheme, and never
+///   logged.
 class UserCredentialsService {
-  static const String _masterKeyName = 'master_encryption_key';
-  static const String _savedUsersKey = 'saved_users_list';
-  static const _secureStorage = FlutterSecureStorage(
+  static const String legacyMasterKeyName = 'master_encryption_key';
+  static const String legacySavedUsersKey = 'saved_users_list';
+  static const String savedAccountsKey = 'saved_accounts_v2';
+  static const String securePasswordKeyPrefix = 'saved_password_v2_';
+
+  static const FlutterSecureStorage _defaultSecureStorage =
+      FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
-  
-  
-  // Singleton pattern
-  UserCredentialsService._privateConstructor();
-  static final UserCredentialsService instance = UserCredentialsService._privateConstructor();
-  
-  // Generate random salt
-  String _generateSalt() {
-    final random = Random.secure();
-    final bytes = List<int>.generate(32, (i) => random.nextInt(256));
-    return base64Encode(bytes);
+
+  final FlutterSecureStorage _secureStorage;
+
+  UserCredentialsService({FlutterSecureStorage? secureStorage})
+      : _secureStorage = secureStorage ?? _defaultSecureStorage;
+
+  static final UserCredentialsService instance = UserCredentialsService();
+
+  /// Stable `FlutterSecureStorage` key for a `(serverUrl, username)` pair.
+  static String securePasswordKeyFor(String serverUrl, String username) {
+    final digest = sha256
+        .convert(utf8.encode('${serverUrl.trim()}\u0000${username.trim()}'))
+        .toString();
+    return '$securePasswordKeyPrefix$digest';
   }
-  
-  // Get or generate master key for encryption
-  Future<String> _getMasterKey() async {
-    print('[UserCredentialsService] Getting master key...');
-    
-    // Try SecureStorage first
-    String? masterKey = await _secureStorage.read(key: _masterKeyName);
-    
-    if (masterKey == null) {
-      print('[UserCredentialsService] Master key not found in SecureStorage, trying SharedPreferences...');
-      
-      // Fallback to SharedPreferences for web compatibility
+
+  /// Migrates legacy `saved_users_list` entries at startup:
+  /// - Extracts non-secret identities (`serverUrl`, `username`) into
+  ///   `saved_accounts_v2`.
+  /// - Migrates valid legacy passwords where `remember_password == 1` into
+  ///   `FlutterSecureStorage` before deleting the legacy payload.
+  /// - Permanently deletes `saved_users_list` and `master_encryption_key` from
+  ///   both `SharedPreferences` and `FlutterSecureStorage`.
+  ///
+  /// Idempotent and safe on every startup. Never touches session tokens or
+  /// wallet keys.
+  Future<void> migrateLegacyCredentials() async {
+    try {
       final prefs = await SharedPreferences.getInstance();
-      masterKey = prefs.getString(_masterKeyName);
-      
-      if (masterKey == null) {
-        print('[UserCredentialsService] Master key not found, generating new...');
-        // Generate new master key
-        final random = Random.secure();
-        final bytes = List<int>.generate(32, (i) => random.nextInt(256));
-        masterKey = base64Encode(bytes);
-        
-        // Save in both places for maximum compatibility
-        try {
-          await _secureStorage.write(key: _masterKeyName, value: masterKey);
-          print('[UserCredentialsService] Master key saved in SecureStorage');
-        } catch (e) {
-          print('[UserCredentialsService] Could not save in SecureStorage: $e');
+      final hasLegacyUsers = prefs.containsKey(legacySavedUsersKey);
+      final hasLegacyMasterInPrefs = prefs.containsKey(legacyMasterKeyName);
+
+      if (hasLegacyUsers) {
+        final rawLegacy = prefs.getString(legacySavedUsersKey);
+        List<SavedUser>? migratedAccounts;
+        var savedV2 = true;
+
+        if (rawLegacy != null && rawLegacy.isNotEmpty) {
+          try {
+            final decoded = jsonDecode(rawLegacy);
+            if (decoded is List) {
+              final existing = await _getSavedAccountsFromPrefs(prefs);
+              final merged = <String, SavedUser>{
+                for (final account in existing)
+                  _accountKey(account.serverUrl, account.username): account,
+              };
+
+              var migratedCount = 0;
+              for (final entry in decoded) {
+                if (entry is Map<String, dynamic>) {
+                  final parsed = SavedUser.tryFromMap(entry);
+                  if (parsed == null) continue;
+
+                  final key =
+                      _accountKey(parsed.serverUrl, parsed.username);
+                  final current = merged[key];
+                  // Check recency BEFORE writing to FlutterSecureStorage so an
+                  // older legacy entry can never overwrite a newer v2 password.
+                  final winsMerge = current == null ||
+                      _isMoreRecent(parsed.lastLogin, current.lastLogin);
+                  if (!winsMerge) continue;
+
+                  var remembered = false;
+                  if (parsed.rememberPassword) {
+                    final legacyPassword = _extractLegacyPassword(entry);
+                    if (legacyPassword != null && legacyPassword.isNotEmpty) {
+                      try {
+                        await _secureStorage.write(
+                          key: securePasswordKeyFor(
+                            parsed.serverUrl,
+                            parsed.username,
+                          ),
+                          value: legacyPassword,
+                        );
+                        remembered = true;
+                      } catch (e) {
+                        _debugLog(
+                          '[UserCredentialsService] Could not migrate password to secure storage: ${e.runtimeType}',
+                        );
+                      }
+                    }
+                  }
+
+                  merged[key] = parsed.copyWith(rememberPassword: remembered);
+                  migratedCount++;
+                }
+              }
+
+              if (merged.isNotEmpty) {
+                migratedAccounts = merged.values.toList();
+                savedV2 = await _saveAccountsToPrefs(prefs, migratedAccounts);
+              }
+              _debugLog(
+                '[UserCredentialsService] Migrated $migratedCount legacy account identities',
+              );
+            }
+          } catch (e) {
+            // Log only the exception type: FormatException.toString() can
+            // include a source excerpt containing legacy password_hash bytes.
+            _debugLog(
+              '[UserCredentialsService] Corrupt legacy user list discarded during migration: ${e.runtimeType}',
+            );
+          }
         }
-        
-        await prefs.setString(_masterKeyName, masterKey);
-        print('[UserCredentialsService] New master key generated and saved');
-      } else {
-        print('[UserCredentialsService] Master key retrieved from SharedPreferences');
-        
-        // Try to synchronize with SecureStorage
+
+        // Always remove legacy reversible passwords first. If the initial v2
+        // write failed (e.g. near storage quota), retry once now that the
+        // larger legacy payload has been freed.
         try {
-          await _secureStorage.write(key: _masterKeyName, value: masterKey);
-          print('[UserCredentialsService] Master key synchronized with SecureStorage');
+          final removed = await prefs.remove(legacySavedUsersKey);
+          if (!removed) {
+            _debugLog(
+              '[UserCredentialsService] SharedPreferences.remove($legacySavedUsersKey) returned false',
+            );
+          }
         } catch (e) {
-          print('[UserCredentialsService] Could not synchronize with SecureStorage: $e');
+          _debugLog(
+            '[UserCredentialsService] Could not remove legacy user list: ${e.runtimeType}',
+          );
+        }
+        if (!savedV2 && migratedAccounts != null) {
+          await _saveAccountsToPrefs(prefs, migratedAccounts);
         }
       }
-    } else {
-      print('[UserCredentialsService] Master key retrieved from SecureStorage');
-    }
-    
-    return masterKey;
-  }
-  
-  // Encrypt password with salt (using user data as key)
-  Future<Map<String, String>> _encryptPassword(String password, {String? serverUrl, String? username}) async {
-    print('[UserCredentialsService] Starting password encryption...');
-    
-    final salt = _generateSalt();
-    
-    print('[UserCredentialsService] Generated salt');
 
-    // Simple encryption: password + verification hash
-    final verificationHash = sha256.convert(utf8.encode(password + salt)).toString().substring(0, 16);
-    final passwordToEncrypt = password + '||' + verificationHash;
-    final encryptedPassword = base64Encode(utf8.encode(passwordToEncrypt));
-    
-    print('[UserCredentialsService] Encryption completed successfully');
-    
-    return {
-      'passwordHash': encryptedPassword,
-      'salt': salt,
-    };
-  }
-  
-  // Verify password by decrypting the stored one
-  Future<bool> _verifyPassword(String password, String storedEncryptedPassword, String salt, String serverUrl, String username) async {
-    try {
-      final decryptedPassword = await _decryptStoredPassword(storedEncryptedPassword, salt, serverUrl, username);
-      return decryptedPassword == password;
+      if (hasLegacyMasterInPrefs) {
+        try {
+          final removed = await prefs.remove(legacyMasterKeyName);
+          if (!removed) {
+            _debugLog(
+              '[UserCredentialsService] SharedPreferences.remove($legacyMasterKeyName) returned false',
+            );
+          }
+        } catch (e) {
+          _debugLog(
+            '[UserCredentialsService] Could not remove legacy master key from prefs: ${e.runtimeType}',
+          );
+        }
+      }
+
+      // Always attempt to remove the legacy master key from secure storage.
+      // This never touches session or wallet keys.
+      try {
+        await _secureStorage.delete(key: legacyMasterKeyName);
+      } catch (e) {
+        _debugLog(
+          '[UserCredentialsService] Could not delete legacy master key from secure storage: ${e.runtimeType}',
+        );
+      }
     } catch (e) {
-      print('[UserCredentialsService] Error verifying password: $e');
-      return false;
+      _debugLog(
+        '[UserCredentialsService] Error during legacy migration: ${e.runtimeType}',
+      );
     }
   }
-  
-  // Save user credentials with SharedPreferences
+
+  /// Decodes the legacy `base64(password||sha256(password+salt).substring(0,16))`
+  /// format strictly in memory during one-time migration into secure storage.
+  String? _extractLegacyPassword(Map<String, dynamic> entry) {
+    final rawEncoded = entry['password_hash'];
+    final rawSalt = entry['salt'];
+    if (rawEncoded is! String || rawSalt is! String) return null;
+    if (rawEncoded.isEmpty || rawSalt.isEmpty) return null;
+
+    try {
+      final decoded = utf8.decode(base64Decode(rawEncoded));
+      final separatorIndex = decoded.lastIndexOf('||');
+      if (separatorIndex <= 0) return null;
+
+      final password = decoded.substring(0, separatorIndex);
+      final storedHash = decoded.substring(separatorIndex + 2);
+      final expectedHash = sha256
+          .convert(utf8.encode(password + rawSalt))
+          .toString()
+          .substring(0, 16);
+
+      if (storedHash != expectedHash) return null;
+      return password;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Saves opt-in credentials:
+  /// - When [rememberPassword] is `true`, writes [password] exclusively to
+  ///   `FlutterSecureStorage` and stores the non-secret identity in
+  ///   `SharedPreferences`.
+  /// - When [rememberPassword] is `false`, deletes any stored password from
+  ///   `FlutterSecureStorage` and removes the account from remembered users.
   Future<bool> saveUserCredentials({
     required String serverUrl,
     required String username,
     required String password,
     required bool rememberPassword,
   }) async {
+    final cleanServer = serverUrl.trim();
+    final cleanUsername = username.trim();
+    if (cleanServer.isEmpty || cleanUsername.isEmpty) {
+      return false;
+    }
+
     try {
-      print('[UserCredentialsService] Saving credentials for: $username on $serverUrl (remember: $rememberPassword)');
-      
       final prefs = await SharedPreferences.getInstance();
-      
+      final secureKey = securePasswordKeyFor(cleanServer, cleanUsername);
+
       if (!rememberPassword) {
-        // If password is not to be remembered, remove any existing record
-        await _removeUserFromPrefs(prefs, serverUrl, username);
-        print('[UserCredentialsService] User removed because remember=false');
-        return true;
+        try {
+          await _secureStorage.delete(key: secureKey);
+        } catch (e) {
+          _debugLog(
+            '[UserCredentialsService] Could not delete password from secure storage: ${e.runtimeType}',
+          );
+          // Keep metadata intact so a later retry/clear can still locate and
+          // delete the secure-storage entry.
+          return false;
+        }
+        return await _removeAccountFromPrefs(prefs, cleanServer, cleanUsername);
       }
-      
-      // Encrypt password
-      final encryptionData = await _encryptPassword(password, serverUrl: serverUrl, username: username);
-      print('[UserCredentialsService] Password encrypted successfully');
-      
-      // Create user
-      final user = SavedUser(
-        serverUrl: serverUrl,
-        username: username,
-        passwordHash: encryptionData['passwordHash']!,
-        salt: encryptionData['salt']!,
-        rememberPassword: rememberPassword,
-        lastLogin: DateTime.now(),
+
+      if (password.isEmpty) {
+        return false;
+      }
+
+      final accounts = await _getSavedAccountsFromPrefs(prefs);
+      final now = DateTime.now();
+      final existingIndex = accounts.indexWhere(
+        (u) => u.serverUrl == cleanServer && u.username == cleanUsername,
       );
-      
-      // Get current user list
-      final savedUsers = await _getSavedUsersFromPrefs(prefs);
-      
-      // Remove existing user if exists
-      savedUsers.removeWhere((u) => u.serverUrl == serverUrl && u.username == username);
-      
-      // Add new user
-      savedUsers.add(user);
-      
-      // Save updated list
-      await _saveSavedUsersToPrefs(prefs, savedUsers);
-      
-      print('[UserCredentialsService] User saved successfully');
-      
-      // Verify that it was saved correctly
-      final savedUser = await _getUserFromPrefs(prefs, serverUrl, username);
-      if (savedUser != null) {
-        print('[UserCredentialsService] Verification: User saved correctly');
-        print('[UserCredentialsService] - Username: ${savedUser.username}');
-        print('[UserCredentialsService] - ServerUrl: ${savedUser.serverUrl}');
-        print('[UserCredentialsService] - RememberPassword: ${savedUser.rememberPassword}');
+      final isNewAccount = existingIndex < 0;
+
+      // Write the secret exclusively to FlutterSecureStorage first.
+      await _secureStorage.write(key: secureKey, value: password);
+
+      if (existingIndex >= 0) {
+        accounts[existingIndex] = accounts[existingIndex].copyWith(
+          rememberPassword: true,
+          lastLogin: now,
+        );
       } else {
-        print('[UserCredentialsService] ERROR: User not found after saving');
+        accounts.add(
+          SavedUser(
+            serverUrl: cleanServer,
+            username: cleanUsername,
+            rememberPassword: true,
+            lastLogin: now,
+            createdAt: now,
+          ),
+        );
       }
-      
-      return true;
+
+      final metadataSaved = await _saveAccountsToPrefs(prefs, accounts);
+      if (!metadataSaved && isNewAccount) {
+        // Roll back the newly written secret so it is never left untracked.
+        try {
+          await _secureStorage.delete(key: secureKey);
+        } catch (_) {}
+      }
+      return metadataSaved;
     } catch (e) {
-      print('[UserCredentialsService] Error saving credentials: $e');
+      _debugLog(
+        '[UserCredentialsService] Error saving credentials: ${e.runtimeType}',
+      );
       return false;
     }
   }
-  
-  // Get saved users for a server
+
+  /// Retrieves a saved opt-in password from `FlutterSecureStorage`.
+  /// Returns `null` if the user has not opted in or no secret is stored.
+  Future<String?> getSavedPassword(String serverUrl, String username) async {
+    final cleanServer = serverUrl.trim();
+    final cleanUsername = username.trim();
+    if (cleanServer.isEmpty || cleanUsername.isEmpty) return null;
+
+    try {
+      final user = await getUserInfo(cleanServer, cleanUsername);
+      if (user == null || !user.rememberPassword) {
+        return null;
+      }
+      return await _secureStorage.read(
+        key: securePasswordKeyFor(cleanServer, cleanUsername),
+      );
+    } catch (e) {
+      _debugLog(
+        '[UserCredentialsService] Error reading saved password: ${e.runtimeType}',
+      );
+      return null;
+    }
+  }
+
+  /// Returns remembered accounts for [serverUrl], most recently used first.
   Future<List<SavedUser>> getSavedUsers(String serverUrl) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final users = await _getSavedUsersFromPrefs(prefs);
-      return users.where((user) => user.serverUrl == serverUrl && user.rememberPassword).toList();
+      final accounts = await _getSavedAccountsFromPrefs(prefs);
+      final filtered = accounts
+          .where((user) => user.serverUrl == serverUrl && user.rememberPassword)
+          .toList();
+      filtered.sort((a, b) => _compareRecency(b, a));
+      return filtered;
     } catch (e) {
-      print('[UserCredentialsService] Error getting users: $e');
+      _debugLog(
+        '[UserCredentialsService] Error getting users: ${e.runtimeType}',
+      );
       return [];
     }
   }
-  
-  // Search users by username pattern
-  Future<List<SavedUser>> searchUsers(String serverUrl, String usernamePattern) async {
+
+  /// Searches remembered accounts on [serverUrl] matching [usernamePattern].
+  Future<List<SavedUser>> searchUsers(
+    String serverUrl,
+    String usernamePattern,
+  ) async {
     try {
+      final users = await getSavedUsers(serverUrl);
       if (usernamePattern.isEmpty) {
-        return await getSavedUsers(serverUrl);
+        return users;
       }
-      
-      final prefs = await SharedPreferences.getInstance();
-      final users = await _getSavedUsersFromPrefs(prefs);
-      
-      return users.where((user) => 
-        user.serverUrl == serverUrl && 
-        user.rememberPassword && 
-        user.username.toLowerCase().contains(usernamePattern.toLowerCase())
-      ).toList();
+      final query = usernamePattern.toLowerCase();
+      return users
+          .where((user) => user.username.toLowerCase().contains(query))
+          .toList();
     } catch (e) {
-      print('[UserCredentialsService] Error searching users: $e');
+      _debugLog(
+        '[UserCredentialsService] Error searching users: ${e.runtimeType}',
+      );
       return [];
     }
   }
-  
-  // Get decrypted password for a user
-  Future<String?> getDecryptedPassword(String serverUrl, String username) async {
-    try {
-      print('[UserCredentialsService] Looking for password for: $username on $serverUrl');
-      final prefs = await SharedPreferences.getInstance();
-      final user = await _getUserFromPrefs(prefs, serverUrl, username);
-      
-      if (user == null) {
-        print('[UserCredentialsService] User not found in prefs');
-        return null;
-      }
-      
-      print('[UserCredentialsService] User found. RememberPassword: ${user.rememberPassword}');
-      
-      if (!user.rememberPassword) {
-        print('[UserCredentialsService] User does not have remember_password enabled');
-        return null;
-      }
-      
-      // Decrypt password
-      print('[UserCredentialsService] Starting decryption process...');
-      final decryptedPassword = await _decryptStoredPassword(user.passwordHash, user.salt, serverUrl, username);
-      
-      if (decryptedPassword != null) {
-        print('[UserCredentialsService] Password decrypted successfully');
-        // DO NOT print the real password for security
-        return decryptedPassword;
-      } else {
-        print('[UserCredentialsService] Could not decrypt password');
-        return null;
-      }
-    } catch (e) {
-      print('[UserCredentialsService] Error getting password: $e');
-      return null;
-    }
-  }
-  
-  // Private method to decrypt stored password
-  Future<String?> _decryptStoredPassword(String encryptedPassword, String salt, String serverUrl, String username) async {
-    try {
-      print('[UserCredentialsService] Starting password decryption...');
 
-      // Decrypt: decode base64 and extract password
-      final decryptedData = utf8.decode(base64Decode(encryptedPassword));
-
-      // Separate password and verification hash
-      if (decryptedData.contains('||')) {
-        final parts = decryptedData.split('||');
-        if (parts.length == 2) {
-          final password = parts[0];
-          final storedVerificationHash = parts[1];
-          
-          // Recreate verification hash. Never log the stored or expected
-          // hash: both are derived from the password and salt.
-          final expectedVerificationHash = sha256.convert(utf8.encode(password + salt)).toString().substring(0, 16);
-          
-          // Verify that verification hash matches
-          if (storedVerificationHash == expectedVerificationHash) {
-            print('[UserCredentialsService] Verification hash correct');
-            print('[UserCredentialsService] Decryption completed successfully');
-            return password;
-          } else {
-            print('[UserCredentialsService] Verification hash does not match - possible data corruption');
-            return null;
-          }
-        } else {
-          print('[UserCredentialsService] Invalid data format - expected 2 parts, found ${parts.length}');
-          return null;
-        }
-      } else {
-        print('[UserCredentialsService] Separator || not found in decrypted data');
-        return null;
-      }
-    } catch (e) {
-      print('[UserCredentialsService] Error decrypting password: $e');
-      return null;
-    }
-  }
-  
-  // Verify saved credentials
-  Future<bool> verifyStoredCredentials(String serverUrl, String username, String password) async {
+  /// Returns username suggestions for [serverUrl] matching [partialUsername].
+  Future<List<String>> getUserSuggestions(
+    String serverUrl,
+    String partialUsername,
+  ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final user = await _getUserFromPrefs(prefs, serverUrl, username);
-      if (user == null) {
-        return false;
-      }
-      
-      return await _verifyPassword(password, user.passwordHash, user.salt, serverUrl, username);
-    } catch (e) {
-      print('[UserCredentialsService] Error verifying credentials: $e');
-      return false;
-    }
-  }
-  
-  // Update last login
-  Future<void> updateLastLogin(String serverUrl, String username) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final users = await _getSavedUsersFromPrefs(prefs);
-      
-      for (int i = 0; i < users.length; i++) {
-        if (users[i].serverUrl == serverUrl && users[i].username == username) {
-          users[i] = users[i].copyWith(lastLogin: DateTime.now());
-          break;
-        }
-      }
-      
-      await _saveSavedUsersToPrefs(prefs, users);
-    } catch (e) {
-      print('[UserCredentialsService] Error updating last login: $e');
-    }
-  }
-  
-  // Update remember password configuration
-  Future<bool> updateRememberPassword(String serverUrl, String username, bool remember) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final users = await _getSavedUsersFromPrefs(prefs);
-      
-      for (int i = 0; i < users.length; i++) {
-        if (users[i].serverUrl == serverUrl && users[i].username == username) {
-          users[i] = users[i].copyWith(rememberPassword: remember);
-          await _saveSavedUsersToPrefs(prefs, users);
-          return true;
-        }
-      }
-      
-      return false;
-    } catch (e) {
-      print('[UserCredentialsService] Error updating remember password: $e');
-      return false;
-    }
-  }
-  
-  // Delete user credentials
-  Future<bool> deleteUserCredentials(String serverUrl, String username) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await _removeUserFromPrefs(prefs, serverUrl, username);
-      return true;
-    } catch (e) {
-      print('[UserCredentialsService] Error deleting credentials: $e');
-      return false;
-    }
-  }
-  
-  // Clear all credentials
-  Future<void> clearAllCredentials() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_savedUsersKey);
-      await prefs.remove(_masterKeyName); // Also clear master key from SharedPreferences
-      await _secureStorage.delete(key: _masterKeyName);
-    } catch (e) {
-      print('[UserCredentialsService] Error clearing credentials: $e');
-    }
-  }
-  
-  // Method to get user suggestions while typing
-  Future<List<String>> getUserSuggestions(String serverUrl, String partialUsername) async {
-    try {
-      print('[UserCredentialsService] Getting suggestions for: "$partialUsername" on $serverUrl');
-      
-      if (partialUsername.isEmpty) {
-        final users = await getSavedUsers(serverUrl);
-        print('[UserCredentialsService] Users found (empty query): ${users.length}');
-        return users.map((user) => user.username).toList();
-      }
-      
-      final users = await searchUsers(serverUrl, partialUsername);
-      print('[UserCredentialsService] Users found (search): ${users.length}');
-      for (final user in users) {
-        print('[UserCredentialsService] - ${user.username} (remember: ${user.rememberPassword})');
-      }
-      
+      final users = partialUsername.isEmpty
+          ? await getSavedUsers(serverUrl)
+          : await searchUsers(serverUrl, partialUsername);
       return users.map((user) => user.username).toList();
     } catch (e) {
-      print('[UserCredentialsService] Error getting suggestions: $e');
+      _debugLog(
+        '[UserCredentialsService] Error getting suggestions: ${e.runtimeType}',
+      );
       return [];
     }
   }
-  
-  // Method to get complete user information
+
+  /// Returns non-secret account metadata for `(serverUrl, username)`.
   Future<SavedUser?> getUserInfo(String serverUrl, String username) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return await _getUserFromPrefs(prefs, serverUrl, username);
-    } catch (e) {
-      print('[UserCredentialsService] Error getting user information: $e');
-      return null;
-    }
-  }
-  
-  // Debug method: get all users
-  Future<List<SavedUser>> getAllUsers() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      return await _getSavedUsersFromPrefs(prefs);
-    } catch (e) {
-      print('[UserCredentialsService] Error getting all users: $e');
-      return [];
-    }
-  }
-  
-  // Helper methods for SharedPreferences
-  Future<List<SavedUser>> _getSavedUsersFromPrefs(SharedPreferences prefs) async {
-    try {
-      final usersJson = prefs.getString(_savedUsersKey);
-      if (usersJson == null) return [];
-      
-      final usersList = jsonDecode(usersJson) as List;
-      return usersList.map((json) => SavedUser.fromMap(json)).toList();
-    } catch (e) {
-      print('[UserCredentialsService] Error getting users from prefs: $e');
-      return [];
-    }
-  }
-  
-  Future<void> _saveSavedUsersToPrefs(SharedPreferences prefs, List<SavedUser> users) async {
-    try {
-      final usersJson = jsonEncode(users.map((user) => user.toMap()).toList());
-      await prefs.setString(_savedUsersKey, usersJson);
-    } catch (e) {
-      print('[UserCredentialsService] Error saving users to prefs: $e');
-    }
-  }
-  
-  Future<SavedUser?> _getUserFromPrefs(SharedPreferences prefs, String serverUrl, String username) async {
-    try {
-      final users = await _getSavedUsersFromPrefs(prefs);
-      for (final user in users) {
+      final accounts = await _getSavedAccountsFromPrefs(prefs);
+      for (final user in accounts) {
         if (user.serverUrl == serverUrl && user.username == username) {
           return user;
         }
       }
       return null;
     } catch (e) {
-      print('[UserCredentialsService] Error getting user from prefs: $e');
+      _debugLog(
+        '[UserCredentialsService] Error getting user info: ${e.runtimeType}',
+      );
       return null;
     }
   }
-  
-  Future<void> _removeUserFromPrefs(SharedPreferences prefs, String serverUrl, String username) async {
+
+  /// Removes a single account's metadata and its secure-storage password.
+  /// Keeps metadata intact and returns `false` if secure deletion fails so
+  /// the secret remains discoverable for retry.
+  Future<bool> deleteUserCredentials(String serverUrl, String username) async {
     try {
-      final users = await _getSavedUsersFromPrefs(prefs);
-      users.removeWhere((user) => user.serverUrl == serverUrl && user.username == username);
-      await _saveSavedUsersToPrefs(prefs, users);
+      await _secureStorage.delete(
+        key: securePasswordKeyFor(serverUrl, username),
+      );
+      final prefs = await SharedPreferences.getInstance();
+      return await _removeAccountFromPrefs(prefs, serverUrl, username);
     } catch (e) {
-      print('[UserCredentialsService] Error removing user from prefs: $e');
+      _debugLog(
+        '[UserCredentialsService] Error deleting account: ${e.runtimeType}',
+      );
+      return false;
     }
+  }
+
+  /// Clears all remembered accounts and their stored passwords without touching
+  /// session tokens or wallet keys. Accounts whose secure deletion fails are
+  /// retained in metadata so a future retry can still remove them.
+  Future<void> clearAllCredentials() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final accounts = await _getSavedAccountsFromPrefs(prefs);
+      final failedDeletions = <SavedUser>[];
+      for (final account in accounts) {
+        try {
+          await _secureStorage.delete(
+            key: securePasswordKeyFor(account.serverUrl, account.username),
+          );
+        } catch (e) {
+          _debugLog(
+            '[UserCredentialsService] Failed to delete secure password during clear: ${e.runtimeType}',
+          );
+          failedDeletions.add(account);
+        }
+      }
+      if (failedDeletions.isEmpty) {
+        try {
+          final removed = await prefs.remove(savedAccountsKey);
+          if (!removed) {
+            _debugLog(
+              '[UserCredentialsService] SharedPreferences.remove($savedAccountsKey) returned false',
+            );
+          }
+        } catch (e) {
+          _debugLog(
+            '[UserCredentialsService] Could not remove saved accounts: ${e.runtimeType}',
+          );
+        }
+      } else {
+        await _saveAccountsToPrefs(prefs, failedDeletions);
+      }
+      try {
+        await prefs.remove(legacySavedUsersKey);
+      } catch (_) {}
+      try {
+        await prefs.remove(legacyMasterKeyName);
+      } catch (_) {}
+      try {
+        await _secureStorage.delete(key: legacyMasterKeyName);
+      } catch (_) {}
+    } catch (e) {
+      _debugLog(
+        '[UserCredentialsService] Error clearing accounts: ${e.runtimeType}',
+      );
+    }
+  }
+
+  Future<List<SavedUser>> getAllUsers() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return await _getSavedAccountsFromPrefs(prefs);
+    } catch (e) {
+      _debugLog(
+        '[UserCredentialsService] Error getting all users: ${e.runtimeType}',
+      );
+      return [];
+    }
+  }
+
+  String _accountKey(String serverUrl, String username) =>
+      '$serverUrl\u0000$username';
+
+  bool _isMoreRecent(DateTime? candidate, DateTime? current) {
+    if (candidate == null) return false;
+    if (current == null) return true;
+    return candidate.isAfter(current);
+  }
+
+  int _compareRecency(SavedUser a, SavedUser b) {
+    final aTime = a.lastLogin ?? a.createdAt;
+    final bTime = b.lastLogin ?? b.createdAt;
+    return aTime.compareTo(bTime);
+  }
+
+  Future<List<SavedUser>> _getSavedAccountsFromPrefs(
+    SharedPreferences prefs,
+  ) async {
+    try {
+      final raw = prefs.getString(savedAccountsKey);
+      if (raw == null || raw.isEmpty) return [];
+
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+
+      final accounts = <SavedUser>[];
+      for (final item in decoded) {
+        if (item is Map<String, dynamic>) {
+          final parsed = SavedUser.tryFromMap(item);
+          if (parsed != null) {
+            accounts.add(parsed);
+          }
+        }
+      }
+      return accounts;
+    } catch (e) {
+      _debugLog(
+        '[UserCredentialsService] Error reading saved accounts: ${e.runtimeType}',
+      );
+      return [];
+    }
+  }
+
+  Future<bool> _saveAccountsToPrefs(
+    SharedPreferences prefs,
+    List<SavedUser> accounts,
+  ) async {
+    try {
+      final encoded = jsonEncode(accounts.map((u) => u.toMap()).toList());
+      return await prefs.setString(savedAccountsKey, encoded);
+    } catch (e) {
+      _debugLog(
+        '[UserCredentialsService] Error writing saved accounts: ${e.runtimeType}',
+      );
+      return false;
+    }
+  }
+
+  Future<bool> _removeAccountFromPrefs(
+    SharedPreferences prefs,
+    String serverUrl,
+    String username,
+  ) async {
+    final accounts = await _getSavedAccountsFromPrefs(prefs);
+    accounts.removeWhere(
+      (user) => user.serverUrl == serverUrl && user.username == username,
+    );
+    return await _saveAccountsToPrefs(prefs, accounts);
   }
 }

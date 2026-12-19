@@ -165,11 +165,15 @@ reports. Absence or failure is non-fatal.
 ## Decision 8 — Security items
 
 - Passwords: `UserCredentialsService` base64-encodes `password||hash` in
-  `SharedPreferences`; that is reversible, not encryption. Remove password
-  persistence; keep the session token and wallet keys in secure storage. Migrate
-  the non-secret identities (`username`, `serverUrl`) and delete
-  `saved_users_list` and `master_encryption_key` at startup/session restore
-  after the upgrade, without waiting for a new login.
+  `SharedPreferences`; that is reversible, not encryption. Remove reversible
+  `SharedPreferences` password storage and `master_encryption_key`, while
+  keeping the 5-day local session expiry in `AuthService` and opt-in
+  "Remember password" backed exclusively by `FlutterSecureStorage` (Keystore /
+  Keychain) plus native OS `AutofillGroup` hints. At startup/session restore,
+  migrate non-secret identities (`username`, `serverUrl`) to `saved_accounts_v2`,
+  migrate valid legacy opt-in passwords (`remember_password == 1`) into
+  `FlutterSecureStorage`, and permanently delete `saved_users_list` and
+  `master_encryption_key` without touching session tokens or wallet keys.
 - Logging: the `LogInterceptor` in `wallet_service.dart` already disables bodies
   and headers, so it is not the leak. The real problems are
   `invoice_service.dart`, which logs headers (including `X-API-KEY`) on Android
@@ -194,8 +198,10 @@ the auth hotfix.
 1. **Cookie challenge**: manual parsing, no new dependency.
 2. **Enrollment**: included in #122 (spec FR-003); `verify` and `setup/confirm`
    share the same screen flow.
-3. **Saved passwords**: remove now as part of #129; do not carry the legacy
-   format forward.
+3. **Saved passwords**: remove reversible `SharedPreferences` storage in #129;
+   keep opt-in "Remember password" exclusively in `FlutterSecureStorage`
+   (Keystore/Keychain) and migrate valid opt-in entries at startup before
+   deleting the legacy payload.
 
 ## References
 

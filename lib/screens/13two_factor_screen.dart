@@ -10,7 +10,11 @@ import '6home_screen.dart';
 
 /// TOTP verification and first-time enrollment for LNbits 1.7.
 class TwoFactorScreen extends StatefulWidget {
-  const TwoFactorScreen({super.key});
+  const TwoFactorScreen({super.key, this.onAuthenticated});
+
+  /// Optional callback invoked once 2FA (and any recovery acknowledgement)
+  /// completes, allowing the caller to persist opt-in credentials cleanly.
+  final Future<void> Function()? onAuthenticated;
 
   @override
   State<TwoFactorScreen> createState() => _TwoFactorScreenState();
@@ -97,9 +101,9 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
       _codeController.text.trim(),
     );
     if (!mounted) return;
-    setState(() => _isSubmitting = false);
 
     if (!success) {
+      setState(() => _isSubmitting = false);
       final l10n = AppLocalizations.of(context)!;
       final failureReason = provider.failureReason;
       if (failureReason == LoginFailureReason.twoFactorChallengeExpired) {
@@ -138,6 +142,12 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
         Navigator.of(context).pop();
         return;
       }
+    }
+
+    if (widget.onAuthenticated != null) {
+      try {
+        await widget.onAuthenticated!().timeout(const Duration(seconds: 5));
+      } catch (_) {}
     }
 
     if (!mounted) return;

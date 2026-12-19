@@ -93,16 +93,20 @@ Existing `WalletInfo` plus recovery metadata (no secret duplication).
 
 No local credential deletion. No unbounded loop.
 
-## SavedUser (legacy, to be retired)
+## SavedUser (migrated in #129)
 
-Current `UserCredentialsService` record: `username`, `serverUrl`, `passwordHash`
+Legacy `UserCredentialsService` record: `username`, `serverUrl`, `passwordHash`
 (base64 of `password||hash`), `salt`, `rememberPassword`.
 
-**Migration (#129)**: stop writing passwords; migrate the non-secret identities
-(`username`, `serverUrl`) and delete `saved_users_list` and
-`master_encryption_key` at startup/session restore after the upgrade, without
-waiting for the user to log in again. Keep session token and wallet keys.
-"Remember password" becomes "keep me signed in" (session persistence).
+**Migration (#129)**: stop writing passwords to `SharedPreferences` and remove
+custom base64 encoding and `master_encryption_key`. Migrate non-secret
+identities (`username`, `serverUrl`, `rememberPassword`, timestamps) into
+`saved_accounts_v2`, migrate valid opt-in passwords (`remember_password == 1`)
+into `FlutterSecureStorage` (Android Keystore / `EncryptedSharedPreferences`,
+iOS Keychain), and permanently delete `saved_users_list` and
+`master_encryption_key` at startup/session restore without touching the 5-day
+session token or wallet keys. Keep opt-in "Remember password" backed
+exclusively by `FlutterSecureStorage`, alongside native OS Autofill hints.
 
 ## Entity relationships
 
