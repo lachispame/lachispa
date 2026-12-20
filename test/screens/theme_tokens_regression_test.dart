@@ -114,7 +114,7 @@ void main() {
         'CurrencySettingsScreen styles SATS with t.textAccent in ${entry.key} theme',
         (tester) async {
           final theme = entry.value;
-          final expectedAccent = theme.extension<AppTokens>()!.textAccent;
+          final tokens = theme.extension<AppTokens>()!;
 
           await tester.pumpWidget(
             _wrapWithTheme(theme, const CurrencySettingsScreen()),
@@ -122,8 +122,11 @@ void main() {
           await tester.pumpAndSettle();
 
           final satsText = tester.widget<Text>(find.text('SATS'));
-          expect(satsText.style?.color, equals(expectedAccent));
+          expect(satsText.style?.color, equals(tokens.textAccent));
           expect(satsText.style?.color, isNot(equals(const Color(0xFFFFD700))));
+
+          final symbolText = tester.widget<Text>(find.text('sats'));
+          expect(symbolText.style?.color, equals(tokens.textPrimary));
         },
       );
     }

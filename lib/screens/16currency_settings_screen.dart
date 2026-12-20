@@ -984,7 +984,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                     fontSize: 12,
                           fontWeight: FontWeight.w500,
                           color: isFirst
-                              ? t.textAccent
+                              ? t.textPrimary
                               : t.textPrimary.withValues(alpha: 0.7),
                         ),
                       ),
