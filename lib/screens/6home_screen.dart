@@ -482,7 +482,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     final displaySequence = currencyProvider.displaySequence;
     if (displaySequence.isEmpty) return null;
     
-    final currency = displaySequence[_currentCurrencyIndex];
+    final currency = displaySequence[_currentCurrencyIndex % displaySequence.length];
     
     // Only show sats below when we're in another currency
     if (currency == 'sats') {
@@ -499,7 +499,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       return isMobile ? 36 : 42; // Default to sats size
     }
     
-    final currency = displaySequence[_currentCurrencyIndex];
+    final currency = displaySequence[_currentCurrencyIndex % displaySequence.length];
     
     // For sats, use normal size
     if (currency == 'sats') {
@@ -1258,7 +1258,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                       final displaySequence = currencyProvider.displaySequence;
                                       final currencyCode = displaySequence.isEmpty
                                           ? 'sats'
-                                          : displaySequence[_currentCurrencyIndex];
+                                          : displaySequence[_currentCurrencyIndex % displaySequence.length];
 
                                       Widget balanceContent;
                                       if (walletProvider.primaryWallet == null) {

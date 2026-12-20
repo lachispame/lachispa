@@ -51,6 +51,9 @@ class _FakeWalletService extends WalletService {
 
 class _FakeCurrencySettingsProvider extends CurrencySettingsProvider {
   @override
+  List<String> get displaySequence => const ['sats', 'USD'];
+
+  @override
   Future<String> convertSatsToFiat(int sats, String targetCurrency) async {
     return '0.50';
   }
