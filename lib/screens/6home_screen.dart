@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
-import 'dart:math' as math;
+import 'deposit_spark_controller.dart';
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../providers/language_provider.dart';
@@ -48,13 +49,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   
   // Transaction detector
   final TransactionDetector _transactionDetector = TransactionDetector();
-  late StreamSubscription _sparkSubscription;
+  StreamSubscription? _sparkSubscription;
   
   // Staggered animations
   late AnimationController _staggerController;
   late AnimationController _flashController;
   late AnimationController _glowController;
-  late AnimationController _sparkController;
+  late final Ticker _sparkTicker;
   late AnimationController _celebrationController;
   late Animation<double> _headerAnimation;
   late Animation<double> _userInfoAnimation;
@@ -67,10 +68,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   
   // Spark effects system
   bool _showDepositSpark = false;
-  late Timer _sparkTimer;
-  final List<Particle> _particles = [];
-  final List<_PizzaSparkParticle> _pizzaParticles = [];
-  final math.Random _random = math.Random();
+  Duration _lastSparkElapsed = Duration.zero;
+  final DepositSparkController _depositSpark = DepositSparkController();
   
   // Interactive states
   bool _sendButtonPressed = false;
@@ -83,7 +82,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     
     _setupAnimations();
     _startAnimations();
-    _setupSparkTimer();
     
     // Initialize after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -117,11 +115,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       vsync: this,
     );
     
-    // Spark animation controller - 60 FPS (16ms)
-    _sparkController = AnimationController(
-      duration: const Duration(milliseconds: 16),
-      vsync: this,
-    )..repeat();
+    // Spark ticker - vsync-driven only while a deposit spark is active
+    _sparkTicker = createTicker(_onSparkTick);
     
     // Flash controller for currency change
     _flashController = AnimationController(
@@ -214,15 +209,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _staggerController.forward();
   }
   
-  void _setupSparkTimer() {
-    // Timer to update particles at 60 FPS (16.67ms) - only for deposits
-    _sparkTimer = Timer.periodic(const Duration(milliseconds: 16), (timer) {
-      if (mounted) {
-        _updateParticles();
-      }
-    });
-  }
-
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -230,11 +216,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _staggerController.dispose();
     _flashController.dispose();
     _glowController.dispose();
-    _sparkController.dispose();
+    _sparkTicker.dispose();
     _celebrationController.dispose();
-    _sparkTimer.cancel();
-    _sparkSubscription.cancel();
-    _particles.clear(); // Memory leak prevention
+    _depositSpark.dispose();
+    _sparkSubscription?.cancel();
     super.dispose();
   }
 
@@ -642,48 +627,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     print('[HOME_SCREEN] Activating deposit spark!');
     final isPizzaDay = context.read<ThemeProvider>().current == AppTheme.pizzaday;
 
-    final sparkCount = _random.nextInt(6) + 5;
-    for (int spark = 0; spark < sparkCount; spark++) {
-      final screenSize = MediaQuery.of(context).size;
-      final x = _random.nextDouble() * screenSize.width;
-      final y = _random.nextDouble() * screenSize.height;
+    _depositSpark.start(
+      screenSize: MediaQuery.of(context).size,
+      isPizzaDay: isPizzaDay,
+      onTimeout: _stopDepositSpark,
+    );
 
-      if (isPizzaDay) {
-        final pizzaCount = _random.nextInt(3) + 2;
-        for (int i = 0; i < pizzaCount; i++) {
-          _pizzaParticles.add(_PizzaSparkParticle(x, y, _random));
-        }
-      } else {
-        final particleCount = _random.nextInt(31) + 20;
-        for (int i = 0; i < particleCount; i++) {
-          _particles.add(Particle(x, y, _random));
-        }
-      }
+    if (!_sparkTicker.isActive) {
+      _lastSparkElapsed = Duration.zero;
+      _sparkTicker.start();
     }
 
-    setState(() {
-      _showDepositSpark = true;
-    });
+    if (!_showDepositSpark) {
+      setState(() {
+        _showDepositSpark = true;
+      });
+    }
 
     // Activate deposit celebration
     depositCelebration();
-
-    // Auto-hide after 3 seconds with automatic cleanup
-    Timer(const Duration(seconds: 3), () {
-      if (mounted) {
-        setState(() {
-          _showDepositSpark = false;
-        });
-        _particles.clear();
-        _pizzaParticles.clear();
-      }
-    });
   }
-  
+
   // Celebration animation for deposits
   void depositCelebration() {
     if (!mounted) return;
-    
+
     // Balance card scale animation: 1.0 → 1.05 → 1.0
     _celebrationController.reset();
     _celebrationController.forward().then((_) {
@@ -692,19 +660,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       }
     });
   }
-  
-  void _updateParticles() {
-    if (!mounted) return;
-    setState(() {
-      _particles.removeWhere((particle) {
-        particle.update();
-        return !particle.isAlive;
+
+  void _onSparkTick(Duration elapsed) {
+    final dt = elapsed - _lastSparkElapsed;
+    _lastSparkElapsed = elapsed;
+    if (!_depositSpark.tick(dt)) {
+      _stopDepositSpark();
+    }
+  }
+
+  void _stopDepositSpark() {
+    if (_sparkTicker.isActive) {
+      _sparkTicker.stop();
+    }
+    _lastSparkElapsed = Duration.zero;
+    if (mounted && _showDepositSpark) {
+      setState(() {
+        _showDepositSpark = false;
       });
-      _pizzaParticles.removeWhere((p) {
-        p.update();
-        return !p.isAlive;
-      });
-    });
+    }
   }
   
   // Method for manual testing
@@ -909,15 +883,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                           context.read<ThemeProvider>().current != AppTheme.pizzaday)
                         Positioned.fill(
                           child: IgnorePointer(
-                            child: AnimatedBuilder(
-                              animation: _sparkController,
-                              builder: (context, child) {
-                                return CustomPaint(
-                                  painter: SparkPainter(_particles),
-                                  size: Size.infinite,
-                                  willChange: true,
-                                );
-                              },
+                            child: CustomPaint(
+                              painter: SparkPainter(
+                                _depositSpark.particles,
+                                repaint: _depositSpark,
+                              ),
+                              size: Size.infinite,
+                              willChange: true,
                             ),
                           ),
                         ),
@@ -925,15 +897,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                           context.read<ThemeProvider>().current == AppTheme.pizzaday)
                         Positioned.fill(
                           child: IgnorePointer(
-                            child: Stack(
-                              children: _pizzaParticles.map((p) => Positioned(
-                                left: p.x - p.size / 2,
-                                top: p.y - p.size / 2,
-                                child: Opacity(
-                                  opacity: p.opacity.clamp(0.0, 1.0),
-                                  child: Text('🍕', style: TextStyle(fontSize: p.size)),
-                                ),
-                              )).toList(),
+                            child: AnimatedBuilder(
+                              animation: _depositSpark,
+                              builder: (context, child) {
+                                return Stack(
+                                  children: _depositSpark.pizzaParticles
+                                      .map((p) => Positioned(
+                                            left: p.x - p.size / 2,
+                                            top: p.y - p.size / 2,
+                                            child: Opacity(
+                                              opacity: p.opacity.clamp(0.0, 1.0),
+                                              child: Text(
+                                                '🍕',
+                                                style: TextStyle(fontSize: p.size),
+                                              ),
+                                            ),
+                                          ))
+                                      .toList(),
+                                );
+                              },
                             ),
                           ),
                         ),
@@ -2301,46 +2283,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
 }
 
-class Particle {
-  double x;
-  double y;
-  final double size;
-  double speedX;
-  double speedY;
-  double life;
-  final double decay;
-  final double maxLife;
-
-  Particle(this.x, this.y, math.Random random) :
-    size = (random.nextDouble() * 3 + 1.0), // 1-4px as specified
-    speedX = (random.nextDouble() - 0.5) * (2 + random.nextDouble() * 4),
-    speedY = (random.nextDouble() - 0.5) * (2 + random.nextDouble() * 4),
-    life = 100, // Life 100 frames
-    maxLife = 100,
-    decay = random.nextDouble() * 1.5 + 0.5;
-
-  void update() {
-    x += speedX;
-    y += speedY;
-    life -= decay;
-    speedX *= 0.99; // Gradual deceleration
-    speedY *= 0.99;
-  }
-
-  bool get isAlive => life > 0;
-  
-  // EaseOutQuart curve for smooth fading (optimized)
-  double get opacity {
-    if (life <= 0) return 0.0;
-    final normalizedLife = life / maxLife;
-    return math.min(1.0, 1 - math.pow(1 - normalizedLife, 4).toDouble());
-  }
-}
-
 class SparkPainter extends CustomPainter {
-  final List<Particle> particles;
+  final List<SparkParticle> particles;
 
-  SparkPainter(this.particles);
+  SparkPainter(this.particles, {super.repaint});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2388,10 +2334,7 @@ class SparkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant SparkPainter oldDelegate) {
-    // Only repaint if particle count changed (optimization)
-    return particles.length != oldDelegate.particles.length;
-  }
+  bool shouldRepaint(covariant SparkPainter oldDelegate) => false;
 }
 
 class _PizzaDoughPainter extends CustomPainter {
@@ -2458,25 +2401,4 @@ class _PizzaDoughPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PizzaDoughPainter _) => false;
-}
-
-class _PizzaSparkParticle {
-  double x, y, opacity, vx, vy;
-  final double size;
-
-  _PizzaSparkParticle(this.x, this.y, math.Random rnd)
-      : vx = (rnd.nextDouble() - 0.5) * 8,
-        vy = -(rnd.nextDouble() * 5 + 3),
-        opacity = 1.0,
-        size = 22 + rnd.nextDouble() * 26;
-
-  void update() {
-    x += vx;
-    y += vy;
-    vy += 0.15; // gravedad suave
-    vx *= 0.98;
-    opacity -= 0.018;
-  }
-
-  bool get isAlive => opacity > 0.01;
 }
