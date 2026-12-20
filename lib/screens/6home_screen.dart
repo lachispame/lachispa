@@ -513,7 +513,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   /// Build balance display widget (main + optional secondary balance)
   Widget _buildBalanceDisplay(String mainBalance, String? secondaryBalance, bool isMobile, CurrencySettingsProvider currencyProvider) {
     return Column(
-      key: ValueKey('${_currentCurrencyIndex}_${DateTime.now().millisecondsSinceEpoch}'),
       children: [
         // Main balance
         FittedBox(
@@ -1253,78 +1252,71 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                 opacity: _isRefreshing ? 0.5 : _flashAnimation.value,
                                 child: GestureDetector(
                                   onTap: _toggleCurrency,
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 300),
-                                    child: Consumer2<WalletProvider, CurrencySettingsProvider>(
-                                      builder: (context, walletProvider, currencyProvider, child) {
-                                        final balance = walletProvider.primaryBalance;
-                                        final displaySequence = currencyProvider.displaySequence;
-                                        
-                                        // Show balance with new system
-                                        if (walletProvider.primaryWallet == null) {
-                                          final mainBalance = walletProvider.isLoading
-                                              ? (AppLocalizations.of(context)!.loading_text ?? 'Loading...')
-                                              : '0 sats';
-                                          return _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
-                                        }
-                                        
-                                        // Server failed or no currencies - show only sats
-                                        if (displaySequence.isEmpty) {
-                                          final mainBalance = _balanceVisible
-                                              ? SatsFormatter.formatWithUnit(balance)
-                                              : '••• sats';
-                                          return _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
-                                        }
-                                        
-                                        final currency = displaySequence[_currentCurrencyIndex];
-                                        
-                                        // Sats mode
-                                        if (currency == 'sats') {
-                                          final mainBalance = _balanceVisible
-                                              ? SatsFormatter.formatWithUnit(balance)
-                                              : '••• sats';
-                                          return _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
-                                        }
-                                        
+                                  child: Consumer2<WalletProvider, CurrencySettingsProvider>(
+                                    builder: (context, walletProvider, currencyProvider, child) {
+                                      final balance = walletProvider.primaryBalance;
+                                      final displaySequence = currencyProvider.displaySequence;
+                                      final currencyCode = displaySequence.isEmpty
+                                          ? 'sats'
+                                          : displaySequence[_currentCurrencyIndex];
+
+                                      Widget balanceContent;
+                                      if (walletProvider.primaryWallet == null) {
+                                        final mainBalance = walletProvider.isLoading
+                                            ? (AppLocalizations.of(context)!.loading_text ?? 'Loading...')
+                                            : '0 sats';
+                                        balanceContent = _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
+                                      } else if (displaySequence.isEmpty || currencyCode == 'sats') {
+                                        final mainBalance = _balanceVisible
+                                            ? SatsFormatter.formatWithUnit(balance)
+                                            : '••• sats';
+                                        balanceContent = _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
+                                      } else if (!_balanceVisible) {
+                                        balanceContent = _buildBalanceDisplay('••• $currencyCode', null, isMobile, currencyProvider);
+                                      } else {
                                         // Fiat mode - use FutureBuilder for conversion with stable future
-                                        return FutureBuilder<String>(
-                                          future: _getStableConversionFuture(balance, currency, currencyProvider, context.read<AuthProvider>()),
+                                        balanceContent = FutureBuilder<String>(
+                                          future: _getStableConversionFuture(balance, currencyCode, currencyProvider, context.read<AuthProvider>()),
                                           builder: (context, snapshot) {
                                             String mainBalance;
-                                            
-                                            if (!_balanceVisible) {
-                                              mainBalance = '••• $currency';
-                                            } else if (snapshot.connectionState == ConnectionState.waiting) {
+
+                                            if (snapshot.connectionState == ConnectionState.waiting) {
                                               // Still loading
                                               mainBalance = AppLocalizations.of(context)!.calculating_text ?? 'Calculando...';
                                             } else if (snapshot.hasError) {
                                               // Show error message instead of resetting
-                                              print('[HOME_SCREEN] Currency conversion error for $currency: ${snapshot.error}');
-                                              mainBalance = _balanceVisible ? 'Error $currency' : '••• $currency';
+                                              print('[HOME_SCREEN] Currency conversion error for $currencyCode: ${snapshot.error}');
+                                              mainBalance = 'Error $currencyCode';
                                             } else if (snapshot.hasData) {
                                               final value = snapshot.data!;
                                               if (value == '--') {
                                                 // Show error message instead of resetting
-                                                print('[HOME_SCREEN] Currency conversion failed for $currency');
-                                                mainBalance = _balanceVisible ? 'Error $currency' : '••• $currency';
+                                                print('[HOME_SCREEN] Currency conversion failed for $currencyCode');
+                                                mainBalance = 'Error $currencyCode';
                                               } else {
                                                 // Successful conversion - use currency code format
-                                                mainBalance = '$currency $value';
+                                                mainBalance = '$currencyCode $value';
                                               }
                                             } else {
                                               // Fallback case
-                                              print('[HOME_SCREEN] FutureBuilder in unexpected state for $currency');
-                                              mainBalance = _balanceVisible
-                                                  ? SatsFormatter.formatWithUnit(balance)
-                                                  : '••• sats';
+                                              print('[HOME_SCREEN] FutureBuilder in unexpected state for $currencyCode');
+                                              mainBalance = SatsFormatter.formatWithUnit(balance);
                                             }
-                                            
+
                                             final secondaryBalance = _formatSecondaryBalance(balance, currencyProvider);
                                             return _buildBalanceDisplay(mainBalance, secondaryBalance, isMobile, currencyProvider);
                                           },
                                         );
-                                      },
-                                    ),
+                                      }
+
+                                      return AnimatedSwitcher(
+                                        duration: const Duration(milliseconds: 300),
+                                        child: KeyedSubtree(
+                                          key: ValueKey('$currencyCode|$_balanceVisible'),
+                                          child: balanceContent,
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ),
                               );

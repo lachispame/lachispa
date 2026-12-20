@@ -1,0 +1,262 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lachispa/l10n/generated/app_localizations.dart';
+import 'package:lachispa/models/wallet_info.dart';
+import 'package:lachispa/providers/auth_provider.dart';
+import 'package:lachispa/providers/currency_settings_provider.dart';
+import 'package:lachispa/providers/language_provider.dart';
+import 'package:lachispa/providers/server_provider.dart';
+import 'package:lachispa/providers/theme_provider.dart';
+import 'package:lachispa/providers/wallet_provider.dart';
+import 'package:lachispa/screens/6home_screen.dart';
+import 'package:lachispa/services/auth_service.dart';
+import 'package:lachispa/services/wallet_service.dart';
+import 'package:lachispa/theme/themes.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeWalletService extends WalletService {
+  int nextBalanceMsat = 1000000; // 1000 sats
+
+  @override
+  Future<List<WalletInfo>> getUserWallets({
+    required String serverUrl,
+    required String authToken,
+  }) async {
+    return [
+      WalletInfo(
+        id: 'w1',
+        name: 'Primary',
+        adminKey: 'admin-key',
+        inKey: 'in-key',
+        balanceMsat: nextBalanceMsat,
+      ),
+    ];
+  }
+
+  @override
+  Future<WalletBalance> getWalletBalance({
+    required String serverUrl,
+    required String walletId,
+    required String apiKey,
+  }) async {
+    return WalletBalance(
+      id: walletId,
+      name: 'Primary',
+      balanceMsat: nextBalanceMsat,
+    );
+  }
+}
+
+class _FakeCurrencySettingsProvider extends CurrencySettingsProvider {
+  @override
+  Future<String> convertSatsToFiat(int sats, String targetCurrency) async {
+    return '0.50';
+  }
+}
+
+Future<WalletProvider> _createLoadedWalletProvider(
+  _FakeWalletService service,
+) async {
+  final provider = WalletProvider(service);
+  await provider.initializeWallets(
+    serverUrl: 'https://lnbits.test',
+    authToken: 'test-jwt',
+    username: 'alice',
+  );
+  return provider;
+}
+
+Widget _buildHomeApp({
+  required WalletProvider walletProvider,
+  required CurrencySettingsProvider currencyProvider,
+}) {
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<AuthProvider>(
+        create: (_) => AuthProvider(AuthService()),
+      ),
+      ChangeNotifierProvider<WalletProvider>.value(value: walletProvider),
+      ChangeNotifierProvider<LanguageProvider>(
+        create: (_) => LanguageProvider(),
+      ),
+      ChangeNotifierProvider<ServerProvider>(
+        create: (_) => ServerProvider(),
+      ),
+      ChangeNotifierProvider<CurrencySettingsProvider>.value(
+        value: currencyProvider,
+      ),
+      ChangeNotifierProvider<ThemeProvider>(
+        create: (_) => ThemeProvider(),
+      ),
+    ],
+    child: MaterialApp(
+      theme: chispaTheme(),
+      locale: const Locale('en'),
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const HomeScreen(),
+    ),
+  );
+}
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets(
+    'background balance refreshes preserve the balance Column Element without recreating it',
+    (tester) async {
+      final walletService = _FakeWalletService();
+      final walletProvider = await _createLoadedWalletProvider(walletService);
+      final currencyProvider = _FakeCurrencySettingsProvider();
+
+      await tester.pumpWidget(
+        _buildHomeApp(
+          walletProvider: walletProvider,
+          currencyProvider: currencyProvider,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 1700));
+      await tester.pump();
+
+      final subtreeFinder = find.byKey(const ValueKey('sats|true'));
+      final columnFinder = find.descendant(
+        of: subtreeFinder,
+        matching: find.byType(Column),
+      );
+      expect(find.text('1000 sats'), findsOneWidget);
+      expect(columnFinder, findsOneWidget);
+
+      final subtreeElementBefore = tester.element(subtreeFinder);
+      final columnElementBefore = tester.element(columnFinder);
+
+      // Simulate a background auto-refresh with an unchanged balance.
+      await walletProvider.refreshPrimaryBalance(
+        serverUrl: 'https://lnbits.test',
+      );
+      await tester.pump();
+
+      expect(
+        identical(subtreeElementBefore, tester.element(subtreeFinder)),
+        isTrue,
+      );
+      expect(
+        identical(columnElementBefore, tester.element(columnFinder)),
+        isTrue,
+      );
+
+      // Simulate a background auto-refresh with an updated balance.
+      walletService.nextBalanceMsat = 2500000;
+      await walletProvider.refreshPrimaryBalance(
+        serverUrl: 'https://lnbits.test',
+      );
+      await tester.pump();
+
+      expect(find.text('2500 sats'), findsOneWidget);
+      expect(
+        identical(columnElementBefore, tester.element(columnFinder)),
+        isTrue,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    },
+  );
+
+  testWidgets(
+    'toggling balance visibility animates via AnimatedSwitcher',
+    (tester) async {
+      final walletService = _FakeWalletService();
+      final walletProvider = await _createLoadedWalletProvider(walletService);
+      final currencyProvider = _FakeCurrencySettingsProvider();
+
+      await tester.pumpWidget(
+        _buildHomeApp(
+          walletProvider: walletProvider,
+          currencyProvider: currencyProvider,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 1700));
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('sats|true')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sats|false')), findsNothing);
+
+      // Tap the visibility icon button.
+      await tester.tap(find.byIcon(Icons.visibility));
+      await tester.pump();
+
+      // Mid-transition (150ms of 300ms): both outgoing and incoming children exist.
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.byKey(const ValueKey('sats|true')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sats|false')), findsOneWidget);
+
+      // Complete the 300ms AnimatedSwitcher transition (avoid pumpAndSettle due
+      // to the repeating title glow animation).
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('sats|true')), findsNothing);
+      expect(find.byKey(const ValueKey('sats|false')), findsOneWidget);
+      expect(find.text('••• sats'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    },
+  );
+
+  testWidgets(
+    'switching currency triggers AnimatedSwitcher cross-fade to fiat display',
+    (tester) async {
+      final walletService = _FakeWalletService();
+      final walletProvider = await _createLoadedWalletProvider(walletService);
+      final currencyProvider = _FakeCurrencySettingsProvider();
+
+      await tester.pumpWidget(
+        _buildHomeApp(
+          walletProvider: walletProvider,
+          currencyProvider: currencyProvider,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 1700));
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('sats|true')), findsOneWidget);
+      expect(find.byKey(const ValueKey('USD|true')), findsNothing);
+
+      // Tap the balance to trigger _toggleCurrency.
+      await tester.tap(find.text('1000 sats'));
+      await tester.pump();
+
+      // Let the 300ms _flashController.forward() complete so setState updates
+      // the active currency to USD.
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+
+      // Mid-transition of the 300ms AnimatedSwitcher cross-fade.
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.byKey(const ValueKey('sats|true')), findsOneWidget);
+      expect(find.byKey(const ValueKey('USD|true')), findsOneWidget);
+
+      // Complete the cross-fade and flash reverse.
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('sats|true')), findsNothing);
+      expect(find.byKey(const ValueKey('USD|true')), findsOneWidget);
+      expect(find.text('USD 0.50'), findsOneWidget);
+      expect(find.text('1000 sats'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    },
+  );
+}
