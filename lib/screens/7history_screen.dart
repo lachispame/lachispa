@@ -868,7 +868,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
           child: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: t.textPrimary,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(color: t.outlineStrong),
             ),

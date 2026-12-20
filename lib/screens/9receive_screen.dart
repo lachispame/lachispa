@@ -301,7 +301,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: context.tokens.textPrimary,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: context.tokens.outlineStrong),
       ),

@@ -219,17 +219,7 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
           return Container(
             width: double.infinity,
             height: double.infinity,
-            // Send/confirm screens use a 2-stop variant of the brand gradient
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF0F1419),
-                  Color(0xFF2D3FE7),
-                ],
-              ),
-            ),
+            decoration: BoxDecoration(gradient: t.backgroundGradient),
             child: SafeArea(
               child: Column(
                 children: [

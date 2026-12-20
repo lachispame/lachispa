@@ -906,6 +906,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
     required bool canRemove,
     required VoidCallback? onRemove,
   }) {
+    final t = context.tokens;
     final flag = isFirst ? '⚡' : (currencyInfo?.flag ?? '💰');
     final name = isFirst ? 'Satoshis' : (currencyInfo?.name ?? currency);
     final country = isFirst ? 'Bitcoin Lightning' : (currencyInfo?.country ?? '');
@@ -915,14 +916,14 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isFirst 
-            ? const Color(0xFFFFD700).withValues(alpha: 0.1)
-            : context.tokens.inputFill,
+        color: isFirst
+            ? t.accentSolid.withValues(alpha: 0.1)
+            : t.inputFill,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isFirst 
-              ? const Color(0xFFFFD700).withValues(alpha: 0.3)
-              : context.tokens.outline,
+          color: isFirst
+              ? t.accentSolid.withValues(alpha: 0.3)
+              : t.outline,
           width: isFirst ? 2 : 1,
         ),
       ),
@@ -933,14 +934,14 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: isFirst 
-                  ? const Color(0xFFFFD700).withValues(alpha: 0.2)
-                  : context.tokens.accentSolid.withValues(alpha: 0.1),
+              color: isFirst
+                  ? t.accentSolid.withValues(alpha: 0.2)
+                  : t.accentSolid.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isFirst 
-                    ? const Color(0xFFFFD700).withValues(alpha: 0.5)
-                    : context.tokens.outlineStrong,
+                color: isFirst
+                    ? t.accentSolid.withValues(alpha: 0.5)
+                    : t.outlineStrong,
                 width: 1,
               ),
             ),
@@ -965,16 +966,16 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                       style: TextStyle(
                 fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: isFirst ? const Color(0xFFFFD700) : context.tokens.textPrimary,
+                        color: isFirst ? t.textAccent : t.textPrimary,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                        color: isFirst 
-                            ? const Color(0xFFFFD700).withValues(alpha: 0.2)
-                            : context.tokens.outline,
+                        color: isFirst
+                            ? t.accentSolid.withValues(alpha: 0.2)
+                            : t.outline,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -982,9 +983,9 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                         style: TextStyle(
                     fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: isFirst 
-                              ? const Color(0xFFFFD700)
-                              : context.tokens.textPrimary.withValues(alpha: 0.7),
+                          color: isFirst
+                              ? t.textAccent
+                              : t.textPrimary.withValues(alpha: 0.7),
                         ),
                       ),
                     ),
@@ -996,9 +997,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                   style: TextStyle(
         fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: isFirst 
-                        ? const Color(0xFFFFD700).withValues(alpha: 0.8)
-                        : context.tokens.textPrimary.withValues(alpha: 0.9),
+                    color: t.textPrimary.withValues(alpha: 0.9),
                   ),
                 ),
                 if (country.isNotEmpty) ...[
@@ -1007,9 +1006,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                     country,
                     style: TextStyle(
             fontSize: 12,
-                      color: isFirst 
-                          ? const Color(0xFFFFD700).withValues(alpha: 0.6)
-                          : context.tokens.textSecondary,
+                      color: t.textSecondary,
                     ),
                   ),
                 ],
@@ -1045,22 +1042,22 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: isFirst 
-                    ? const Color(0xFFFFD700).withValues(alpha: 0.1)
-                    : context.tokens.inputFill,
+                color: isFirst
+                    ? t.accentSolid.withValues(alpha: 0.1)
+                    : t.inputFill,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: isFirst 
-                      ? const Color(0xFFFFD700).withValues(alpha: 0.3)
-                      : context.tokens.outlineStrong,
+                  color: isFirst
+                      ? t.accentSolid.withValues(alpha: 0.3)
+                      : t.outlineStrong,
                   width: 1,
                 ),
               ),
               child: Icon(
                 Icons.lock,
-                color: isFirst 
-                    ? const Color(0xFFFFD700).withValues(alpha: 0.7)
-                    : context.tokens.textSecondary,
+                color: isFirst
+                    ? t.textAccent
+                    : t.textSecondary,
                 size: 18,
               ),
             ),
