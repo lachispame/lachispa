@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 
 /// Single spark particle rendered by [SparkPainter] on standard themes.
 class SparkParticle {
@@ -64,9 +66,13 @@ class PizzaSparkParticle {
   bool get isAlive => opacity > 0.01;
 }
 
-/// Manages deposit celebration particle state and auto-stop timeout without
-/// running any periodic timer while idle.
-class DepositSparkController {
+/// Manages deposit celebration particle physics and auto-stop timeout using a
+/// refresh-rate-independent fixed timestep (16 ms) without running any timer
+/// while idle.
+class DepositSparkController extends ChangeNotifier {
+  static const Duration fixedStep = Duration(milliseconds: 16);
+  static const Duration maxFrameDelta = Duration(milliseconds: 100);
+
   final math.Random _random;
   final Duration maxDuration;
 
@@ -74,6 +80,7 @@ class DepositSparkController {
   final List<PizzaSparkParticle> pizzaParticles = [];
 
   Timer? _hideTimer;
+  Duration _accumulator = Duration.zero;
   bool _isActive = false;
 
   DepositSparkController({
@@ -112,31 +119,49 @@ class DepositSparkController {
     }
 
     _isActive = true;
+    _accumulator = Duration.zero;
     _hideTimer?.cancel();
     _hideTimer = Timer(maxDuration, () {
       stop();
       onTimeout?.call();
     });
+    notifyListeners();
   }
 
-  /// Advances active particles by one frame. Returns `true` if the animation
-  /// should continue, or `false` once all particles have expired (stopping the
-  /// controller and cancelling any pending timeout).
-  bool tick() {
+  /// Advances active particles using fixed [fixedStep] increments accumulated
+  /// from [dt], keeping animation speed consistent across 60/90/120 Hz screens.
+  ///
+  /// Returns `true` if the animation should continue, or `false` once inactive
+  /// or all particles have expired.
+  bool tick(Duration dt) {
     if (!_isActive) return false;
+    if (dt <= Duration.zero) return true;
 
-    particles.removeWhere((particle) {
-      particle.update();
-      return !particle.isAlive;
-    });
-    pizzaParticles.removeWhere((particle) {
-      particle.update();
-      return !particle.isAlive;
-    });
+    final clampedDt = dt > maxFrameDelta ? maxFrameDelta : dt;
+    _accumulator += clampedDt;
 
-    if (!hasParticles) {
-      stop();
-      return false;
+    var stepped = false;
+    while (_accumulator >= fixedStep) {
+      _accumulator -= fixedStep;
+      stepped = true;
+
+      particles.removeWhere((particle) {
+        particle.update();
+        return !particle.isAlive;
+      });
+      pizzaParticles.removeWhere((particle) {
+        particle.update();
+        return !particle.isAlive;
+      });
+
+      if (!hasParticles) {
+        stop();
+        return false;
+      }
+    }
+
+    if (stepped) {
+      notifyListeners();
     }
     return true;
   }
@@ -146,12 +171,15 @@ class DepositSparkController {
   void stop() {
     _hideTimer?.cancel();
     _hideTimer = null;
+    _accumulator = Duration.zero;
     particles.clear();
     pizzaParticles.clear();
     _isActive = false;
   }
 
+  @override
   void dispose() {
     stop();
+    super.dispose();
   }
 }

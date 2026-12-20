@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
-import '../widgets/deposit_spark_controller.dart';
+import 'deposit_spark_controller.dart';
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../providers/language_provider.dart';
@@ -54,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   late AnimationController _staggerController;
   late AnimationController _flashController;
   late AnimationController _glowController;
-  late AnimationController _sparkController;
+  late final Ticker _sparkTicker;
   late AnimationController _celebrationController;
   late Animation<double> _headerAnimation;
   late Animation<double> _userInfoAnimation;
@@ -67,6 +68,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   
   // Spark effects system
   bool _showDepositSpark = false;
+  Duration _lastSparkElapsed = Duration.zero;
   final DepositSparkController _depositSpark = DepositSparkController();
   
   // Interactive states
@@ -113,11 +115,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       vsync: this,
     );
     
-    // Spark animation controller - vsync-driven only while a deposit spark is active
-    _sparkController = AnimationController(
-      duration: const Duration(milliseconds: 16),
-      vsync: this,
-    )..addListener(_onSparkTick);
+    // Spark ticker - vsync-driven only while a deposit spark is active
+    _sparkTicker = createTicker(_onSparkTick);
     
     // Flash controller for currency change
     _flashController = AnimationController(
@@ -217,8 +216,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _staggerController.dispose();
     _flashController.dispose();
     _glowController.dispose();
-    _sparkController.removeListener(_onSparkTick);
-    _sparkController.dispose();
+    _sparkTicker.dispose();
     _celebrationController.dispose();
     _depositSpark.dispose();
     _sparkSubscription?.cancel();
@@ -635,8 +633,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       onTimeout: _stopDepositSpark,
     );
 
-    if (!_sparkController.isAnimating) {
-      _sparkController.repeat();
+    if (!_sparkTicker.isActive) {
+      _lastSparkElapsed = Duration.zero;
+      _sparkTicker.start();
     }
 
     if (!_showDepositSpark) {
@@ -662,16 +661,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     });
   }
 
-  void _onSparkTick() {
-    if (!_depositSpark.tick()) {
+  void _onSparkTick(Duration elapsed) {
+    final dt = elapsed - _lastSparkElapsed;
+    _lastSparkElapsed = elapsed;
+    if (!_depositSpark.tick(dt)) {
       _stopDepositSpark();
     }
   }
 
   void _stopDepositSpark() {
-    if (_sparkController.isAnimating) {
-      _sparkController.stop();
+    if (_sparkTicker.isActive) {
+      _sparkTicker.stop();
     }
+    _lastSparkElapsed = Duration.zero;
     if (mounted && _showDepositSpark) {
       setState(() {
         _showDepositSpark = false;
@@ -884,7 +886,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                             child: CustomPaint(
                               painter: SparkPainter(
                                 _depositSpark.particles,
-                                repaint: _sparkController,
+                                repaint: _depositSpark,
                               ),
                               size: Size.infinite,
                               willChange: true,
@@ -896,7 +898,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                         Positioned.fill(
                           child: IgnorePointer(
                             child: AnimatedBuilder(
-                              animation: _sparkController,
+                              animation: _depositSpark,
                               builder: (context, child) {
                                 return Stack(
                                   children: _depositSpark.pizzaParticles

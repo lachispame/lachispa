@@ -57,25 +57,28 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('HomeScreen disposes cleanly with no pending timers while idle', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_buildHomeApp());
-    // Advance several 16ms frames while idle (cannot use pumpAndSettle due to
-    // the intentional infinite _glowController animation on the title).
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 100));
+  testWidgets(
+    'HomeScreen runs only the title glow ticker while idle and disposes cleanly',
+    (tester) async {
+      await tester.pumpWidget(_buildHomeApp());
 
-    // Unmount HomeScreen; Flutter's test binding asserts !timersPending after
-    // the test body completes.
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
-  });
+      // Let the 1600ms entrance stagger animation finish.
+      await tester.pump(const Duration(milliseconds: 1700));
+      await tester.pump();
 
-  testWidgets('HomeScreen disposes safely before post-frame callback runs', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_buildHomeApp());
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+      // Only _glowController should be ticking while idle (before #147,
+      // _sparkController also ran continuously, giving a count of 2).
+      expect(tester.binding.transientCallbackCount, equals(1));
+
+      // Advance several idle frames and confirm no spark ticker activates.
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(tester.binding.transientCallbackCount, equals(1));
+
+      // Unmount HomeScreen; Flutter's test binding verifies !timersPending.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    },
+  );
 }

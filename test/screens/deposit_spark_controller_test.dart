@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lachispa/widgets/deposit_spark_controller.dart';
+import 'package:lachispa/screens/deposit_spark_controller.dart';
 
 void main() {
   group('DepositSparkController', () {
@@ -12,7 +12,28 @@ void main() {
 
       expect(controller.isActive, isFalse);
       expect(controller.hasParticles, isFalse);
-      expect(controller.tick(), isFalse);
+      expect(controller.tick(const Duration(milliseconds: 16)), isFalse);
+    });
+
+    test('two 8 ms ticks match one 16 ms tick (refresh-rate independent)', () {
+      final at60Hz = DepositSparkController(random: math.Random(99));
+      final at120Hz = DepositSparkController(random: math.Random(99));
+      addTearDown(at60Hz.dispose);
+      addTearDown(at120Hz.dispose);
+
+      at60Hz.start(screenSize: const Size(390, 844), isPizzaDay: false);
+      at120Hz.start(screenSize: const Size(390, 844), isPizzaDay: false);
+
+      at60Hz.tick(const Duration(milliseconds: 16));
+      at120Hz.tick(const Duration(milliseconds: 8));
+      at120Hz.tick(const Duration(milliseconds: 8));
+
+      expect(at120Hz.particles.length, equals(at60Hz.particles.length));
+      for (var i = 0; i < at60Hz.particles.length; i++) {
+        expect(at120Hz.particles[i].x, equals(at60Hz.particles[i].x));
+        expect(at120Hz.particles[i].y, equals(at60Hz.particles[i].y));
+        expect(at120Hz.particles[i].life, equals(at60Hz.particles[i].life));
+      }
     });
 
     test('spawns standard particles and stops when all particles expire', () {
@@ -29,7 +50,7 @@ void main() {
       expect(controller.pizzaParticles, isEmpty);
 
       var ticks = 0;
-      while (controller.tick()) {
+      while (controller.tick(const Duration(milliseconds: 16))) {
         ticks++;
         expect(ticks, lessThan(500));
       }
@@ -53,7 +74,7 @@ void main() {
       expect(controller.particles, isEmpty);
 
       var ticks = 0;
-      while (controller.tick()) {
+      while (controller.tick(const Duration(milliseconds: 16))) {
         ticks++;
         expect(ticks, lessThan(200));
       }
