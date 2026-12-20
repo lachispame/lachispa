@@ -249,7 +249,7 @@ place.
 | Issue | Priority / dependency | Recommendation |
 |---|---|---|
 | [#122](https://github.com/lachispame/lachispa/issues/122) | P0; follows #123 and shared auth/error model | Implement real 2FA verify/enrollment flow; never ship a synthetic-token path. |
-| [#129](https://github.com/lachispame/lachispa/issues/129) | P1 security; separate migration | Replace reversible saved-password storage with session persistence; plan and test migration before deleting legacy data. |
+| [#129](https://github.com/lachispame/lachispa/issues/129) | P1 security; separate migration | Remove reversible `SharedPreferences` password storage and `master_encryption_key`; keep the 5-day session expiry and opt-in "Remember password" backed exclusively by `FlutterSecureStorage` (Keystore/Keychain), migrating valid opt-in entries at startup before deleting legacy data. |
 
 The P0 marker on #122 is about release priority, not an instruction to postpone
 its design. The technical plan, verified backend contracts and ordered work

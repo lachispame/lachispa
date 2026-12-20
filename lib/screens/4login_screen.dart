@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../core/api/api_error_localization.dart';
 import '../providers/auth_provider.dart';
@@ -303,23 +304,21 @@ class _LoginScreenState extends State<LoginScreen>
     
     print('[LoginScreen] Username field updated');
     
-    // Try to auto-fill password
+    // Try to auto-fill opt-in password from FlutterSecureStorage
     try {
-      print('[LoginScreen] Trying to retrieve saved password...');
-      final password = await _credentialsService.getDecryptedPassword(_currentServerUrl, username);
-      
-      if (password != null) {
-        print('[LoginScreen] Password retrieved successfully, filling field...');
+      final password = await _credentialsService.getSavedPassword(
+        _currentServerUrl,
+        username,
+      );
+
+      if (password != null && mounted) {
         _passwordController.text = password;
         setState(() {
           _rememberPassword = true;
         });
-        print('[LoginScreen] Password field filled and checkbox activated');
-      } else {
-        print('[LoginScreen] Could not retrieve password (password is null)');
       }
     } catch (e) {
-      print('[LoginScreen] Error getting saved password: $e');
+      print('[LoginScreen] Error getting saved password: ${e.runtimeType}');
     }
   }
 
@@ -336,23 +335,21 @@ class _LoginScreenState extends State<LoginScreen>
     
     print('[LoginScreen] DIRECTO - Username field updated');
     
-    // Try to auto-fill password
+    // Try to auto-fill opt-in password from FlutterSecureStorage
     try {
-      print('[LoginScreen] DIRECTO - Trying to retrieve saved password...');
-      final password = await _credentialsService.getDecryptedPassword(_currentServerUrl, username);
-      
-      if (password != null) {
-        print('[LoginScreen] DIRECTO - Password retrieved successfully, filling field...');
+      final password = await _credentialsService.getSavedPassword(
+        _currentServerUrl,
+        username,
+      );
+
+      if (password != null && mounted) {
         setState(() {
           _passwordController.text = password;
           _rememberPassword = true;
         });
-        print('[LoginScreen] DIRECTO - Password field filled and checkbox activated');
-      } else {
-        print('[LoginScreen] DIRECTO - Could not retrieve password (password is null)');
       }
     } catch (e) {
-      print('[LoginScreen] DIRECTO - Error getting saved password: $e');
+      print('[LoginScreen] Error getting saved password: ${e.runtimeType}');
     }
   }
   
@@ -514,9 +511,12 @@ class _LoginScreenState extends State<LoginScreen>
 
     try {
       print('[LoginScreen] Llamando a authProvider.login...');
+      final submittedPassword = _passwordController.text;
+      final rememberPassword = _rememberPassword;
+
       final success = await authProvider.login(
         username: _usernameController.text.trim(),
-        password: _passwordController.text,
+        password: submittedPassword,
         serverUrl: serverProvider.currentServerUrl,
       );
       
@@ -525,31 +525,35 @@ class _LoginScreenState extends State<LoginScreen>
       if (success) {
         print('[LoginScreen] Successful login, starting post-login process...');
         _hasNavigated = true;
+        TextInput.finishAutofillContext(shouldSave: rememberPassword);
 
-        // Save credentials in background (don't block navigation)
-        if (_rememberPassword) {
-          print('[LoginScreen] Saving credentials in background...');
-          _credentialsService.saveUserCredentials(
-            serverUrl: serverProvider.currentServerUrl,
-            username: _usernameController.text.trim(),
-            password: _passwordController.text,
-            rememberPassword: _rememberPassword,
-          ).then((result) {
-            print('[LoginScreen] Save result: $result');
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(result
-                    ? AppLocalizations.of(context)!.password_saved_successfully
-                    : AppLocalizations.of(context)!.password_save_failed),
-                  backgroundColor: context.tokens.accentSolid,
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            }
-          }).catchError((error) {
-            print('[LoginScreen] Error saving: $error');
-          });
+        // Persist or clear opt-in credentials in FlutterSecureStorage using the
+        // authenticated session identity (not the editable form controllers).
+        final session = authProvider.sessionData;
+        if (session != null) {
+          _credentialsService
+              .saveUserCredentials(
+                serverUrl: session.serverUrl,
+                username: session.username,
+                password: submittedPassword,
+                rememberPassword: rememberPassword,
+              )
+              .then((result) {
+                if (rememberPassword && mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(result
+                          ? AppLocalizations.of(context)!.password_saved_successfully
+                          : AppLocalizations.of(context)!.password_save_failed),
+                      backgroundColor: context.tokens.accentSolid,
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                }
+              })
+              .catchError((error) {
+                print('[LoginScreen] Error saving credentials: ${error.runtimeType}');
+              });
         }
 
         // Navegar inmediatamente
@@ -574,7 +578,21 @@ class _LoginScreenState extends State<LoginScreen>
         _hasNavigated = true;
         await Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const TwoFactorScreen()),
+          MaterialPageRoute(
+            builder: (context) => TwoFactorScreen(
+              onAuthenticated: () async {
+                TextInput.finishAutofillContext(shouldSave: rememberPassword);
+                final session = authProvider.sessionData;
+                if (session == null) return;
+                await _credentialsService.saveUserCredentials(
+                  serverUrl: session.serverUrl,
+                  username: session.username,
+                  password: submittedPassword,
+                  rememberPassword: rememberPassword,
+                );
+              },
+            ),
+          ),
         );
         // Coming back from the 2FA screen (cancel) re-enables the form and
         // drops the pending challenge for this attempt.
@@ -718,19 +736,22 @@ class _LoginScreenState extends State<LoginScreen>
         ),
       ),
       padding: const EdgeInsets.all(24),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildUsernameField(t),
-            const SizedBox(height: 20),
-            _buildPasswordField(t),
-            const SizedBox(height: 16),
-            _buildRememberPasswordCheckbox(t),
-            const SizedBox(height: 32),
-            _buildLoginButton(t),
-          ],
+      child: AutofillGroup(
+        onDisposeAction: AutofillContextAction.cancel,
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildUsernameField(t),
+              const SizedBox(height: 20),
+              _buildPasswordField(t),
+              const SizedBox(height: 16),
+              _buildRememberPasswordCheckbox(t),
+              const SizedBox(height: 32),
+              _buildLoginButton(t),
+            ],
+          ),
         ),
       ),
     );
@@ -743,6 +764,7 @@ class _LoginScreenState extends State<LoginScreen>
         TextFormField(
           controller: _usernameController,
           focusNode: _usernameFocusNode,
+          autofillHints: const [AutofillHints.username],
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
               return AppLocalizations.of(context)!.username_required_error;
@@ -928,6 +950,7 @@ class _LoginScreenState extends State<LoginScreen>
   Widget _buildPasswordField(AppTokens t) {
     return TextFormField(
       controller: _passwordController,
+      autofillHints: const [AutofillHints.password],
       validator: (value) {
         if (value == null || value.isEmpty) {
           return AppLocalizations.of(context)!.password_required_error;
