@@ -1,4 +1,6 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../core/utils/sats_formatter.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -383,11 +385,17 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
             Icon(Icons.bolt, color: context.tokens.accentSolid, size: 16),
             const SizedBox(width: 6),
             Text(
-              invoice.formattedAmount,
+              invoice.amountSats > 0
+                  ? SatsFormatter.formatWithUnit(
+                      invoice.amountSats,
+                      locale: Localizations.localeOf(context).toString(),
+                    )
+                  : invoice.formattedAmount,
               style: TextStyle(
                 color: context.tokens.textPrimary,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             if (hasMemo) ...[

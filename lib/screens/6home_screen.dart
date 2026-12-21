@@ -1,4 +1,6 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../core/utils/sats_formatter.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
@@ -337,7 +339,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                   // White content on saturated status background; not a themable surface.
                   const Icon(Icons.check_circle, color: Colors.white),
                   const SizedBox(width: 8),
-                  Text('${AppLocalizations.of(context)!.received_label}! +$difference sats'),
+                  Text(
+                    '${AppLocalizations.of(context)!.received_label}! +${SatsFormatter.formatWithUnit(difference, locale: Localizations.localeOf(context).toString())}',
+                  ),
                 ],
               ),
               backgroundColor: context.tokens.statusHealthy.withValues(alpha: 0.9),
@@ -451,9 +455,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   String _formatMainBalanceSync(int balanceSats, CurrencySettingsProvider currencyProvider) {
     final displaySequence = currencyProvider.displaySequence;
     
+    final locale = Localizations.localeOf(context).toString();
     if (displaySequence.isEmpty) {
       // Server failed - show only sats
-      return _balanceVisible ? '$balanceSats sats' : '••• sats';
+      return _balanceVisible
+          ? SatsFormatter.formatWithUnit(balanceSats, locale: locale)
+          : '••• sats';
     }
     
     final currency = displaySequence[_currentCurrencyIndex];
@@ -463,7 +470,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     }
     
     if (currency == 'sats') {
-      return '$balanceSats sats';
+      return SatsFormatter.formatWithUnit(balanceSats, locale: locale);
     }
     
     // For fiat currencies, we'll use FutureBuilder in the UI
@@ -485,7 +492,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       return null;
     }
     
-    return '$balanceSats sats';
+    return SatsFormatter.formatWithUnit(
+      balanceSats,
+      locale: Localizations.localeOf(context).toString(),
+    );
   }
 
   /// Determines balance font size based on selected currency using new system
@@ -518,6 +528,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           style: TextStyle(
             fontSize: _getBalanceFontSize(isMobile, currencyProvider),
             fontWeight: FontWeight.bold,
+            fontFeatures: const [FontFeature.tabularFigures()],
             color: context.read<ThemeProvider>().current == AppTheme.pizzaday
                 ? context.tokens.accentSolid
                 : context.tokens.textPrimary,
@@ -530,8 +541,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
             secondaryBalance,
             textAlign: TextAlign.center,
             style: TextStyle(
-                            fontSize: isMobile ? 16 : 18,
+              fontSize: isMobile ? 16 : 18,
               fontWeight: FontWeight.w500,
+              fontFeatures: const [FontFeature.tabularFigures()],
               color: context.tokens.textPrimary.withValues(alpha: 0.7),
             ),
           ),
@@ -1235,8 +1247,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                         }
                                         
                                         // Server failed or no currencies - show only sats
+                                        final locale = Localizations.localeOf(context).toString();
                                         if (displaySequence.isEmpty) {
-                                          final mainBalance = _balanceVisible ? '$balance sats' : '••• sats';
+                                          final mainBalance = _balanceVisible
+                                              ? SatsFormatter.formatWithUnit(balance, locale: locale)
+                                              : '••• sats';
                                           return _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
                                         }
                                         
@@ -1244,7 +1259,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                         
                                         // Sats mode
                                         if (currency == 'sats') {
-                                          final mainBalance = _balanceVisible ? '$balance sats' : '••• sats';
+                                          final mainBalance = _balanceVisible
+                                              ? SatsFormatter.formatWithUnit(balance, locale: locale)
+                                              : '••• sats';
                                           return _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
                                         }
                                         
@@ -1276,7 +1293,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                             } else {
                                               // Fallback case
                                               print('[HOME_SCREEN] FutureBuilder in unexpected state for $currency');
-                                              mainBalance = _balanceVisible ? '$balance sats' : '••• sats';
+                                              mainBalance = _balanceVisible
+                                                  ? SatsFormatter.formatWithUnit(balance, locale: locale)
+                                                  : '••• sats';
                                             }
                                             
                                             final secondaryBalance = _formatSecondaryBalance(balance, currencyProvider);

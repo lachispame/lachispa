@@ -1,4 +1,6 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../core/utils/sats_formatter.dart';
 import 'package:provider/provider.dart';
 import 'dart:async';
 import '../services/yadio_service.dart';
@@ -260,7 +262,10 @@ class _AmountScreenState extends State<AmountScreen> {
     final amount = double.tryParse(_amount) ?? 0.0;
     
     if (_selectedCurrency == 'sats') {
-      return '${amount.toStringAsFixed(0)} sats';
+      return SatsFormatter.formatWithUnit(
+        amount.round(),
+        locale: Localizations.localeOf(context).toString(),
+      );
     } else {
       return '$amount $_selectedCurrency';
     }
@@ -786,6 +791,7 @@ class _AmountScreenState extends State<AmountScreen> {
                                     style: TextStyle(
                                       fontSize: isMobile ? 38 : 48,
                                       fontWeight: FontWeight.w700,
+                                      fontFeatures: const [FontFeature.tabularFigures()],
                                       color: t.textPrimary,
                                     ),
                                     textAlign: TextAlign.center,
@@ -801,6 +807,7 @@ class _AmountScreenState extends State<AmountScreen> {
                                         style: TextStyle(
                                           fontSize: isMobile ? 38 : 48,
                                           fontWeight: FontWeight.w700,
+                                          fontFeatures: const [FontFeature.tabularFigures()],
                                           color: t.textPrimary,
                                         ),
                                       ),
@@ -808,10 +815,11 @@ class _AmountScreenState extends State<AmountScreen> {
                                       Text(
                                         _isConverting
                                             ? '(${AppLocalizations.of(context)!.calculating_text}...)'
-                                            : '(≈ $_cachedSatsAmount sats)',
+                                            : '(≈ ${SatsFormatter.formatWithUnit(_cachedSatsAmount, locale: Localizations.localeOf(context).toString())})',
                                         style: TextStyle(
                                           fontSize: isMobile ? 18 : 22,
                                           fontWeight: FontWeight.w400,
+                                          fontFeatures: const [FontFeature.tabularFigures()],
                                           color: t.textPrimary.withValues(alpha: 0.7),
                                         ),
                                       ),
