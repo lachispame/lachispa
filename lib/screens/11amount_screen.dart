@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../core/utils/sats_formatter.dart';
 import 'package:provider/provider.dart';
@@ -262,10 +261,7 @@ class _AmountScreenState extends State<AmountScreen> {
     final amount = double.tryParse(_amount) ?? 0.0;
     
     if (_selectedCurrency == 'sats') {
-      return SatsFormatter.formatWithUnit(
-        amount.round(),
-        locale: Localizations.localeOf(context).toString(),
-      );
+      return SatsFormatter.formatWithUnit(amount.round());
     } else {
       return '$amount $_selectedCurrency';
     }
@@ -320,7 +316,7 @@ class _AmountScreenState extends State<AmountScreen> {
     }
     
     if (_cachedSatsAmount > 0) {
-      return ' / $_cachedSatsAmount sats';
+      return ' / ${SatsFormatter.formatWithUnit(_cachedSatsAmount)}';
     }
     
     return ' / -- sats';
@@ -815,7 +811,7 @@ class _AmountScreenState extends State<AmountScreen> {
                                       Text(
                                         _isConverting
                                             ? '(${AppLocalizations.of(context)!.calculating_text}...)'
-                                            : '(≈ ${SatsFormatter.formatWithUnit(_cachedSatsAmount, locale: Localizations.localeOf(context).toString())})',
+                                            : '(≈ ${SatsFormatter.formatWithUnit(_cachedSatsAmount)})',
                                         style: TextStyle(
                                           fontSize: isMobile ? 18 : 22,
                                           fontWeight: FontWeight.w400,

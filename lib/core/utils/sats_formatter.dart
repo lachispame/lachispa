@@ -1,34 +1,30 @@
 import 'package:intl/intl.dart';
 
-/// Shared formatter for satoshi amounts with locale-aware thousand separators.
+/// Shared formatter for satoshi amounts using fixed `,` thousand grouping so
+/// sats displays stay consistent with dot-decimal fiat values across locales.
 class SatsFormatter {
   SatsFormatter._();
 
-  /// Formats an integer satoshi value using locale-appropriate thousand
-  /// separators (falling back to `en_US` if [locale] is null or unsupported).
-  static String format(int sats, {String? locale}) {
-    final normalized = (locale == null || locale.trim().isEmpty)
-        ? 'en_US'
-        : locale.trim();
-    try {
-      return NumberFormat.decimalPattern(normalized).format(sats);
-    } catch (_) {
-      return NumberFormat.decimalPattern('en_US').format(sats);
-    }
+  static final NumberFormat _decimalFormat = NumberFormat.decimalPattern('en_US');
+
+  /// Formats an integer satoshi value with `,` thousand separators
+  /// (e.g. `125,000`).
+  static String format(int sats) {
+    return _decimalFormat.format(sats);
   }
 
   /// Formats [sats] with the `sats` unit (e.g. `125,000 sats`).
-  static String formatWithUnit(int sats, {String? locale}) {
-    return '${format(sats, locale: locale)} sats';
+  static String formatWithUnit(int sats) {
+    return '${format(sats)} sats';
   }
 
-  /// Formats a signed satoshi amount with `+` or `-` prefix and `sats` unit.
+  /// Formats a signed satoshi amount with `+` or `-` prefix and `sats` unit
+  /// (e.g. `+12,500 sats`, `-12,500 sats`).
   static String formatSignedWithUnit(
     int sats, {
     required bool isIncoming,
-    String? locale,
   }) {
     final sign = isIncoming ? '+' : '-';
-    return '$sign${format(sats.abs(), locale: locale)} sats';
+    return '$sign${format(sats.abs())} sats';
   }
 }

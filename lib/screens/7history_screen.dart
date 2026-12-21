@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../core/utils/sats_formatter.dart';
 import 'package:flutter/services.dart';
@@ -705,7 +704,6 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                     SatsFormatter.formatSignedWithUnit(
                       transaction.amountSats,
                       isIncoming: transaction.type == TransactionType.incoming,
-                      locale: Localizations.localeOf(context).toString(),
                     ),
                     style: TextStyle(
                       color: iconColor,
@@ -731,6 +729,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                         color: t.textPrimary.withValues(alpha: 0.7),
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                 ],
@@ -804,7 +803,6 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                             SatsFormatter.formatSignedWithUnit(
                               transaction.amountSats,
                               isIncoming: transaction.type == TransactionType.incoming,
-                              locale: Localizations.localeOf(context).toString(),
                             ),
                             style: TextStyle(
                               color: iconColor,
@@ -830,6 +828,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                                 color: t.textSecondary,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w400,
+                                fontFeatures: const [FontFeature.tabularFigures()],
                               ),
                             ),
                         ],

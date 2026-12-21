@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../core/utils/sats_formatter.dart';
 import 'package:flutter/gestures.dart';
@@ -340,7 +339,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                   const Icon(Icons.check_circle, color: Colors.white),
                   const SizedBox(width: 8),
                   Text(
-                    '${AppLocalizations.of(context)!.received_label}! +${SatsFormatter.formatWithUnit(difference, locale: Localizations.localeOf(context).toString())}',
+                    '${AppLocalizations.of(context)!.received_label}! ${SatsFormatter.formatSignedWithUnit(difference, isIncoming: true)}',
                   ),
                 ],
               ),
@@ -455,12 +454,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   String _formatMainBalanceSync(int balanceSats, CurrencySettingsProvider currencyProvider) {
     final displaySequence = currencyProvider.displaySequence;
     
-    final locale = Localizations.localeOf(context).toString();
     if (displaySequence.isEmpty) {
       // Server failed - show only sats
-      return _balanceVisible
-          ? SatsFormatter.formatWithUnit(balanceSats, locale: locale)
-          : '••• sats';
+      return _balanceVisible ? '$balanceSats sats' : '••• sats';
     }
     
     final currency = displaySequence[_currentCurrencyIndex];
@@ -470,7 +466,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     }
     
     if (currency == 'sats') {
-      return SatsFormatter.formatWithUnit(balanceSats, locale: locale);
+      return '$balanceSats sats';
     }
     
     // For fiat currencies, we'll use FutureBuilder in the UI
@@ -492,10 +488,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       return null;
     }
     
-    return SatsFormatter.formatWithUnit(
-      balanceSats,
-      locale: Localizations.localeOf(context).toString(),
-    );
+    return SatsFormatter.formatWithUnit(balanceSats);
   }
 
   /// Determines balance font size based on selected currency using new system
@@ -1247,10 +1240,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                         }
                                         
                                         // Server failed or no currencies - show only sats
-                                        final locale = Localizations.localeOf(context).toString();
                                         if (displaySequence.isEmpty) {
                                           final mainBalance = _balanceVisible
-                                              ? SatsFormatter.formatWithUnit(balance, locale: locale)
+                                              ? SatsFormatter.formatWithUnit(balance)
                                               : '••• sats';
                                           return _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
                                         }
@@ -1260,7 +1252,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                         // Sats mode
                                         if (currency == 'sats') {
                                           final mainBalance = _balanceVisible
-                                              ? SatsFormatter.formatWithUnit(balance, locale: locale)
+                                              ? SatsFormatter.formatWithUnit(balance)
                                               : '••• sats';
                                           return _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
                                         }
@@ -1294,7 +1286,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                               // Fallback case
                                               print('[HOME_SCREEN] FutureBuilder in unexpected state for $currency');
                                               mainBalance = _balanceVisible
-                                                  ? SatsFormatter.formatWithUnit(balance, locale: locale)
+                                                  ? SatsFormatter.formatWithUnit(balance)
                                                   : '••• sats';
                                             }
                                             
@@ -1570,11 +1562,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                           ),
                         ),
                         subtitle: Text(
-                          wallet.balanceFormatted,
+                          SatsFormatter.formatWithUnit(wallet.balanceSats),
                           style: TextStyle(
                             color: isSelected ? context.tokens.textAccent : context.tokens.textPrimary.withValues(alpha: 0.7),
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         trailing: isSelected
@@ -1856,11 +1849,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                     ),
                                   ),
                                   Text(
-                                    walletProvider.primaryWallet!.balanceFormatted,
+                                    SatsFormatter.formatWithUnit(
+                                      walletProvider.primaryWallet!.balanceSats,
+                                    ),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: context.tokens.textAccent,
                                       fontWeight: FontWeight.w600,
+                                      fontFeatures: const [FontFeature.tabularFigures()],
                                     ),
                                   ),
                                 ],

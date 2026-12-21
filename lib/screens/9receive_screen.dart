@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../core/utils/sats_formatter.dart';
 import 'package:flutter/services.dart';
@@ -385,12 +384,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
             Icon(Icons.bolt, color: context.tokens.accentSolid, size: 16),
             const SizedBox(width: 6),
             Text(
-              invoice.amountSats > 0
-                  ? SatsFormatter.formatWithUnit(
-                      invoice.amountSats,
-                      locale: Localizations.localeOf(context).toString(),
-                    )
-                  : invoice.formattedAmount,
+              SatsFormatter.formatWithUnit(invoice.amountSats),
               style: TextStyle(
                 color: context.tokens.textPrimary,
                 fontSize: 14,
@@ -1432,7 +1426,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
                         Icon(Icons.check_circle, color: context.tokens.textPrimary, size: 20),
                         const SizedBox(width: 12),
                         Text(
-                          '${AppLocalizations.of(context)!.received_label}! ${invoice.formattedAmount}',
+                          '${AppLocalizations.of(context)!.received_label}! ${SatsFormatter.formatWithUnit(invoice.amountSats)}',
                           style: const TextStyle(fontWeight: FontWeight.w500),
                         ),
                       ],
