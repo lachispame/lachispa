@@ -431,5 +431,28 @@
   "search_select_currencies_hint": "Buscar y seleccionar monedas...",
   "no_currencies_found": "No se encontraron monedas",
   "no_currencies_available": "No hay monedas disponibles",
-  "checking_session_text": "Verificando sesión..."
+  "checking_session_text": "Verificando sesión...",
+  "error_title": "Error",
+  "server_label_prefix": "Servidor: ",
+  "signup_account_created": "¡Cuenta creada exitosamente! Bienvenido.",
+  "signup_subtitle": "Crea una nueva cuenta para acceder a tu billetera",
+  "signup_password_saved_confirmation": "He anotado mi contraseña en un lugar seguro",
+  "created_date_label": "Creada: {date}",
+  "@created_date_label": {
+    "description": "Creation date label for a Lightning Address",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "voucher_example_amount_hint": "Ej: {amount}",
+  "@voucher_example_amount_hint": {
+    "description": "Example amount placeholder in voucher claim input",
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  }
 }

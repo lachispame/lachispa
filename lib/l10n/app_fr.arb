@@ -408,5 +408,12 @@
   "search_select_currencies_hint": "Rechercher et sélectionner des devises...",
   "no_currencies_found": "Aucune devise trouvée",
   "no_currencies_available": "Aucune devise disponible",
-  "checking_session_text": "Vérification de la session..."
+  "checking_session_text": "Vérification de la session...",
+  "error_title": "Erreur",
+  "server_label_prefix": "Serveur : ",
+  "signup_account_created": "Compte créé avec succès ! Bienvenue.",
+  "signup_subtitle": "Créez un nouveau compte pour accéder à votre portefeuille",
+  "signup_password_saved_confirmation": "J'ai noté mon mot de passe dans un endroit sûr",
+  "created_date_label": "Créée : {date}",
+  "voucher_example_amount_hint": "Ex. : {amount}"
 }

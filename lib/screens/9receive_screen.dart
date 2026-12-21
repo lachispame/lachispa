@@ -193,7 +193,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
               _buildIconButton(
                 icon: Icons.qr_code_scanner,
                 onPressed: _navigateToVoucherScreen,
-                tooltip: 'Escanear voucher',
+                tooltip: AppLocalizations.of(context).voucher_scan_title,
               ),
             ],
           ),

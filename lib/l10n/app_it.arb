@@ -408,5 +408,12 @@
   "search_select_currencies_hint": "Cerca e seleziona valute...",
   "no_currencies_found": "Nessuna valuta trovata",
   "no_currencies_available": "Nessuna valuta disponibile",
-  "checking_session_text": "Verifica sessione..."
+  "checking_session_text": "Verifica sessione...",
+  "error_title": "Errore",
+  "server_label_prefix": "Server: ",
+  "signup_account_created": "Account creato con successo! Benvenuto.",
+  "signup_subtitle": "Crea un nuovo account per accedere al tuo portafoglio",
+  "signup_password_saved_confirmation": "Ho annotato la mia password in un luogo sicuro",
+  "created_date_label": "Creata: {date}",
+  "voucher_example_amount_hint": "Es: {amount}"
 }

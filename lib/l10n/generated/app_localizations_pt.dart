@@ -1152,4 +1152,30 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get checking_session_text => 'Verificando sessão...';
+
+  @override
+  String get error_title => 'Erro';
+
+  @override
+  String get server_label_prefix => 'Servidor: ';
+
+  @override
+  String get signup_account_created => 'Conta criada com sucesso! Bem-vindo.';
+
+  @override
+  String get signup_subtitle => 'Crie uma nova conta para acessar sua carteira';
+
+  @override
+  String get signup_password_saved_confirmation =>
+      'Anotei minha senha em um lugar seguro';
+
+  @override
+  String created_date_label(String date) {
+    return 'Criada: $date';
+  }
+
+  @override
+  String voucher_example_amount_hint(int amount) {
+    return 'Ex: $amount';
+  }
 }

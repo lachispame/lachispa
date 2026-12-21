@@ -1140,4 +1140,31 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get checking_session_text => 'Проверка сессии...';
+
+  @override
+  String get error_title => 'Ошибка';
+
+  @override
+  String get server_label_prefix => 'Сервер: ';
+
+  @override
+  String get signup_account_created =>
+      'Аккаунт успешно создан! Добро пожаловать.';
+
+  @override
+  String get signup_subtitle => 'Создайте новый аккаунт для доступа к кошельку';
+
+  @override
+  String get signup_password_saved_confirmation =>
+      'Я записал свой пароль в надёжном месте';
+
+  @override
+  String created_date_label(String date) {
+    return 'Создано: $date';
+  }
+
+  @override
+  String voucher_example_amount_hint(int amount) {
+    return 'Напр.: $amount';
+  }
 }

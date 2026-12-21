@@ -1166,4 +1166,32 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get checking_session_text => 'Sitzung wird überprüft...';
+
+  @override
+  String get error_title => 'Fehler';
+
+  @override
+  String get server_label_prefix => 'Server: ';
+
+  @override
+  String get signup_account_created =>
+      'Konto erfolgreich erstellt! Willkommen.';
+
+  @override
+  String get signup_subtitle =>
+      'Erstelle ein neues Konto, um auf deine Wallet zuzugreifen';
+
+  @override
+  String get signup_password_saved_confirmation =>
+      'Ich habe mein Passwort an einem sicheren Ort notiert';
+
+  @override
+  String created_date_label(String date) {
+    return 'Erstellt: $date';
+  }
+
+  @override
+  String voucher_example_amount_hint(int amount) {
+    return 'z. B. $amount';
+  }
 }

@@ -408,5 +408,12 @@
   "search_select_currencies_hint": "Поиск и выбор валют...",
   "no_currencies_found": "Валюты не найдены",
   "no_currencies_available": "Нет доступных валют",
-  "checking_session_text": "Проверка сессии..."
+  "checking_session_text": "Проверка сессии...",
+  "error_title": "Ошибка",
+  "server_label_prefix": "Сервер: ",
+  "signup_account_created": "Аккаунт успешно создан! Добро пожаловать.",
+  "signup_subtitle": "Создайте новый аккаунт для доступа к кошельку",
+  "signup_password_saved_confirmation": "Я записал свой пароль в надёжном месте",
+  "created_date_label": "Создано: {date}",
+  "voucher_example_amount_hint": "Напр.: {amount}"
 }

@@ -408,5 +408,12 @@
   "search_select_currencies_hint": "Pesquisar e selecionar moedas...",
   "no_currencies_found": "Nenhuma moeda encontrada",
   "no_currencies_available": "Nenhuma moeda disponível",
-  "checking_session_text": "Verificando sessão..."
+  "checking_session_text": "Verificando sessão...",
+  "error_title": "Erro",
+  "server_label_prefix": "Servidor: ",
+  "signup_account_created": "Conta criada com sucesso! Bem-vindo.",
+  "signup_subtitle": "Crie uma nova conta para acessar sua carteira",
+  "signup_password_saved_confirmation": "Anotei minha senha em um lugar seguro",
+  "created_date_label": "Criada: {date}",
+  "voucher_example_amount_hint": "Ex: {amount}"
 }

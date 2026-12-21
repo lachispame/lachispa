@@ -408,5 +408,12 @@
   "search_select_currencies_hint": "Währungen suchen und auswählen...",
   "no_currencies_found": "Keine Währungen gefunden",
   "no_currencies_available": "Keine Währungen verfügbar",
-  "checking_session_text": "Sitzung wird überprüft..."
+  "checking_session_text": "Sitzung wird überprüft...",
+  "error_title": "Fehler",
+  "server_label_prefix": "Server: ",
+  "signup_account_created": "Konto erfolgreich erstellt! Willkommen.",
+  "signup_subtitle": "Erstelle ein neues Konto, um auf deine Wallet zuzugreifen",
+  "signup_password_saved_confirmation": "Ich habe mein Passwort an einem sicheren Ort notiert",
+  "created_date_label": "Erstellt: {date}",
+  "voucher_example_amount_hint": "z. B. {amount}"
 }

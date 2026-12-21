@@ -773,7 +773,8 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
                     fontSize: 16,
                                       ),
                   decoration: InputDecoration(
-                    hintText: 'Ej: ${maxSats}',
+                    hintText: AppLocalizations.of(context)
+                        .voucher_example_amount_hint(maxSats),
                     hintStyle: TextStyle(
                       color: context.tokens.textSecondary,
                     ),
@@ -1003,7 +1004,7 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
               ),
             ),
             child: Text(
-              'Continuar',
+              AppLocalizations.of(context).two_factor_continue,
               style: TextStyle(
                 color: context.tokens.textPrimary,
                                 fontWeight: FontWeight.w600,

@@ -2159,6 +2159,48 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Verificando sesión...'**
   String get checking_session_text;
+
+  /// No description provided for @error_title.
+  ///
+  /// In es, this message translates to:
+  /// **'Error'**
+  String get error_title;
+
+  /// No description provided for @server_label_prefix.
+  ///
+  /// In es, this message translates to:
+  /// **'Servidor: '**
+  String get server_label_prefix;
+
+  /// No description provided for @signup_account_created.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Cuenta creada exitosamente! Bienvenido.'**
+  String get signup_account_created;
+
+  /// No description provided for @signup_subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea una nueva cuenta para acceder a tu billetera'**
+  String get signup_subtitle;
+
+  /// No description provided for @signup_password_saved_confirmation.
+  ///
+  /// In es, this message translates to:
+  /// **'He anotado mi contraseña en un lugar seguro'**
+  String get signup_password_saved_confirmation;
+
+  /// Creation date label for a Lightning Address
+  ///
+  /// In es, this message translates to:
+  /// **'Creada: {date}'**
+  String created_date_label(String date);
+
+  /// Example amount placeholder in voucher claim input
+  ///
+  /// In es, this message translates to:
+  /// **'Ej: {amount}'**
+  String voucher_example_amount_hint(int amount);
 }
 
 class _AppLocalizationsDelegate
