@@ -562,6 +562,14 @@ class AppLocalizationsPt extends AppLocalizations {
       'Erro do servidor Lightning. Tente de novo.';
 
   @override
+  String get payment_error_network =>
+      'Erro de ligação. Verifique a sua ligação à Internet e tente novamente.';
+
+  @override
+  String get payment_error_timeout =>
+      'Tempo limite excedido. Verifique o seu histórico antes de tentar novamente.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Erro desconhecido ($code)';
   }

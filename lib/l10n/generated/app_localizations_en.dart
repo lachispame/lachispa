@@ -557,6 +557,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payment_error_server => 'Lightning server error. Try again.';
 
   @override
+  String get payment_error_network =>
+      'Connection error. Check your internet and try again.';
+
+  @override
+  String get payment_error_timeout =>
+      'Request timed out. Check your history before retrying.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Unknown error ($code)';
   }

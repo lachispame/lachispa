@@ -559,6 +559,14 @@ class AppLocalizationsRu extends AppLocalizations {
       'Ошибка сервера Lightning. Попробуйте ещё раз.';
 
   @override
+  String get payment_error_network =>
+      'Ошибка подключения. Проверьте интернет и попробуйте снова.';
+
+  @override
+  String get payment_error_timeout =>
+      'Превышено время ожидания. Проверьте историю перед повторной попыткой.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Неизвестная ошибка ($code)';
   }

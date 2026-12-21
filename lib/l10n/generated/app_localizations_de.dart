@@ -571,6 +571,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Lightning-Server-Fehler. Bitte erneut versuchen.';
 
   @override
+  String get payment_error_network =>
+      'Verbindungsfehler. Prüfe deine Internetverbindung und versuche es erneut.';
+
+  @override
+  String get payment_error_timeout =>
+      'Zeitüberschreitung der Anfrage. Prüfe deinen Verlauf, bevor du es erneut versuchst.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Unbekannter Fehler ($code)';
   }

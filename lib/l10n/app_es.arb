@@ -200,6 +200,8 @@
   "payment_error_lnurl_generic": "Error LNURL: {detail}",
   "payment_error_auth": "Error de autenticación. Verifica tus credenciales.",
   "payment_error_server": "Error del servidor Lightning. Intenta de nuevo.",
+  "payment_error_network": "Error de conexión. Verifica tu internet e intenta de nuevo.",
+  "payment_error_timeout": "Tiempo de espera agotado. Revisa tu historial antes de reintentar.",
   "payment_error_unknown": "Error desconocido ({code})",
   
   "confirm_payment_title": "Confirmar Pago",

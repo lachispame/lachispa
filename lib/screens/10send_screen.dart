@@ -334,6 +334,10 @@ class _SendScreenState extends State<SendScreen> {
         return l.payment_error_lnurl_generic(e.rawDetail ?? '');
       case PaymentErrorKind.serverError:
         return l.payment_error_server;
+      case PaymentErrorKind.networkError:
+        return l.payment_error_network;
+      case PaymentErrorKind.timeout:
+        return l.payment_error_timeout;
       case PaymentErrorKind.unknown:
         return l.payment_error_unknown(e.statusCode ?? '?');
     }

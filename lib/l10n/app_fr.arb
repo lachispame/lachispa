@@ -146,6 +146,8 @@
   "payment_error_lnurl_generic": "Erreur LNURL : {detail}",
   "payment_error_auth": "Erreur d'authentification. Vérifiez vos identifiants.",
   "payment_error_server": "Erreur du serveur Lightning. Réessayez.",
+  "payment_error_network": "Erreur de connexion. Vérifiez votre connexion Internet et réessayez.",
+  "payment_error_timeout": "Délai d'attente dépassé. Vérifiez votre historique avant de réessayer.",
   "payment_error_unknown": "Erreur inconnue ({code})",
   
   "confirm_payment_title": "Confirmer le paiement",
