@@ -57,7 +57,7 @@ docker-compose down
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `NGINX_HOST` | `localhost` | Nginx host |
-| `NGINX_PORT` | `80` | Nginx port |
+| `NGINX_PORT` | `8080` | Nginx port (unprivileged container) |
 
 ### Build Arguments
 
@@ -98,7 +98,7 @@ The container includes a health check that verifies the web server responds:
 
 ```yaml
 healthcheck:
-  test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/"]
+  test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/"]
   interval: 30s
   timeout: 10s
   retries: 3
@@ -249,7 +249,7 @@ docker-compose down
 | Variable | Valor Predeterminado | Descripción |
 |----------|---------------------|-------------|
 | `NGINX_HOST` | `localhost` | Host de Nginx |
-| `NGINX_PORT` | `80` | Puerto de Nginx |
+| `NGINX_PORT` | `8080` | Puerto de Nginx (contenedor sin privilegios) |
 
 ### Argumentos de Build
 
@@ -290,7 +290,7 @@ El contenedor incluye una verificación de salud que verifica que el servidor we
 
 ```yaml
 healthcheck:
-  test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/"]
+  test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/"]
   interval: 30s
   timeout: 10s
   retries: 3
