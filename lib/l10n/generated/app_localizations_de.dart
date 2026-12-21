@@ -574,6 +574,32 @@ class AppLocalizationsDe extends AppLocalizations {
       'Lightning-Server-Fehler. Bitte erneut versuchen.';
 
   @override
+  String get payment_result_completed_title => 'Zahlung gesendet!';
+
+  @override
+  String get payment_result_completed_subtitle =>
+      'Deine Lightning-Zahlung wurde abgeschlossen.';
+
+  @override
+  String get payment_result_pending_title => 'Zahlung ausstehend';
+
+  @override
+  String get payment_result_pending_subtitle =>
+      'Deine Zahlung wird noch verarbeitet. Du kannst den Status im Verlauf prüfen.';
+
+  @override
+  String get payment_result_destination_label => 'Ziel';
+
+  @override
+  String get payment_result_fee_label => 'Gebühr';
+
+  @override
+  String get payment_result_time_label => 'Datum & Uhrzeit';
+
+  @override
+  String get payment_result_done_button => 'Fertig';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Unbekannter Fehler ($code)';
   }

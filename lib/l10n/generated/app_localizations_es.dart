@@ -565,6 +565,32 @@ class AppLocalizationsEs extends AppLocalizations {
       'Error del servidor Lightning. Intenta de nuevo.';
 
   @override
+  String get payment_result_completed_title => '¡Pago enviado!';
+
+  @override
+  String get payment_result_completed_subtitle =>
+      'Tu pago Lightning se ha completado.';
+
+  @override
+  String get payment_result_pending_title => 'Pago pendiente';
+
+  @override
+  String get payment_result_pending_subtitle =>
+      'Tu pago sigue en proceso. Puedes consultar su estado en el Historial.';
+
+  @override
+  String get payment_result_destination_label => 'Destino';
+
+  @override
+  String get payment_result_fee_label => 'Comisión';
+
+  @override
+  String get payment_result_time_label => 'Fecha y hora';
+
+  @override
+  String get payment_result_done_button => 'Listo';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Error desconocido ($code)';
   }

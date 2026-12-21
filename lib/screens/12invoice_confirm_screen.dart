@@ -7,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
+import 'payment_result_screen.dart';
 
 class InvoiceConfirmScreen extends StatefulWidget {
   final DecodedInvoice decodedInvoice;
@@ -89,24 +90,30 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
         serverUrl: session.serverUrl,
       );
 
-      // Check payment status from response to provide appropriate feedback
-      final paymentStatus = paymentResult['status']?.toString()?.toLowerCase() ?? 'unknown';
+      // Check payment status from response and navigate to dedicated result screen
+      final paymentStatus =
+          paymentResult['status']?.toString().toLowerCase() ?? 'unknown';
       final isPending = paymentStatus == 'pending';
-      final isSuccess = paymentStatus == 'complete' || paymentStatus == 'settled' || paymentStatus == 'paid';
-
-      if (isPending) {
-        _showPendingSnackBar(AppLocalizations.of(context)!.pending_label);
-      } else if (isSuccess) {
-        _showSuccessSnackBar(AppLocalizations.of(context)!.payment_success);
-      } else {
-        _showSuccessSnackBar(AppLocalizations.of(context)!.payment_sent_status(paymentStatus));
-      }
-
-      // Return to previous screen after brief delay for user feedback
-      await Future.delayed(const Duration(seconds: 2));
+      final rawFee = paymentResult['fee'];
+      final feeMsat = rawFee is num ? rawFee.toInt() : null;
+      final paidAmountSats =
+          widget.overrideAmountSats ?? widget.decodedInvoice.amountSats;
 
       if (mounted) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => PaymentResultScreen(
+              status: isPending
+                  ? PaymentResultStatus.pending
+                  : PaymentResultStatus.completed,
+              amountSats: paidAmountSats,
+              description: widget.decodedInvoice.description,
+              destination: widget.decodedInvoice.destination,
+              feeMsat: feeMsat,
+              timestamp: DateTime.now(),
+            ),
+          ),
+        );
       }
 
     } catch (e) {
@@ -123,42 +130,6 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
         });
       }
     }
-  }
-
-  void _showSuccessSnackBar(String message) {
-    final t = context.tokens;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            // White content on saturated status background; not a themable surface.
-            const Icon(Icons.check_circle, color: Colors.white),
-            const SizedBox(width: 8),
-            Expanded(child: Text(message)),
-          ],
-        ),
-        backgroundColor: t.statusHealthy.withValues(alpha: 0.9),
-        duration: const Duration(seconds: 3),
-      ),
-    );
-  }
-
-  void _showPendingSnackBar(String message) {
-    final t = context.tokens;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            // White content on saturated status background; not a themable surface.
-            const Icon(Icons.schedule, color: Colors.white),
-            const SizedBox(width: 8),
-            Expanded(child: Text(message)),
-          ],
-        ),
-        backgroundColor: t.statusWarning.withValues(alpha: 0.9),
-        duration: const Duration(seconds: 4),
-      ),
-    );
   }
 
   String _localizePaymentError(PaymentError e) {

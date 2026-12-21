@@ -562,6 +562,32 @@ class AppLocalizationsRu extends AppLocalizations {
       'Ошибка сервера Lightning. Попробуйте ещё раз.';
 
   @override
+  String get payment_result_completed_title => 'Платёж отправлен!';
+
+  @override
+  String get payment_result_completed_subtitle =>
+      'Ваш платёж Lightning выполнен.';
+
+  @override
+  String get payment_result_pending_title => 'Платёж в обработке';
+
+  @override
+  String get payment_result_pending_subtitle =>
+      'Ваш платёж ещё обрабатывается. Вы можете проверить его статус в Истории.';
+
+  @override
+  String get payment_result_destination_label => 'Получатель';
+
+  @override
+  String get payment_result_fee_label => 'Комиссия';
+
+  @override
+  String get payment_result_time_label => 'Дата и время';
+
+  @override
+  String get payment_result_done_button => 'Готово';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Неизвестная ошибка ($code)';
   }

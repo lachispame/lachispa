@@ -560,6 +560,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payment_error_server => 'Lightning server error. Try again.';
 
   @override
+  String get payment_result_completed_title => 'Payment sent!';
+
+  @override
+  String get payment_result_completed_subtitle =>
+      'Your Lightning payment is complete.';
+
+  @override
+  String get payment_result_pending_title => 'Payment pending';
+
+  @override
+  String get payment_result_pending_subtitle =>
+      'Your payment is still in flight. You can check its status in History.';
+
+  @override
+  String get payment_result_destination_label => 'Destination';
+
+  @override
+  String get payment_result_fee_label => 'Fee';
+
+  @override
+  String get payment_result_time_label => 'Date & time';
+
+  @override
+  String get payment_result_done_button => 'Done';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Unknown error ($code)';
   }
