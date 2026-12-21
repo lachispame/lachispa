@@ -417,5 +417,6 @@
       "version": {"type": "String"}
     }
   },
-  "about_server_version_unknown": "Servidor LNbits: versión desconocida"
+  "about_server_version_unknown": "Servidor LNbits: versión desconocida",
+  "slide_to_pay": "Desliza para pagar"
 }

@@ -1131,4 +1131,7 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get about_server_version_unknown =>
       'Servidor LNbits: versión desconocida';
+
+  @override
+  String get slide_to_pay => 'Desliza para pagar';
 }

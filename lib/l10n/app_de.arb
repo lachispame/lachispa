@@ -402,5 +402,6 @@
   "session_end_token_revoked_version": "Der Server (zuletzt bekannte Version: LNbits {version}) hat deine Sitzung widerrufen. Bitte melde dich erneut an.",
   "about_app_version": "LaChispa-Version: {version}",
   "about_server_version": "LNbits-Server: {version}",
-  "about_server_version_unknown": "LNbits-Server: unbekannte Version"
+  "about_server_version_unknown": "LNbits-Server: unbekannte Version",
+  "slide_to_pay": "Zum Bezahlen wischen"
 }

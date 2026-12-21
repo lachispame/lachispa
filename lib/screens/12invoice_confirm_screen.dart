@@ -7,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/slide_to_pay.dart';
 
 class InvoiceConfirmScreen extends StatefulWidget {
   final DecodedInvoice decodedInvoice;
@@ -385,112 +386,102 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
 
                           const SizedBox(height: 32),
 
-                          Row(
-                            children: [
-                              Expanded(
-                                flex: 1,
-                                child: SizedBox(
-                                  height: 56,
-                                  child: ElevatedButton(
-                                    onPressed: _isProcessing ? null : () {
-                                      Navigator.pop(context);
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: t.surface,
-                                      foregroundColor: t.textPrimary,
-                                      elevation: 0,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                        side: BorderSide(
-                                          color: t.outline,
-                                          width: 1,
-                                        ),
-                                      ),
-                                      shadowColor: Colors.transparent,
-                                    ),
-                                    child: Text(
-                                      AppLocalizations.of(context)!.cancel_button,
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
-                                        color: t.textPrimary,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                      overflow: TextOverflow.visible,
-                                    ),
+                          if (isMobile) ...[
+                            SlideToPay(
+                              label: AppLocalizations.of(context).slide_to_pay,
+                              processingLabel:
+                                  AppLocalizations.of(context).processing_text,
+                              disabledLabel:
+                                  AppLocalizations.of(context).expired_status,
+                              isLoading: _isProcessing,
+                              isDisabled: widget.decodedInvoice.isExpired,
+                              onConfirm: _confirmPayment,
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 48,
+                              child: TextButton(
+                                onPressed: _isProcessing
+                                    ? null
+                                    : () => Navigator.pop(context),
+                                style: TextButton.styleFrom(
+                                  backgroundColor: t.surface,
+                                  foregroundColor: t.textPrimary,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    side: BorderSide(color: t.outline, width: 1),
+                                  ),
+                                ),
+                                child: Text(
+                                  AppLocalizations.of(context).cancel_button,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: t.textPrimary,
                                   ),
                                 ),
                               ),
-
-                              const SizedBox(width: 16),
-
-                              Expanded(
-                                flex: 1,
-                                child: SizedBox(
-                                  height: 56,
-                                  child: ElevatedButton(
-                                    onPressed: (!widget.decodedInvoice.isExpired && !_isProcessing)
-                                        ? _confirmPayment
-                                        : null,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: (!widget.decodedInvoice.isExpired && !_isProcessing)
-                                          ? t.accentSolid
-                                          : t.surface,
-                                      foregroundColor: t.accentForeground,
-                                      elevation: (!widget.decodedInvoice.isExpired && !_isProcessing) ? 8 : 0,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                        side: BorderSide(
-                                          color: (!widget.decodedInvoice.isExpired && !_isProcessing)
-                                              ? t.accentSolid
-                                              : t.outline,
-                                          width: 1,
-                                        ),
-                                      ),
-                                      shadowColor: (!widget.decodedInvoice.isExpired && !_isProcessing)
-                                          ? t.accentSolid.withValues(alpha: 0.3)
-                                          : Colors.transparent,
-                                    ),
-                                    child: _isProcessing
-                                        ? Row(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              SizedBox(
-                                                width: 18,
-                                                height: 18,
-                                                child: CircularProgressIndicator(
-                                                  strokeWidth: 2,
-                                                  valueColor: AlwaysStoppedAnimation<Color>(t.accentForeground),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Text(
-                                                AppLocalizations.of(context)!.processing_text,
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: t.accentForeground,
-                                                ),
-                                              ),
-                                            ],
-                                          )
-                                        : Text(
-                                            widget.decodedInvoice.isExpired ? AppLocalizations.of(context)!.expired_status : AppLocalizations.of(context)!.pay_button,
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w700,
-                                              color: (!widget.decodedInvoice.isExpired && !_isProcessing)
-                                                  ? t.accentForeground
-                                                  : t.textPrimary.withValues(alpha: 0.4),
-                                            ),
-                                            textAlign: TextAlign.center,
-                                            overflow: TextOverflow.visible,
+                            ),
+                          ] else
+                            Row(
+                              children: [
+                                Expanded(
+                                  flex: 1,
+                                  child: SizedBox(
+                                    height: 56,
+                                    child: ElevatedButton(
+                                      onPressed: _isProcessing
+                                          ? null
+                                          : () => Navigator.pop(context),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: t.surface,
+                                        foregroundColor: t.textPrimary,
+                                        elevation: 0,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                          side: BorderSide(
+                                            color: t.outline,
+                                            width: 1,
                                           ),
+                                        ),
+                                        shadowColor: Colors.transparent,
+                                      ),
+                                      child: Text(
+                                        AppLocalizations.of(context)
+                                            .cancel_button,
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: t.textPrimary,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                        overflow: TextOverflow.visible,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  flex: 1,
+                                  child: SlideToPay(
+                                    label: AppLocalizations.of(context)
+                                        .pay_button,
+                                    processingLabel:
+                                        AppLocalizations.of(context)
+                                            .processing_text,
+                                    disabledLabel: AppLocalizations.of(context)
+                                        .expired_status,
+                                    isLoading: _isProcessing,
+                                    isDisabled: widget.decodedInvoice.isExpired,
+                                    useButtonFallback: true,
+                                    height: 56,
+                                    onConfirm: _confirmPayment,
+                                  ),
+                                ),
+                              ],
+                            ),
 
                           const SizedBox(height: 24),
                         ],

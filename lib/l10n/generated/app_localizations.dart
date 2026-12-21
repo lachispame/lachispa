@@ -2129,6 +2129,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Servidor LNbits: versión desconocida'**
   String get about_server_version_unknown;
+
+  /// No description provided for @slide_to_pay.
+  ///
+  /// In es, this message translates to:
+  /// **'Desliza para pagar'**
+  String get slide_to_pay;
 }
 
 class _AppLocalizationsDelegate

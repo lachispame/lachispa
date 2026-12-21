@@ -402,5 +402,6 @@
   "session_end_token_revoked_version": "O servidor (última versão conhecida: LNbits {version}) revogou a sua sessão. Inicie sessão novamente.",
   "about_app_version": "Versão do LaChispa: {version}",
   "about_server_version": "Servidor LNbits: {version}",
-  "about_server_version_unknown": "Servidor LNbits: versão desconhecida"
+  "about_server_version_unknown": "Servidor LNbits: versão desconhecida",
+  "slide_to_pay": "Deslize para pagar"
 }

@@ -1116,4 +1116,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get about_server_version_unknown => 'Сервер LNbits: версия неизвестна';
+
+  @override
+  String get slide_to_pay => 'Проведите для оплаты';
 }
