@@ -22,7 +22,7 @@ LaChispa is a modern mobile application developed in Flutter that allows you to 
 
 ### ✨ Key Features
 
-- **🔐 Secure Authentication**: LNbits 1.6.x & 1.7.x login/registration, mandatory 2FA (TOTP + recovery codes), session persistence, and automatic wallet-key rotation recovery
+- **🔐 Secure Authentication**: LNbits 1.6.x & 1.7.x login/registration, server-required 2FA (TOTP + recovery codes), session persistence, and automatic wallet-key rotation recovery
 - **💼 Wallet Management**: Support for multiple wallets with automatic selection
 - **⚡ Lightning Payments**: Send and receive instant Lightning payments (including amountless BOLT11 and NFC BoltCard charging)
 - **📧 Lightning Address**: Create and manage personalized Lightning Addresses
@@ -49,7 +49,7 @@ LaChispa is a modern mobile application developed in Flutter that allows you to 
 ## 🔧 Technologies Used
 
 ### Frontend
-- **Flutter 3.41+**: Cross-platform framework
+- **Flutter 3.41.7+**: Cross-platform framework
 - **Dart 3.11.5+**: Programming language
 - **Provider**: State management
 - **QR Flutter**: QR code generation
@@ -135,8 +135,7 @@ lib/
 ├── models/                   # Data models
 │   ├── wallet_info.dart
 │   ├── lightning_invoice.dart
-│   ├── ln_address.dart
-│   └── server_info.dart
+│   └── ln_address.dart
 ├── providers/                # State management
 │   ├── auth_provider.dart
 │   ├── wallet_provider.dart
@@ -154,6 +153,7 @@ lib/
 │   ├── auth_service.dart
 │   ├── wallet_service.dart
 │   ├── invoice_service.dart
+│   ├── server_version_service.dart
 │   └── nfc_charge_service.dart
 ├── theme/                    # AppTokens and theme presets (Dark, Light, Pizza Day)
 └── widgets/                  # Reusable components
