@@ -123,7 +123,6 @@
   "send_to_title": "Senden an",
   "clear_button": "C",
   "decimal_button": ".",
-  "calculating_text": "berechne...",
   "loading_rates_text": "Lade Kurse...",
   "send_button_prefix": "SENDEN ",
   "amount_processing_button": "VERARBEITE...",
@@ -276,7 +275,6 @@
   "currency_settings_subtitle": "Wählen Sie Ihre bevorzugten Währungen",
   "available_currencies": "Verfügbare Währungen",
   "selected_currencies": "Ausgewählte Währungen", 
-  "no_currencies_available": "Keine Währungen vom Server verfügbar",
   "select_currencies_hint": "Währungen aus der obigen Liste auswählen",
   "preview_title": "Vorschau",
   "tap_to_cycle": "Tippen, um Währungen zu wechseln",
@@ -415,5 +413,7 @@
   "signup_subtitle": "Erstelle ein neues Konto, um auf deine Wallet zuzugreifen",
   "signup_password_saved_confirmation": "Ich habe mein Passwort an einem sicheren Ort notiert",
   "created_date_label": "Erstellt: {date}",
-  "voucher_example_amount_hint": "z. B. {amount}"
+  "voucher_example_amount_hint": "z. B. {amount}",
+  "voucher_amount_range_values": "Von {min} bis {max} Sats",
+  "continue_button": "Weiter"
 }

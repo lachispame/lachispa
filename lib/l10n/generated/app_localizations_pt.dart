@@ -480,9 +480,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get decimal_button => '.';
 
   @override
-  String get calculating_text => 'Calculando...';
-
-  @override
   String get loading_rates_text => 'Carregando taxas...';
 
   @override
@@ -880,9 +877,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get selected_currencies => 'Moedas Selecionadas';
 
   @override
-  String get no_currencies_available => 'Nenhuma moeda disponível';
-
-  @override
   String get select_currencies_hint => 'Selecione moedas da lista acima';
 
   @override
@@ -890,6 +884,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get tap_to_cycle => 'Toque para alternar moedas';
+
+  @override
+  String get calculating_text => 'Calculando...';
 
   @override
   String get settings_screen_title => 'Configurações';
@@ -1136,6 +1133,7 @@ class AppLocalizationsPt extends AppLocalizations {
       locale: localeName,
       other: '$count moedas',
       one: '$count moeda',
+      zero: '0 moedas',
     );
     return '$_temp0';
   }
@@ -1151,7 +1149,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get no_currencies_found => 'Nenhuma moeda encontrada';
 
   @override
-  String get checking_session_text => 'Verificando sessão...';
+  String get no_currencies_available => 'Nenhuma moeda disponível';
+
+  @override
+  String get checking_session_text => 'A verificar a sessão...';
 
   @override
   String get error_title => 'Erro';
@@ -1163,11 +1164,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get signup_account_created => 'Conta criada com sucesso! Bem-vindo.';
 
   @override
-  String get signup_subtitle => 'Crie uma nova conta para acessar sua carteira';
+  String get signup_subtitle =>
+      'Crie uma nova conta para aceder à sua carteira';
 
   @override
   String get signup_password_saved_confirmation =>
-      'Anotei minha senha em um lugar seguro';
+      'Anotei a minha palavra-passe num lugar seguro';
 
   @override
   String created_date_label(String date) {
@@ -1178,4 +1180,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String voucher_example_amount_hint(int amount) {
     return 'Ex: $amount';
   }
+
+  @override
+  String voucher_amount_range_values(int min, int max) {
+    return 'De $min a $max sats';
+  }
+
+  @override
+  String get continue_button => 'Continuar';
 }

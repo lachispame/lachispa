@@ -1002,12 +1002,6 @@ abstract class AppLocalizations {
   /// **'.'**
   String get decimal_button;
 
-  /// No description provided for @calculating_text.
-  ///
-  /// In es, this message translates to:
-  /// **'Calculando...'**
-  String get calculating_text;
-
   /// No description provided for @loading_rates_text.
   ///
   /// In es, this message translates to:
@@ -1716,12 +1710,6 @@ abstract class AppLocalizations {
   /// **'Monedas Seleccionadas'**
   String get selected_currencies;
 
-  /// No description provided for @no_currencies_available.
-  ///
-  /// In es, this message translates to:
-  /// **'No hay monedas disponibles'**
-  String get no_currencies_available;
-
   /// No description provided for @select_currencies_hint.
   ///
   /// In es, this message translates to:
@@ -1739,6 +1727,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Toca para cambiar monedas'**
   String get tap_to_cycle;
+
+  /// No description provided for @calculating_text.
+  ///
+  /// In es, this message translates to:
+  /// **'Calculando...'**
+  String get calculating_text;
 
   /// No description provided for @settings_screen_title.
   ///
@@ -2154,6 +2148,12 @@ abstract class AppLocalizations {
   /// **'No se encontraron monedas'**
   String get no_currencies_found;
 
+  /// No description provided for @no_currencies_available.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay monedas disponibles'**
+  String get no_currencies_available;
+
   /// No description provided for @checking_session_text.
   ///
   /// In es, this message translates to:
@@ -2201,6 +2201,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Ej: {amount}'**
   String voucher_example_amount_hint(int amount);
+
+  /// Voucher amount range with minimum and maximum values
+  ///
+  /// In es, this message translates to:
+  /// **'De {min} a {max} sats'**
+  String voucher_amount_range_values(int min, int max);
+
+  /// No description provided for @continue_button.
+  ///
+  /// In es, this message translates to:
+  /// **'Continuar'**
+  String get continue_button;
 }
 
 class _AppLocalizationsDelegate

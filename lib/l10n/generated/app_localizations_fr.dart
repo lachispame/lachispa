@@ -487,9 +487,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get decimal_button => '.';
 
   @override
-  String get calculating_text => 'Calcul...';
-
-  @override
   String get loading_rates_text => 'Chargement des taux...';
 
   @override
@@ -894,9 +891,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get selected_currencies => 'Devises sélectionnées';
 
   @override
-  String get no_currencies_available => 'Aucune devise disponible';
-
-  @override
   String get select_currencies_hint =>
       'Sélectionnez des devises dans la liste ci-dessus';
 
@@ -905,6 +899,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tap_to_cycle => 'Appuyez pour parcourir les devises';
+
+  @override
+  String get calculating_text => 'Calcul...';
 
   @override
   String get settings_screen_title => 'Paramètres';
@@ -1168,6 +1165,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get no_currencies_found => 'Aucune devise trouvée';
 
   @override
+  String get no_currencies_available => 'Aucune devise disponible';
+
+  @override
   String get checking_session_text => 'Vérification de la session...';
 
   @override
@@ -1196,4 +1196,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String voucher_example_amount_hint(int amount) {
     return 'Ex. : $amount';
   }
+
+  @override
+  String voucher_amount_range_values(int min, int max) {
+    return 'De $min à $max sats';
+  }
+
+  @override
+  String get continue_button => 'Continuer';
 }

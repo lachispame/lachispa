@@ -742,7 +742,8 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
                     Text(
                       isFixedAmount 
                           ? '$maxSats sats'
-                          : 'De $minSats a $maxSats sats',
+                          : AppLocalizations.of(context)
+                              .voucher_amount_range_values(minSats, maxSats),
                       style: TextStyle(
                         color: context.tokens.accentSolid,
                                                 fontWeight: FontWeight.w700,
@@ -1004,7 +1005,7 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
               ),
             ),
             child: Text(
-              AppLocalizations.of(context).two_factor_continue,
+              AppLocalizations.of(context).continue_button,
               style: TextStyle(
                 color: context.tokens.textPrimary,
                                 fontWeight: FontWeight.w600,

@@ -478,9 +478,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get decimal_button => '.';
 
   @override
-  String get calculating_text => 'Вычисление...';
-
-  @override
   String get loading_rates_text => 'Загрузка курсов...';
 
   @override
@@ -871,9 +868,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get selected_currencies => 'Выбранные валюты';
 
   @override
-  String get no_currencies_available => 'Нет доступных валют';
-
-  @override
   String get select_currencies_hint => 'Выберите валюты из списка выше';
 
   @override
@@ -881,6 +875,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get tap_to_cycle => 'Нажмите для переключения валют';
+
+  @override
+  String get calculating_text => 'Вычисление...';
 
   @override
   String get settings_screen_title => 'Настройки';
@@ -1139,6 +1136,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get no_currencies_found => 'Валюты не найдены';
 
   @override
+  String get no_currencies_available => 'Нет доступных валют';
+
+  @override
   String get checking_session_text => 'Проверка сессии...';
 
   @override
@@ -1167,4 +1167,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String voucher_example_amount_hint(int amount) {
     return 'Напр.: $amount';
   }
+
+  @override
+  String voucher_amount_range_values(int min, int max) {
+    return 'От $min до $max сатоши';
+  }
+
+  @override
+  String get continue_button => 'Продолжить';
 }
