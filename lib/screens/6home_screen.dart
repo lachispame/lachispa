@@ -7,7 +7,6 @@ import 'dart:async';
 import 'deposit_spark_controller.dart';
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
-import '../providers/language_provider.dart';
 import '../providers/server_provider.dart';
 import '../services/transaction_detector.dart';
 import '../providers/currency_settings_provider.dart';
@@ -16,11 +15,9 @@ import '../services/app_info_service.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
 import '7history_screen.dart';
-import '7ln_address_screen.dart';
 import '9receive_screen.dart';
 import '10send_screen.dart';
 import '14fixed_float_screen.dart';
-import '16currency_settings_screen.dart';
 import '17settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -2180,104 +2177,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  void _showLanguageSelector(LanguageProvider languageProvider) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF1A1A2E),
-              Color(0xFF16213E),
-              Color(0xFF0F0F23),
-            ],
-          ),
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(20),
-            topRight: Radius.circular(20),
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Handle
-            Container(
-              margin: const EdgeInsets.only(top: 8),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: context.tokens.textTertiary,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            
-            // Title
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(
-                AppLocalizations.of(context)!.select_language,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: context.tokens.textPrimary,
-                ),
-              ),
-            ),
-            
-            // Language options
-            ...languageProvider.getAvailableLanguages().map((language) {
-              final isSelected = languageProvider.currentLocale.languageCode == language['code'];
-              return Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () async {
-                    await languageProvider.changeLanguage(Locale(language['code']!));
-                    if (mounted) {
-                      Navigator.pop(context);
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                    child: Row(
-                      children: [
-                        Text(
-                          language['flag']!,
-                          style: const TextStyle(fontSize: 24),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            language['name']!,
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                              color: isSelected ? context.tokens.accentSolid : context.tokens.textPrimary,
-                            ),
-                          ),
-                        ),
-                        if (isSelected)
-                          Icon(
-                            Icons.check_circle,
-                            color: context.tokens.accentSolid,
-                            size: 24,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-            
-            const SizedBox(height: 20),
-          ],
-        ),
       ),
     );
   }
