@@ -15,6 +15,7 @@ import '../providers/theme_provider.dart';
 import '../services/app_info_service.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/qr_scanner_widget.dart';
 import '7history_screen.dart';
 import '7ln_address_screen.dart';
 import '9receive_screen.dart';
@@ -681,9 +682,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     }
   }
   
-  // Method for manual testing
-  void _triggerTestSpark() {
-    createDepositSpark();
+  void _openQrScanner() {
+    var handled = false;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (scannerContext) => QRScannerWidget(
+          onScanned: (String scannedData) {
+            if (handled) return;
+            handled = true;
+            final payload = scannedData.trim();
+            Navigator.pop(scannerContext);
+            if (!mounted || payload.isEmpty) return;
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => SendScreen(initialPaymentData: payload),
+              ),
+            );
+          },
+        ),
+      ),
+    );
   }
 
   /// Get stable future for currency conversion
@@ -1057,7 +1077,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           
           const Spacer(),
           
-          // Test spark button
+          // Direct QR scanner button
           Container(
             width: 48,
             height: 48,
@@ -1070,12 +1090,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
               ),
             ),
             child: IconButton(
+              tooltip: AppLocalizations.of(context).qr_scanner_title,
               icon: Icon(
-                Icons.auto_awesome,
-                color: context.tokens.statusWarning,
+                Icons.qr_code_scanner,
+                color: context.tokens.textPrimary,
                 size: 24,
               ),
-              onPressed: _triggerTestSpark,
+              onPressed: _openQrScanner,
             ),
           ),
         ],
