@@ -402,5 +402,11 @@
   "session_end_token_revoked_version": "Der Server (zuletzt bekannte Version: LNbits {version}) hat deine Sitzung widerrufen. Bitte melde dich erneut an.",
   "about_app_version": "LaChispa-Version: {version}",
   "about_server_version": "LNbits-Server: {version}",
-  "about_server_version_unknown": "LNbits-Server: unbekannte Version"
+  "about_server_version_unknown": "LNbits-Server: unbekannte Version",
+  "currency_count": "{count, plural, =1{1 Währung} other{{count} Währungen}}",
+  "search_currencies_hint": "Währungen suchen...",
+  "search_select_currencies_hint": "Währungen suchen und auswählen...",
+  "no_currencies_found": "Keine Währungen gefunden",
+  "no_currencies_available": "Keine Währungen verfügbar",
+  "checking_session_text": "Sitzung wird überprüft..."
 }

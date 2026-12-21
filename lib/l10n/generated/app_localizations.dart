@@ -1719,7 +1719,7 @@ abstract class AppLocalizations {
   /// No description provided for @no_currencies_available.
   ///
   /// In es, this message translates to:
-  /// **'No hay monedas disponibles del servidor'**
+  /// **'No hay monedas disponibles'**
   String get no_currencies_available;
 
   /// No description provided for @select_currencies_hint.
@@ -2129,6 +2129,36 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Servidor LNbits: versión desconocida'**
   String get about_server_version_unknown;
+
+  /// Number of available currencies shown in settings
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 moneda} other{{count} monedas}}'**
+  String currency_count(int count);
+
+  /// No description provided for @search_currencies_hint.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar monedas...'**
+  String get search_currencies_hint;
+
+  /// No description provided for @search_select_currencies_hint.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar y seleccionar monedas...'**
+  String get search_select_currencies_hint;
+
+  /// No description provided for @no_currencies_found.
+  ///
+  /// In es, this message translates to:
+  /// **'No se encontraron monedas'**
+  String get no_currencies_found;
+
+  /// No description provided for @checking_session_text.
+  ///
+  /// In es, this message translates to:
+  /// **'Verificando sesión...'**
+  String get checking_session_text;
 }
 
 class _AppLocalizationsDelegate

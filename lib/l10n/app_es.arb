@@ -417,5 +417,19 @@
       "version": {"type": "String"}
     }
   },
-  "about_server_version_unknown": "Servidor LNbits: versión desconocida"
+  "about_server_version_unknown": "Servidor LNbits: versión desconocida",
+  "currency_count": "{count, plural, =1{1 moneda} other{{count} monedas}}",
+  "@currency_count": {
+    "description": "Number of available currencies shown in settings",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "search_currencies_hint": "Buscar monedas...",
+  "search_select_currencies_hint": "Buscar y seleccionar monedas...",
+  "no_currencies_found": "No se encontraron monedas",
+  "no_currencies_available": "No hay monedas disponibles",
+  "checking_session_text": "Verificando sesión..."
 }

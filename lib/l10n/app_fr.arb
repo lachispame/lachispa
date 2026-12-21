@@ -402,5 +402,11 @@
   "session_end_token_revoked_version": "Le serveur (dernière version connue : LNbits {version}) a révoqué votre session. Veuillez vous reconnecter.",
   "about_app_version": "Version de LaChispa : {version}",
   "about_server_version": "Serveur LNbits : {version}",
-  "about_server_version_unknown": "Serveur LNbits : version inconnue"
+  "about_server_version_unknown": "Serveur LNbits : version inconnue",
+  "currency_count": "{count, plural, =1{1 devise} other{{count} devises}}",
+  "search_currencies_hint": "Rechercher des devises...",
+  "search_select_currencies_hint": "Rechercher et sélectionner des devises...",
+  "no_currencies_found": "Aucune devise trouvée",
+  "no_currencies_available": "Aucune devise disponible",
+  "checking_session_text": "Vérification de la session..."
 }

@@ -435,7 +435,8 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                               fontSize: 16,
                             ),
                             decoration: InputDecoration(
-                              hintText: 'Search currencies...',
+                              hintText: AppLocalizations.of(context)
+                                  .search_currencies_hint,
                               hintStyle: TextStyle(
                                 color: context.tokens.textSecondary,
                                 fontSize: 16,
@@ -446,7 +447,8 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                             ),
                           )
                         : Text(
-                            'Search and select currencies...',
+                            AppLocalizations.of(context)
+                                .search_select_currencies_hint,
                             style: TextStyle(
                               color: context.tokens.textPrimary.withValues(alpha: 0.7),
                               fontSize: 16,
@@ -482,8 +484,9 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                       child: Center(
                         child: Text(
                           _searchController.text.isNotEmpty
-                              ? 'No currencies found'
-                              : 'No currencies available',
+                              ? AppLocalizations.of(context).no_currencies_found
+                              : AppLocalizations.of(context)
+                                  .no_currencies_available,
                           style: TextStyle(
                             color: context.tokens.textPrimary.withValues(alpha: 0.7),
                             fontSize: 14,

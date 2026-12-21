@@ -871,7 +871,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get selected_currencies => 'Выбранные валюты';
 
   @override
-  String get no_currencies_available => 'Нет доступных валют с сервера';
+  String get no_currencies_available => 'Нет доступных валют';
 
   @override
   String get select_currencies_hint => 'Выберите валюты из списка выше';
@@ -1116,4 +1116,28 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get about_server_version_unknown => 'Сервер LNbits: версия неизвестна';
+
+  @override
+  String currency_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count валют',
+      few: '$count валюты',
+      one: '$count валюта',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get search_currencies_hint => 'Поиск валют...';
+
+  @override
+  String get search_select_currencies_hint => 'Поиск и выбор валют...';
+
+  @override
+  String get no_currencies_found => 'Валюты не найдены';
+
+  @override
+  String get checking_session_text => 'Проверка сессии...';
 }

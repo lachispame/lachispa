@@ -417,5 +417,11 @@
   "session_end_token_revoked_version": "The server (last known version: LNbits {version}) revoked your session. Please sign in again.",
   "about_app_version": "LaChispa version: {version}",
   "about_server_version": "LNbits server: {version}",
-  "about_server_version_unknown": "LNbits server: unknown version"
+  "about_server_version_unknown": "LNbits server: unknown version",
+  "currency_count": "{count, plural, =1{1 currency} other{{count} currencies}}",
+  "search_currencies_hint": "Search currencies...",
+  "search_select_currencies_hint": "Search and select currencies...",
+  "no_currencies_found": "No currencies found",
+  "no_currencies_available": "No currencies available",
+  "checking_session_text": "Checking session..."
 }

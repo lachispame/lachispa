@@ -402,5 +402,11 @@
   "session_end_token_revoked_version": "Сервер (последняя известная версия: LNbits {version}) отозвал вашу сессию. Войдите снова.",
   "about_app_version": "Версия LaChispa: {version}",
   "about_server_version": "Сервер LNbits: {version}",
-  "about_server_version_unknown": "Сервер LNbits: версия неизвестна"
+  "about_server_version_unknown": "Сервер LNbits: версия неизвестна",
+  "currency_count": "{count, plural, one{{count} валюта} few{{count} валюты} other{{count} валют}}",
+  "search_currencies_hint": "Поиск валют...",
+  "search_select_currencies_hint": "Поиск и выбор валют...",
+  "no_currencies_found": "Валюты не найдены",
+  "no_currencies_available": "Нет доступных валют",
+  "checking_session_text": "Проверка сессии..."
 }
