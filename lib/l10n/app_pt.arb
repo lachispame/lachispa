@@ -403,7 +403,7 @@
   "about_app_version": "Versão do LaChispa: {version}",
   "about_server_version": "Servidor LNbits: {version}",
   "about_server_version_unknown": "Servidor LNbits: versão desconhecida",
-  "currency_count": "{count, plural, =1{1 moeda} other{{count} moedas}}",
+  "currency_count": "{count, plural, =1{{count} moeda} other{{count} moedas}}",
   "search_currencies_hint": "Pesquisar moedas...",
   "search_select_currencies_hint": "Pesquisar e selecionar moedas...",
   "no_currencies_found": "Nenhuma moeda encontrada",

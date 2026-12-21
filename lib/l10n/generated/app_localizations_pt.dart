@@ -1135,7 +1135,7 @@ class AppLocalizationsPt extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count moedas',
-      one: '1 moeda',
+      one: '$count moeda',
     );
     return '$_temp0';
   }

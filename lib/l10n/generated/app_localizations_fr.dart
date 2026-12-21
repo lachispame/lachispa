@@ -1152,7 +1152,7 @@ class AppLocalizationsFr extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count devises',
-      one: '1 devise',
+      one: '$count devise',
     );
     return '$_temp0';
   }
