@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_tokens.dart';
@@ -25,7 +26,7 @@ class SlideToPay extends StatefulWidget {
   final String label;
   final String processingLabel;
   final String? disabledLabel;
-  final VoidCallback onConfirm;
+  final FutureOr<void> Function() onConfirm;
   final bool isLoading;
   final bool isDisabled;
   final bool useButtonFallback;
@@ -45,8 +46,11 @@ class _SlideToPayState extends State<SlideToPay>
 
   double _progress = 0.0;
   bool _triggered = false;
+  bool _isResetting = false;
+  bool _isFocused = false;
 
-  bool get _isInteractive => !widget.isDisabled && !widget.isLoading && !_triggered;
+  bool get _isInteractive =>
+      !widget.isDisabled && !widget.isLoading && !_triggered && !_isResetting;
 
   @override
   void initState() {
@@ -54,10 +58,19 @@ class _SlideToPayState extends State<SlideToPay>
     _resetController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 260),
-    )..addListener(() {
+    )
+      ..addListener(() {
         if (_resetAnimation != null) {
           setState(() {
             _progress = _resetAnimation!.value;
+          });
+        }
+      })
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed && _isResetting) {
+          setState(() {
+            _progress = 0.0;
+            _isResetting = false;
           });
         }
       });
@@ -69,11 +82,9 @@ class _SlideToPayState extends State<SlideToPay>
     // When an in-flight payment finishes without popping (e.g. failed payment),
     // smoothly return the thumb to the start so the user can retry.
     if (oldWidget.isLoading && !widget.isLoading) {
-      _triggered = false;
-      _animateReset();
+      _startFailureReset();
     } else if (!widget.isLoading && _triggered && widget.isDisabled) {
-      _triggered = false;
-      _animateReset();
+      _startFailureReset();
     }
   }
 
@@ -81,6 +92,23 @@ class _SlideToPayState extends State<SlideToPay>
   void dispose() {
     _resetController.dispose();
     super.dispose();
+  }
+
+  void _startFailureReset() {
+    if (_progress == 0.0) {
+      if (_triggered || _isResetting) {
+        setState(() {
+          _triggered = false;
+          _isResetting = false;
+        });
+      }
+      return;
+    }
+    setState(() {
+      _triggered = false;
+      _isResetting = true;
+    });
+    _animateReset();
   }
 
   void _animateReset() {
@@ -92,6 +120,15 @@ class _SlideToPayState extends State<SlideToPay>
     _resetController.forward(from: 0.0);
   }
 
+  void _onConfirmCompleted() {
+    if (!mounted) return;
+    // If parent is not showing a loading state (e.g. synchronous validation
+    // error or invoice expired after last build), release the lock now.
+    if (!widget.isLoading && _triggered) {
+      _startFailureReset();
+    }
+  }
+
   void _completeTrigger() {
     if (!_isInteractive) return;
     HapticFeedback.mediumImpact();
@@ -99,7 +136,10 @@ class _SlideToPayState extends State<SlideToPay>
       _progress = 1.0;
       _triggered = true;
     });
-    widget.onConfirm();
+    final result = widget.onConfirm();
+    if (result is Future<void>) {
+      result.whenComplete(_onConfirmCompleted);
+    }
   }
 
   @override
@@ -114,7 +154,8 @@ class _SlideToPayState extends State<SlideToPay>
   }
 
   Widget _buildButtonFallback(AppTokens t) {
-    final active = !widget.isDisabled && !widget.isLoading;
+    final active = _isInteractive;
+    final isLockedLoading = widget.isLoading || _triggered;
     final buttonLabel =
         widget.isDisabled ? (widget.disabledLabel ?? widget.label) : widget.label;
 
@@ -138,7 +179,7 @@ class _SlideToPayState extends State<SlideToPay>
               ? t.accentSolid.withValues(alpha: 0.3)
               : Colors.transparent,
         ),
-        child: widget.isLoading
+        child: isLockedLoading
             ? _buildProcessingRow(t)
             : Text(
                 buttonLabel,
@@ -168,142 +209,174 @@ class _SlideToPayState extends State<SlideToPay>
       excludeSemantics: true,
       label: isLockedLoading ? widget.processingLabel : displayText,
       onTap: _isInteractive ? _completeTrigger : null,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final trackWidth = constraints.maxWidth;
-          final maxTravel = (trackWidth - thumbSize - (_padding * 2))
-              .clamp(1.0, double.infinity);
-          final thumbOffset = _padding + (_progress * maxTravel);
-          final fillWidth =
-              isLockedLoading ? trackWidth : (thumbOffset + thumbSize + _padding);
-          final labelOpacity =
-              isLockedLoading ? 0.0 : (1.0 - (_progress * 1.4)).clamp(0.0, 1.0);
+      child: FocusableActionDetector(
+        enabled: _isInteractive,
+        onShowFocusHighlight: (focused) {
+          if (_isFocused != focused) {
+            setState(() => _isFocused = focused);
+          }
+        },
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              _completeTrigger();
+              return null;
+            },
+          ),
+        },
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final trackWidth = constraints.maxWidth;
+            final maxTravel = (trackWidth - thumbSize - (_padding * 2))
+                .clamp(1.0, double.infinity);
+            final thumbOffset = _padding + (_progress * maxTravel);
+            final fillWidth =
+                isLockedLoading ? trackWidth : (thumbOffset + thumbSize + _padding);
+            final labelOpacity =
+                isLockedLoading ? 0.0 : (1.0 - (_progress * 1.4)).clamp(0.0, 1.0);
+            final showFocusRing = _isFocused && _isInteractive;
 
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragStart: _isInteractive
-                ? (_) {
-                    _resetController.stop();
-                    HapticFeedback.selectionClick();
-                  }
-                : null,
-            onHorizontalDragUpdate: _isInteractive
-                ? (details) {
-                    final next =
-                        (_progress + (details.delta.dx / maxTravel)).clamp(0.0, 1.0);
-                    setState(() {
-                      _progress = next;
-                    });
-                    if (next >= widget.threshold) {
-                      _completeTrigger();
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragStart: _isInteractive
+                  ? (_) {
+                      _resetController.stop();
+                      HapticFeedback.selectionClick();
                     }
-                  }
-                : null,
-            onHorizontalDragEnd: _isInteractive
-                ? (_) {
-                    if (_progress >= widget.threshold) {
-                      _completeTrigger();
-                    } else {
-                      _animateReset();
+                  : null,
+              onHorizontalDragUpdate: _isInteractive
+                  ? (details) {
+                      final next =
+                          (_progress + (details.delta.dx / maxTravel)).clamp(0.0, 1.0);
+                      setState(() {
+                        _progress = next;
+                      });
+                      if (next >= widget.threshold) {
+                        _completeTrigger();
+                      }
                     }
-                  }
-                : null,
-            onHorizontalDragCancel: _isInteractive ? _animateReset : null,
-            child: Container(
-              width: double.infinity,
-              height: widget.height,
-              decoration: BoxDecoration(
-                color: t.surface,
-                borderRadius: radius,
-                border: Border.all(
-                  color: widget.isDisabled
-                      ? t.outline
-                      : t.accentSolid.withValues(alpha: 0.45),
-                  width: 1.2,
+                  : null,
+              onHorizontalDragEnd: _isInteractive
+                  ? (_) {
+                      if (_progress >= widget.threshold) {
+                        _completeTrigger();
+                      } else {
+                        _animateReset();
+                      }
+                    }
+                  : null,
+              onHorizontalDragCancel: _isInteractive ? _animateReset : null,
+              child: Container(
+                width: double.infinity,
+                height: widget.height,
+                decoration: BoxDecoration(
+                  color: t.surface,
+                  borderRadius: radius,
+                  border: Border.all(
+                    color: widget.isDisabled
+                        ? t.outline
+                        : (showFocusRing
+                            ? t.accentSolid
+                            : t.accentSolid.withValues(alpha: 0.45)),
+                    width: showFocusRing ? 2.5 : 1.2,
+                  ),
+                  boxShadow: showFocusRing
+                      ? [
+                          BoxShadow(
+                            color: t.accentSolid.withValues(alpha: 0.45),
+                            blurRadius: 8,
+                            spreadRadius: 1,
+                          ),
+                        ]
+                      : null,
                 ),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Progressive accent fill behind the thumb
-                  if (!widget.isDisabled)
-                    Positioned(
-                      left: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: fillWidth.clamp(0.0, trackWidth),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: t.accentGradient,
-                          borderRadius: radius,
-                        ),
-                      ),
-                    ),
-
-                  // Track label (fades out as user drags)
-                  if (!isLockedLoading)
-                    Opacity(
-                      opacity: labelOpacity,
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: thumbSize + 12),
-                        child: Text(
-                          displayText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: widget.isDisabled
-                                ? t.textPrimary.withValues(alpha: 0.4)
-                                : t.textPrimary,
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Progressive accent fill behind the thumb
+                    if (!widget.isDisabled)
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: fillWidth.clamp(0.0, trackWidth),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: t.accentGradient,
+                            borderRadius: radius,
                           ),
                         ),
                       ),
-                    ),
 
-                  // In-flight loading state
-                  if (isLockedLoading) _buildProcessingRow(t),
-
-                  // Draggable thumb
-                  if (!isLockedLoading)
-                    Positioned(
-                      left: thumbOffset,
-                      top: _padding,
-                      child: Container(
-                        width: thumbSize,
-                        height: thumbSize,
-                        decoration: BoxDecoration(
-                          color: widget.isDisabled
-                              ? t.surface
-                              : t.accentForeground,
-                          shape: BoxShape.circle,
-                          boxShadow: widget.isDisabled
-                              ? null
-                              : [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.2),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                        ),
-                        child: Icon(
-                          widget.isDisabled
-                              ? Icons.block
-                              : Icons.arrow_forward_rounded,
-                          color: widget.isDisabled
-                              ? t.textPrimary.withValues(alpha: 0.4)
-                              : t.accentSolid,
-                          size: 24,
+                    // Track label (fades out as user drags)
+                    if (!isLockedLoading)
+                      Opacity(
+                        opacity: labelOpacity,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: thumbSize + 12),
+                          child: Text(
+                            displayText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: widget.isDisabled
+                                  ? t.textPrimary.withValues(alpha: 0.4)
+                                  : t.textPrimary,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                ],
+
+                    // In-flight loading state
+                    if (isLockedLoading) _buildProcessingRow(t),
+
+                    // Draggable thumb
+                    if (!isLockedLoading)
+                      Positioned(
+                        left: thumbOffset,
+                        top: _padding,
+                        child: Container(
+                          width: thumbSize,
+                          height: thumbSize,
+                          decoration: BoxDecoration(
+                            color: widget.isDisabled
+                                ? t.surface
+                                : t.accentForeground,
+                            shape: BoxShape.circle,
+                            boxShadow: widget.isDisabled
+                                ? null
+                                : [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.2),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                          ),
+                          child: Icon(
+                            widget.isDisabled
+                                ? Icons.block
+                                : Icons.arrow_forward_rounded,
+                            color: widget.isDisabled
+                                ? t.textPrimary.withValues(alpha: 0.4)
+                                : t.accentSolid,
+                            size: 24,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
