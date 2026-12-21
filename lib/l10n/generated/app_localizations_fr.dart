@@ -1146,4 +1146,43 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get about_server_version_unknown =>
       'Serveur LNbits : version inconnue';
+
+  @override
+  String get invoice_key_qr_title => 'QR de clé de facturation';
+
+  @override
+  String get invoice_key_qr_description =>
+      'Utilisez ce code QR avec LaChispaPOS ou d\'autres applications Lightning pour recevoir des paiements sans exposer votre clé administrateur.';
+
+  @override
+  String get invoice_key_qr_subtitle =>
+      'Afficher le QR pour d\'autres applications';
+
+  @override
+  String get copy_invoice_key => 'Copier la clé';
+
+  @override
+  String get invoice_key_copied =>
+      'Clé de facturation copiée dans le presse-papiers';
+
+  @override
+  String get invoice_key_unavailable_title => 'Aucun portefeuille trouvé';
+
+  @override
+  String get invoice_key_unavailable_subtitle =>
+      'Créez d\'abord un portefeuille';
+
+  @override
+  String get invoice_key_security_warning =>
+      'Cette clé permet à des tiers de créer des factures. Ne la partagez qu\'avec des appareils POS de confiance. Ne la publiez jamais publiquement.';
+
+  @override
+  String get invoice_key_show => 'Afficher la clé';
+
+  @override
+  String get invoice_key_hide => 'Masquer la clé';
+
+  @override
+  String get invoice_key_copy_failed =>
+      'Impossible de copier la clé de facturation';
 }

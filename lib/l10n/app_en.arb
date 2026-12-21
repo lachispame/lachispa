@@ -417,5 +417,16 @@
   "session_end_token_revoked_version": "The server (last known version: LNbits {version}) revoked your session. Please sign in again.",
   "about_app_version": "LaChispa version: {version}",
   "about_server_version": "LNbits server: {version}",
-  "about_server_version_unknown": "LNbits server: unknown version"
+  "about_server_version_unknown": "LNbits server: unknown version",
+  "invoice_key_qr_title": "Invoice Key QR",
+  "invoice_key_qr_description": "Use this QR code with LaChispaPOS or other Lightning apps to receive payments without exposing your admin key.",
+  "invoice_key_qr_subtitle": "Show QR for other apps",
+  "copy_invoice_key": "Copy Key",
+  "invoice_key_copied": "Invoice key copied to clipboard",
+  "invoice_key_unavailable_title": "No wallet found",
+  "invoice_key_unavailable_subtitle": "Create a wallet first",
+  "invoice_key_security_warning": "This key allows third parties to create invoices. Only share with trusted POS devices. Never post publicly or share widely.",
+  "invoice_key_show": "Show key",
+  "invoice_key_hide": "Hide key",
+  "invoice_key_copy_failed": "Failed to copy invoice key"
 }

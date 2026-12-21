@@ -1113,4 +1113,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get about_server_version_unknown => 'LNbits server: unknown version';
+
+  @override
+  String get invoice_key_qr_title => 'Invoice Key QR';
+
+  @override
+  String get invoice_key_qr_description =>
+      'Use this QR code with LaChispaPOS or other Lightning apps to receive payments without exposing your admin key.';
+
+  @override
+  String get invoice_key_qr_subtitle => 'Show QR for other apps';
+
+  @override
+  String get copy_invoice_key => 'Copy Key';
+
+  @override
+  String get invoice_key_copied => 'Invoice key copied to clipboard';
+
+  @override
+  String get invoice_key_unavailable_title => 'No wallet found';
+
+  @override
+  String get invoice_key_unavailable_subtitle => 'Create a wallet first';
+
+  @override
+  String get invoice_key_security_warning =>
+      'This key allows third parties to create invoices. Only share with trusted POS devices. Never post publicly or share widely.';
+
+  @override
+  String get invoice_key_show => 'Show key';
+
+  @override
+  String get invoice_key_hide => 'Hide key';
+
+  @override
+  String get invoice_key_copy_failed => 'Failed to copy invoice key';
 }

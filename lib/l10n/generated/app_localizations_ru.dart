@@ -1116,4 +1116,39 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get about_server_version_unknown => 'Сервер LNbits: версия неизвестна';
+
+  @override
+  String get invoice_key_qr_title => 'QR Ключ счета';
+
+  @override
+  String get invoice_key_qr_description =>
+      'Используйте этот QR-код с LaChispaPOS или другими приложениями Lightning для получения платежей без раскрытия ключа администратора.';
+
+  @override
+  String get invoice_key_qr_subtitle => 'Показать QR для других приложений';
+
+  @override
+  String get copy_invoice_key => 'Копировать ключ';
+
+  @override
+  String get invoice_key_copied => 'Ключ счета скопирован в буфер обмена';
+
+  @override
+  String get invoice_key_unavailable_title => 'Кошелек не найден';
+
+  @override
+  String get invoice_key_unavailable_subtitle => 'Сначала создайте кошелек';
+
+  @override
+  String get invoice_key_security_warning =>
+      'Этот ключ позволяет третьим лицам создавать счета. Делитесь только с доверенными POS-устройствами. Никогда не публикуйте публично.';
+
+  @override
+  String get invoice_key_show => 'Показать ключ';
+
+  @override
+  String get invoice_key_hide => 'Скрыть ключ';
+
+  @override
+  String get invoice_key_copy_failed => 'Не удалось скопировать ключ счета';
 }
