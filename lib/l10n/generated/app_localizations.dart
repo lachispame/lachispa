@@ -2213,6 +2213,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Continuar'**
   String get continue_button;
+
+  /// No description provided for @slide_to_pay.
+  ///
+  /// In es, this message translates to:
+  /// **'Desliza para pagar'**
+  String get slide_to_pay;
 }
 
 class _AppLocalizationsDelegate

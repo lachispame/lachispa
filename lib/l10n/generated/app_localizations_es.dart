@@ -1189,4 +1189,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get continue_button => 'Continuar';
+
+  @override
+  String get slide_to_pay => 'Desliza para pagar';
 }

@@ -1204,4 +1204,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get continue_button => 'Continuer';
+
+  @override
+  String get slide_to_pay => 'Glisser pour payer';
 }

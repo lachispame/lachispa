@@ -465,5 +465,6 @@
       }
     }
   },
-  "continue_button": "Continuar"
+  "continue_button": "Continuar",
+  "slide_to_pay": "Desliza para pagar"
 }
