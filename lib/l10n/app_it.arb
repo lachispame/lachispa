@@ -1,6 +1,5 @@
 {
   "@@locale": "it",
-  
   "welcome_title": "Benvenuto a La Chispa!",
   "welcome_subtitle": "Lightning per tutti",
   "welcome_hero_prefix": "Paga con",
@@ -10,13 +9,11 @@
   "welcome_server_change": "Cambia",
   "get_started_button": "Iniziamo",
   "tap_to_start_hint": "Semplice come accendere una scintilla",
-  
   "choose_option_title": "Connettiti al tuo server LNBits preferito",
   "create_new_wallet_title": "Crea nuovo portafoglio",
   "create_new_wallet_subtitle": "Configura il tuo portafoglio Lightning",
   "use_existing_wallet_title": "Usa portafoglio esistente",
   "use_existing_wallet_subtitle": "Connettiti a un portafoglio Lightning",
-  
   "server_settings_title": "Server corrente",
   "change_server_button": "Cambia server",
   "server_url_label": "URL del server",
@@ -29,7 +26,6 @@
   "connect_button": "Connetti",
   "connecting_button": "CONNESSIONE IN CORSO...",
   "connection_error_prefix": "Errore di connessione: ",
-  
   "login_title": "Accedi",
   "username_label": "Nome utente",
   "password_label": "Password",
@@ -40,7 +36,6 @@
   "no_account_question": "Non hai un account? ",
   "register_link": "Registrati",
   "login_error_prefix": "Errore di accesso: ",
-  
   "create_account_title": "Crea account",
   "signup_username_label": "Nome utente",
   "signup_password_label": "Password",
@@ -54,7 +49,6 @@
   "login_link": "Accedi",
   "passwords_mismatch_error": "Le password non corrispondono",
   "account_creation_error_prefix": "Errore nella creazione dell'account: ",
-  
   "wallet_title": "Portafoglio",
   "balance_label": "Saldo",
   "receive_button": "Ricevi",
@@ -62,7 +56,6 @@
   "history_button": "Cronologia",
   "settings_button": "Impostazioni",
   "loading_text": "Caricamento...",
-  
   "history_title": "Cronologia",
   "loading_transactions_text": "Caricamento transazioni...",
   "no_transactions_text": "Nessuna transazione",
@@ -72,7 +65,6 @@
   "pending_label": "In attesa",
   "failed_label": "Fallito",
   "loading_transactions_error_prefix": "Errore nel caricamento delle transazioni: ",
-
   "create_lnaddress_label": "oppure crea un indirizzo:",
   "lightning_address_title": "Indirizzo Lightning",
   "loading_address_text": "Caricamento indirizzo...",
@@ -82,7 +74,6 @@
   "copy_button": "Copia",
   "address_copied_message": "Indirizzo copiato negli appunti",
   "loading_address_error_prefix": "Errore nel caricamento dell'indirizzo Lightning: ",
-  
   "settings_title": "Informazioni",
   "lightning_address_option": "Indirizzo Lightning",
   "lightning_address_description": "Visualizza il tuo indirizzo Lightning",
@@ -92,7 +83,6 @@
   "confirm_logout_message": "Sei sicuro di volerti disconnettere?",
   "cancel_button": "Annulla",
   "logout_confirm_button": "Disconnetti",
-  
   "receive_title": "Ricevi",
   "amount_sats_label": "Importo richiesto",
   "amount_label": "Importo",
@@ -107,7 +97,6 @@
   "generating_button": "GENERAZIONE...",
   "invoice_generated_message": "Fattura generata con successo",
   "invoice_generation_error_prefix": "Errore nella generazione della fattura: ",
-  
   "send_title": "Invia",
   "paste_invoice_placeholder": "Incolla fattura, LNURL o indirizzo",
   "paste_button": "Incolla",
@@ -119,7 +108,6 @@
   "no_active_session_error": "Nessuna sessione attiva",
   "no_primary_wallet_error": "Nessun portafoglio principale disponibile",
   "invoice_decoding_error_prefix": "Errore nella decodifica della fattura: ",
-  
   "send_to_title": "Invia a",
   "clear_button": "C",
   "decimal_button": ".",
@@ -147,7 +135,6 @@
   "payment_error_auth": "Errore di autenticazione. Controlla le credenziali.",
   "payment_error_server": "Errore del server Lightning. Riprova.",
   "payment_error_unknown": "Errore sconosciuto ({code})",
-  
   "confirm_payment_title": "Conferma pagamento",
   "invoice_description_label": "Descrizione",
   "no_description_text": "Nessuna descrizione",
@@ -171,11 +158,9 @@
   "payment_completed_success": "Pagamento completato con successo",
   "payment_sent_status_prefix": "Pagamento inviato - Stato: ",
   "payment_sending_error_prefix": "Errore nell'invio del pagamento: ",
-  
   "language_selector_title": "Lingua",
   "language_selector_description": "Cambia lingua dell'applicazione",
   "select_language": "Seleziona lingua",
-
   "theme_selector_title": "Tema",
   "theme_selector_description": "Cambia aspetto dell'applicazione",
   "select_theme": "Seleziona tema",
@@ -183,10 +168,8 @@
   "theme_light": "Chiaro",
   "theme_dark": "Scuro",
   "theme_pizzaday": "Pizza Day",
-
   "copy_invoice_button": "Copia fattura",
   "invoice_copied_message": "Fattura copiata negli appunti",
-
   "no_wallet_error": "Nessun portafoglio principale disponibile",
   "invalid_session_error": "Nessuna sessione attiva",
   "send_error_prefix": "Errore nell'elaborazione dell'invio: ",
@@ -196,14 +179,10 @@
   "processing_text": "elaborazione",
   "paste_input_hint": "Incolla fattura, LNURL o indirizzo",
   "conversion_rate_error": "Errore nel caricamento dei tassi di cambio",
-  
   "instant_payments_feature": "Pagamenti istantanei",
   "favorite_server_feature": "Con il tuo server preferito",
-  
   "receive_info_text": "• Condividi il tuo indirizzo Lightning per ricevere pagamenti di qualsiasi importo\n\n• Il codice QR si risolve automaticamente in LNURL per massima compatibilità\n\n• I pagamenti vengono ricevuti direttamente in questo portafoglio",
-  
   "payment_description_example": "Es: Pagamento per servizi",
-  
   "remember_password_label": "Ricorda password",
   "server_prefix": "Server: ",
   "login_subtitle": "Inserisci le tue credenziali per accedere al portafoglio",
@@ -222,7 +201,6 @@
   "password_will_be_remembered": "La password verrà ricordata dopo l'accesso",
   "password_saved_successfully": "Password salvata con successo",
   "password_save_failed": "Impossibile salvare la password",
-  
   "about_app_subtitle": "Portafoglio Lightning",
   "about_app_description": "Un'applicazione mobile per gestire Bitcoin tramite Lightning Network utilizzando LNBits come backend.",
   "about_app_sister": "Sorella di ElCaju. Alimentato da Cuba Bitcoin.",
@@ -253,7 +231,6 @@
   "create_new_wallet_help": "Crea nuovo portafoglio",
   "create_wallet_short_description": "Per creare un nuovo portafoglio, accedi al tuo pannello LNBits dal browser e usa l'opzione \"Crea portafoglio\".",
   "create_wallet_detailed_instructions": "Per creare un nuovo portafoglio:\n\n1. Apri il tuo browser web\n2. Accedi al tuo server LNBits\n3. Effettua l'accesso con il tuo account\n4. Cerca il pulsante \"Crea portafoglio\"\n5. Assegna un nome al tuo nuovo portafoglio\n6. Torna a LaChispa e aggiorna i tuoi portafogli\n\nIl nuovo portafoglio apparirà automaticamente nella tua lista.",
-
   "fixed_float_loading": "Caricamento Fixed Float...",
   "fixed_float_description": "Scambia criptovalute con\ntassi fissi e senza registrazione",
   "fixed_float_webview_error": "WebView non disponibile su questa piattaforma.\nAprirà nel browser esterno.",
@@ -268,20 +245,17 @@
   },
   "fixed_float_external_browser": "Aprirà Fixed Float nel browser esterno",
   "fixed_float_within_app": "Apre Fixed Float nell'applicazione",
-
   "add_note_optional": "Aggiungi nota (opzionale)",
-
   "currency_settings_title": "Selezione valute",
   "currency_settings_subtitle": "Seleziona le tue valute preferite",
   "available_currencies": "Valute disponibili",
-  "selected_currencies": "Valute selezionate", 
+  "selected_currencies": "Valute selezionate",
   "select_currencies_hint": "Seleziona valute dall'elenco sopra",
   "preview_title": "Anteprima",
   "tap_to_cycle": "Tocca per scorrere le valute",
   "calculating_text": "Calcolo...",
   "settings_screen_title": "Impostazioni",
   "about_title": "Informazioni",
-  
   "voucher_scan_title": "Scansiona voucher",
   "voucher_scan_instructions": "Punta la fotocamera sul codice QR del voucher LNURL-withdraw",
   "voucher_scan_subtitle": "L'app rileverà automaticamente il voucher e ti permetterà di riscattarlo",
@@ -292,7 +266,6 @@
   "voucher_manual_input_hint": "Incolla il codice LNURL-withdraw del voucher:",
   "voucher_manual_input_placeholder": "lnurl1...",
   "process_button": "Elabora",
-  
   "voucher_detected_title": "Voucher rilevato",
   "voucher_fixed_amount": "Importo fisso:",
   "voucher_amount_range": "Intervallo disponibile:",
@@ -300,25 +273,31 @@
   "voucher_min_max_hint": "Min: {min} sats • Max: {max} sats",
   "@voucher_min_max_hint": {
     "placeholders": {
-      "min": {"type": "int"},
-      "max": {"type": "int"}
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
     }
   },
   "voucher_claim_button": "Riscatta voucher",
   "voucher_amount_invalid": "Importo non valido. Deve essere tra {min} e {max} sats",
   "@voucher_amount_invalid": {
     "placeholders": {
-      "min": {"type": "int"},
-      "max": {"type": "int"}
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
     }
   },
-  
   "voucher_claimed_title": "Voucher riscattato!",
   "voucher_claimed_subtitle": "I fondi appariranno nel tuo portafoglio a breve.",
   "voucher_invalid_code": "Codice non valido",
   "voucher_not_valid_lnurl": "Il codice scansionato non è un voucher LNURL-withdraw valido.",
   "voucher_processing_error": "Errore nell'elaborazione del voucher",
-  
   "voucher_already_claimed": "Voucher già riscattato",
   "voucher_already_claimed_desc": "Questo voucher è già stato utilizzato e non può essere riscattato nuovamente.",
   "voucher_expired": "Voucher scaduto",
@@ -335,16 +314,13 @@
   "voucher_insufficient_funds_desc": "Il voucher non ha fondi sufficienti disponibili.",
   "voucher_generic_error": "Impossibile elaborare il voucher",
   "voucher_generic_error_desc": "C'è stato un errore imprevisto nell'elaborazione di questo voucher. Riprova o contatta il supporto.",
-  
   "currency_validation_info": "Quando si seleziona una valuta, verrà verificato se è disponibile su questo server",
   "checking_currency_availability": "Verifica disponibilità di {currency}...",
   "currency_added_successfully": "{currency} aggiunto con successo",
   "currency_not_available_on_server": "{currencyName} ({currency}) non è disponibile su questo server",
   "error_checking_currency": "Errore nella verifica di {currency}: {error}",
-  
   "deep_link_login_required_title": "Accesso richiesto",
   "deep_link_login_required_message": "Devi accedere al tuo account LaChispa per elaborare questo pagamento.",
-
   "clear_invoice_button": "Cancella fattura",
   "invoice_cleared_message": "Fattura cancellata",
   "invoice_monitoring_timeout_message": "Monitoraggio interrotto. Genera una nuova fattura.",
@@ -416,6 +392,7 @@
   "voucher_example_amount_hint": "Es: {amount}",
   "voucher_amount_range_values": "Da {min} a {max} sats",
   "continue_button": "Continua",
+  "slide_to_pay": "Scorri per pagare",
   "qr_from_gallery_button": "Galleria",
   "qr_decoding": "Decodifica QR in corso…",
   "qr_not_found_in_image": "Nessun codice QR trovato nell'immagine selezionata",

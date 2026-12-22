@@ -1,6 +1,5 @@
 {
   "@@locale": "ru",
-  
   "welcome_title": "Добро пожаловать в La Chispa!",
   "welcome_subtitle": "Lightning для всех",
   "welcome_hero_prefix": "Плати через",
@@ -10,13 +9,11 @@
   "welcome_server_change": "Сменить",
   "get_started_button": "Начать",
   "tap_to_start_hint": "Просто как зажечь искру",
-  
   "choose_option_title": "Подключитесь к вашему любимому серверу LNBits",
   "create_new_wallet_title": "Создать новый кошелек",
   "create_new_wallet_subtitle": "Настройте ваш Lightning кошелек",
   "use_existing_wallet_title": "Использовать существующий кошелек",
   "use_existing_wallet_subtitle": "Подключитесь к Lightning кошельку",
-  
   "server_settings_title": "Текущий сервер",
   "change_server_button": "Изменить сервер",
   "server_url_label": "URL сервера",
@@ -29,7 +26,6 @@
   "connect_button": "Подключить",
   "connecting_button": "ПОДКЛЮЧЕНИЕ...",
   "connection_error_prefix": "Ошибка подключения: ",
-  
   "login_title": "Войти",
   "username_label": "Имя пользователя",
   "password_label": "Пароль",
@@ -40,7 +36,6 @@
   "no_account_question": "Нет аккаунта? ",
   "register_link": "Зарегистрироваться",
   "login_error_prefix": "Ошибка входа: ",
-  
   "create_account_title": "Создать аккаунт",
   "signup_username_label": "Имя пользователя",
   "signup_password_label": "Пароль",
@@ -54,7 +49,6 @@
   "login_link": "Войти",
   "passwords_mismatch_error": "Пароли не совпадают",
   "account_creation_error_prefix": "Ошибка создания аккаунта: ",
-  
   "wallet_title": "Кошелек",
   "balance_label": "Баланс",
   "receive_button": "Получить",
@@ -62,7 +56,6 @@
   "history_button": "История",
   "settings_button": "Настройки",
   "loading_text": "Загрузка...",
-  
   "history_title": "История",
   "loading_transactions_text": "Загрузка транзакций...",
   "no_transactions_text": "Нет транзакций",
@@ -72,7 +65,6 @@
   "pending_label": "В ожидании",
   "failed_label": "Не удалось",
   "loading_transactions_error_prefix": "Ошибка загрузки транзакций: ",
-
   "create_lnaddress_label": "или вы также можете создать:",
   "lightning_address_title": "Lightning адрес",
   "loading_address_text": "Загрузка адреса...",
@@ -82,7 +74,6 @@
   "copy_button": "Копировать",
   "address_copied_message": "Адрес скопирован в буфер обмена",
   "loading_address_error_prefix": "Ошибка загрузки Lightning адреса: ",
-  
   "settings_title": "Информация",
   "lightning_address_option": "Lightning адрес",
   "lightning_address_description": "Просмотреть ваш Lightning адрес",
@@ -92,7 +83,6 @@
   "confirm_logout_message": "Вы уверены, что хотите выйти?",
   "cancel_button": "Отмена",
   "logout_confirm_button": "Выйти",
-  
   "receive_title": "Получить",
   "amount_sats_label": "Запрашиваемая сумма",
   "amount_label": "Сумма",
@@ -107,7 +97,6 @@
   "generating_button": "СОЗДАНИЕ...",
   "invoice_generated_message": "Счет успешно создан",
   "invoice_generation_error_prefix": "Ошибка создания счета: ",
-  
   "send_title": "Отправить",
   "paste_invoice_placeholder": "Вставьте счет, LNURL или адрес",
   "paste_button": "Вставить",
@@ -119,7 +108,6 @@
   "no_active_session_error": "Нет активной сессии",
   "no_primary_wallet_error": "Нет доступного основного кошелька",
   "invoice_decoding_error_prefix": "Ошибка декодирования счета: ",
-  
   "send_to_title": "Отправить на",
   "clear_button": "C",
   "decimal_button": ".",
@@ -147,7 +135,6 @@
   "payment_error_auth": "Ошибка аутентификации. Проверьте учётные данные.",
   "payment_error_server": "Ошибка сервера Lightning. Попробуйте ещё раз.",
   "payment_error_unknown": "Неизвестная ошибка ({code})",
-  
   "confirm_payment_title": "Подтвердить платеж",
   "invoice_description_label": "Описание",
   "no_description_text": "Нет описания",
@@ -171,11 +158,9 @@
   "payment_completed_success": "Платеж успешно завершен",
   "payment_sent_status_prefix": "Платеж отправлен - Статус: ",
   "payment_sending_error_prefix": "Ошибка отправки платежа: ",
-  
   "language_selector_title": "Язык",
   "language_selector_description": "Изменить язык приложения",
   "select_language": "Выбрать язык",
-
   "theme_selector_title": "Тема",
   "theme_selector_description": "Изменить оформление приложения",
   "select_theme": "Выбрать тему",
@@ -183,10 +168,8 @@
   "theme_light": "Светлая",
   "theme_dark": "Тёмная",
   "theme_pizzaday": "Pizza Day",
-
   "copy_invoice_button": "Копировать счёт",
   "invoice_copied_message": "Счёт скопирован в буфер обмена",
-
   "no_wallet_error": "Нет доступного основного кошелька",
   "invalid_session_error": "Нет активной сессии",
   "send_error_prefix": "Ошибка обработки отправки: ",
@@ -196,14 +179,10 @@
   "processing_text": "обработка",
   "paste_input_hint": "Вставьте счет, LNURL или адрес",
   "conversion_rate_error": "Ошибка загрузки обменных курсов",
-  
   "instant_payments_feature": "Мгновенные платежи",
   "favorite_server_feature": "С вашим любимым сервером",
-  
   "receive_info_text": "• Поделитесь своим Lightning адресом для получения платежей любой суммы\n\n• QR-код автоматически разрешается в LNURL для максимальной совместимости\n\n• Платежи поступают непосредственно в этот кошелек",
-  
   "payment_description_example": "Например: Оплата услуг",
-  
   "remember_password_label": "Запомнить пароль",
   "server_prefix": "Сервер: ",
   "login_subtitle": "Введите ваши учетные данные для доступа к кошельку",
@@ -222,7 +201,6 @@
   "password_will_be_remembered": "Пароль будет запомнен после входа",
   "password_saved_successfully": "Пароль успешно сохранен",
   "password_save_failed": "Не удалось сохранить пароль",
-  
   "about_app_subtitle": "Lightning кошелек",
   "about_app_description": "Мобильное приложение для управления Bitcoin через Lightning Network с использованием LNBits в качестве бэкенда.",
   "about_app_sister": "Сестра ElCaju. При поддержке Cuba Bitcoin.",
@@ -253,7 +231,6 @@
   "create_new_wallet_help": "Создать новый кошелек",
   "create_wallet_short_description": "Чтобы создать новый кошелек, войдите в панель LNBits через браузер и используйте опцию \\\"Создать кошелек\\\".",
   "create_wallet_detailed_instructions": "Чтобы создать новый кошелек:\n\n1. Откройте веб-браузер\n2. Войдите на ваш сервер LNBits\n3. Войдите в свой аккаунт\n4. Найдите кнопку \"Создать кошелек\"\n5. Дайте имя вашему новому кошельку\n6. Вернитесь в LaChispa и обновите ваши кошельки\n\nНовый кошелек автоматически появится в вашем списке.",
-
   "fixed_float_loading": "Загрузка Fixed Float...",
   "fixed_float_description": "Обменивайте криптовалюты по\nфиксированным курсам без регистрации",
   "fixed_float_webview_error": "WebView недоступен на этой платформе.\nОткроется во внешнем браузере.",
@@ -268,20 +245,17 @@
   },
   "fixed_float_external_browser": "Откроет Fixed Float во внешнем браузере",
   "fixed_float_within_app": "Открывает Fixed Float в приложении",
-
   "add_note_optional": "Добавить заметку (необязательно)",
-
   "currency_settings_title": "Выбор валют",
   "currency_settings_subtitle": "Выберите ваши предпочитаемые валюты",
   "available_currencies": "Доступные валюты",
-  "selected_currencies": "Выбранные валюты", 
+  "selected_currencies": "Выбранные валюты",
   "select_currencies_hint": "Выберите валюты из списка выше",
   "preview_title": "Предпросмотр",
   "tap_to_cycle": "Нажмите для переключения валют",
   "calculating_text": "Вычисление...",
   "settings_screen_title": "Настройки",
   "about_title": "Информация",
-  
   "voucher_scan_title": "Сканировать ваучер",
   "voucher_scan_instructions": "Наведите камеру на QR-код ваучера LNURL-withdraw",
   "voucher_scan_subtitle": "Приложение автоматически обнаружит ваучер и позволит вам его активировать",
@@ -292,7 +266,6 @@
   "voucher_manual_input_hint": "Вставьте код ваучера LNURL-withdraw:",
   "voucher_manual_input_placeholder": "lnurl1...",
   "process_button": "Обработать",
-  
   "voucher_detected_title": "Ваучер обнаружен",
   "voucher_fixed_amount": "Фиксированная сумма:",
   "voucher_amount_range": "Доступный диапазон:",
@@ -300,25 +273,31 @@
   "voucher_min_max_hint": "Мин: {min} сатоши • Макс: {max} сатоши",
   "@voucher_min_max_hint": {
     "placeholders": {
-      "min": {"type": "int"},
-      "max": {"type": "int"}
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
     }
   },
   "voucher_claim_button": "Активировать ваучер",
   "voucher_amount_invalid": "Неверная сумма. Должна быть между {min} и {max} сатоши",
   "@voucher_amount_invalid": {
     "placeholders": {
-      "min": {"type": "int"},
-      "max": {"type": "int"}
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
     }
   },
-  
   "voucher_claimed_title": "Ваучер активирован!",
   "voucher_claimed_subtitle": "Средства вскоре появятся в вашем кошельке.",
   "voucher_invalid_code": "Неверный код",
   "voucher_not_valid_lnurl": "Отсканированный код не является действительным ваучером LNURL-withdraw.",
   "voucher_processing_error": "Ошибка обработки ваучера",
-  
   "voucher_already_claimed": "Ваучер уже активирован",
   "voucher_already_claimed_desc": "Этот ваучер уже был использован и не может быть активирован повторно.",
   "voucher_expired": "Ваучер истек",
@@ -335,16 +314,13 @@
   "voucher_insufficient_funds_desc": "У ваучера недостаточно доступных средств.",
   "voucher_generic_error": "Не удается обработать ваучер",
   "voucher_generic_error_desc": "Произошла неожиданная ошибка при обработке этого ваучера. Попробуйте еще раз или обратитесь в поддержку.",
-  
   "currency_validation_info": "При выборе валюты будет проверено, доступна ли она на этом сервере",
   "checking_currency_availability": "Проверка доступности {currency}...",
   "currency_added_successfully": "{currency} успешно добавлен",
   "currency_not_available_on_server": "{currencyName} ({currency}) недоступна на этом сервере",
   "error_checking_currency": "Ошибка при проверке {currency}: {error}",
-  
   "deep_link_login_required_title": "Требуется вход в систему",
   "deep_link_login_required_message": "Вы должны войти в свою учетную запись LaChispa для обработки этого платежа.",
-
   "clear_invoice_button": "Очистить счёт",
   "invoice_cleared_message": "Счёт очищен",
   "invoice_monitoring_timeout_message": "Мониторинг остановлен. Создайте новый счёт.",
@@ -416,6 +392,7 @@
   "voucher_example_amount_hint": "Напр.: {amount}",
   "voucher_amount_range_values": "От {min} до {max} сатоши",
   "continue_button": "Продолжить",
+  "slide_to_pay": "Проведите для оплаты",
   "qr_from_gallery_button": "Галерея",
   "qr_decoding": "Декодирование QR…",
   "qr_not_found_in_image": "QR-код не найден в выбранном изображении",

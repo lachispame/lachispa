@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/utils/sats_formatter.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +9,7 @@ import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/slide_to_pay.dart';
 
 class InvoiceConfirmScreen extends StatefulWidget {
   final DecodedInvoice decodedInvoice;
@@ -33,8 +35,40 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
     );
   }
 
+  Timer? _expiryTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleExpiryRefresh();
+  }
+
+  @override
+  void didUpdateWidget(covariant InvoiceConfirmScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.decodedInvoice.expiresAt != widget.decodedInvoice.expiresAt) {
+      _scheduleExpiryRefresh();
+    }
+  }
+
+  /// Rebuilds once at expiry so the status row and the pay control switch to
+  /// the expired state while the screen stays open.
+  void _scheduleExpiryRefresh() {
+    _expiryTimer?.cancel();
+    _expiryTimer = null;
+    final expiresAt = widget.decodedInvoice.expiresAt;
+    if (expiresAt == null) return;
+    final remaining = expiresAt.difference(DateTime.now());
+    if (remaining.isNegative) return;
+    // isExpired uses isAfter, so fire just past the expiry instant.
+    _expiryTimer = Timer(remaining + const Duration(milliseconds: 1), () {
+      if (mounted) setState(() {});
+    });
+  }
+
   @override
   void dispose() {
+    _expiryTimer?.cancel();
     _invoiceService.dispose();
     super.dispose();
   }
@@ -44,6 +78,8 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
 
     // Check if invoice is expired before processing payment
     if (widget.decodedInvoice.isExpired) {
+      // Rebuild so the status row and the pay control show the expired state.
+      setState(() {});
       _showErrorSnackBar(AppLocalizations.of(context)!.invoice_expired_error);
       return;
     }
@@ -51,6 +87,10 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
     setState(() {
       _isProcessing = true;
     });
+
+    // Once the screen is being popped, keep the processing state so the pay
+    // control does not animate back as if the payment had failed.
+    var leavingScreen = false;
 
     try {
       final authProvider = context.read<AuthProvider>();
@@ -89,6 +129,10 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
         serverUrl: session.serverUrl,
       );
 
+      // The screen was left during the payment; the balance is already
+      // refreshed and there is nothing left to show here.
+      if (!mounted) return;
+
       // Check payment status from response to provide appropriate feedback
       final paymentStatus = paymentResult['status']?.toString()?.toLowerCase() ?? 'unknown';
       final isPending = paymentStatus == 'pending';
@@ -106,18 +150,20 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
       await Future.delayed(const Duration(seconds: 2));
 
       if (mounted) {
+        leavingScreen = true;
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
 
     } catch (e) {
       print('[INVOICE_CONFIRM] Error sending payment: $e');
+      if (!mounted) return;
       if (e is PaymentError) {
         _showErrorSnackBar(_localizePaymentError(e));
       } else {
         _showErrorSnackBar('${AppLocalizations.of(context)!.send_error_prefix}$e');
       }
     } finally {
-      if (mounted) {
+      if (mounted && !leavingScreen) {
         setState(() {
           _isProcessing = false;
         });
@@ -386,112 +432,76 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
 
                           const SizedBox(height: 32),
 
-                          Row(
-                            children: [
-                              Expanded(
-                                flex: 1,
-                                child: SizedBox(
-                                  height: 56,
-                                  child: ElevatedButton(
-                                    onPressed: _isProcessing ? null : () {
-                                      Navigator.pop(context);
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: t.surface,
-                                      foregroundColor: t.textPrimary,
-                                      elevation: 0,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                        side: BorderSide(
-                                          color: t.outline,
-                                          width: 1,
-                                        ),
-                                      ),
-                                      shadowColor: Colors.transparent,
-                                    ),
-                                    child: Text(
-                                      AppLocalizations.of(context)!.cancel_button,
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
-                                        color: t.textPrimary,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                      overflow: TextOverflow.visible,
-                                    ),
-                                  ),
-                                ),
-                              ),
-
-                              const SizedBox(width: 16),
-
-                              Expanded(
-                                flex: 1,
-                                child: SizedBox(
-                                  height: 56,
-                                  child: ElevatedButton(
-                                    onPressed: (!widget.decodedInvoice.isExpired && !_isProcessing)
-                                        ? _confirmPayment
-                                        : null,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: (!widget.decodedInvoice.isExpired && !_isProcessing)
-                                          ? t.accentSolid
-                                          : t.surface,
-                                      foregroundColor: t.accentForeground,
-                                      elevation: (!widget.decodedInvoice.isExpired && !_isProcessing) ? 8 : 0,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                        side: BorderSide(
-                                          color: (!widget.decodedInvoice.isExpired && !_isProcessing)
-                                              ? t.accentSolid
-                                              : t.outline,
-                                          width: 1,
-                                        ),
-                                      ),
-                                      shadowColor: (!widget.decodedInvoice.isExpired && !_isProcessing)
-                                          ? t.accentSolid.withValues(alpha: 0.3)
-                                          : Colors.transparent,
-                                    ),
-                                    child: _isProcessing
-                                        ? Row(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              SizedBox(
-                                                width: 18,
-                                                height: 18,
-                                                child: CircularProgressIndicator(
-                                                  strokeWidth: 2,
-                                                  valueColor: AlwaysStoppedAnimation<Color>(t.accentForeground),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Text(
-                                                AppLocalizations.of(context)!.processing_text,
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: t.accentForeground,
-                                                ),
-                                              ),
-                                            ],
-                                          )
-                                        : Text(
-                                            widget.decodedInvoice.isExpired ? AppLocalizations.of(context)!.expired_status : AppLocalizations.of(context)!.pay_button,
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w700,
-                                              color: (!widget.decodedInvoice.isExpired && !_isProcessing)
-                                                  ? t.accentForeground
-                                                  : t.textPrimary.withValues(alpha: 0.4),
-                                            ),
-                                            textAlign: TextAlign.center,
-                                            overflow: TextOverflow.visible,
+                          if (isMobile) ...[
+                            SlideToPay(
+                              label: AppLocalizations.of(context).slide_to_pay,
+                              processingLabel:
+                                  AppLocalizations.of(context).processing_text,
+                              disabledLabel:
+                                  AppLocalizations.of(context).expired_status,
+                              isLoading: _isProcessing,
+                              isDisabled: widget.decodedInvoice.isExpired,
+                              onConfirm: _confirmPayment,
+                            ),
+                          ] else
+                            Row(
+                              children: [
+                                Expanded(
+                                  flex: 1,
+                                  child: SizedBox(
+                                    height: 56,
+                                    child: ElevatedButton(
+                                      onPressed: _isProcessing
+                                          ? null
+                                          : () => Navigator.pop(context),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: t.surface,
+                                        foregroundColor: t.textPrimary,
+                                        elevation: 0,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                          side: BorderSide(
+                                            color: t.outline,
+                                            width: 1,
                                           ),
+                                        ),
+                                        shadowColor: Colors.transparent,
+                                      ),
+                                      child: Text(
+                                        AppLocalizations.of(context)
+                                            .cancel_button,
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: t.textPrimary,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                        overflow: TextOverflow.visible,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  flex: 1,
+                                  child: SlideToPay(
+                                    label: AppLocalizations.of(context)
+                                        .pay_button,
+                                    processingLabel:
+                                        AppLocalizations.of(context)
+                                            .processing_text,
+                                    disabledLabel: AppLocalizations.of(context)
+                                        .expired_status,
+                                    isLoading: _isProcessing,
+                                    isDisabled: widget.decodedInvoice.isExpired,
+                                    useButtonFallback: true,
+                                    height: 56,
+                                    onConfirm: _confirmPayment,
+                                  ),
+                                ),
+                              ],
+                            ),
 
                           const SizedBox(height: 24),
                         ],

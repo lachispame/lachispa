@@ -1205,6 +1205,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get continue_button => 'Continua';
 
   @override
+  String get slide_to_pay => 'Scorri per pagare';
+
+  @override
   String get qr_from_gallery_button => 'Galleria';
 
   @override
