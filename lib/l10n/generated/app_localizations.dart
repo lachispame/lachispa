@@ -2214,6 +2214,12 @@ abstract class AppLocalizations {
   /// **'Continuar'**
   String get continue_button;
 
+  /// No description provided for @slide_to_pay.
+  ///
+  /// In es, this message translates to:
+  /// **'Desliza para pagar'**
+  String get slide_to_pay;
+
   /// Encabezado de sección en el historial para las transacciones de hoy
   ///
   /// In es, this message translates to:
