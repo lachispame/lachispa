@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/utils/sats_formatter.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -700,11 +701,15 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    transaction.displayAmount.split('\n').first, // Show sats amount
+                    SatsFormatter.formatSignedWithUnit(
+                      transaction.amountSats,
+                      isIncoming: transaction.type == TransactionType.incoming,
+                    ),
                     style: TextStyle(
                       color: iconColor,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                   if (transaction.fiatAmount != null && transaction.fiatCurrency != null)
@@ -714,6 +719,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                         color: iconColor.withValues(alpha: 0.8),
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   if (transaction.originalFiatAmount != null && transaction.originalFiatCurrency != null)
@@ -723,6 +729,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                         color: t.textPrimary.withValues(alpha: 0.7),
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                 ],
@@ -793,11 +800,15 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            transaction.displayAmount.split('\n').first, // Show sats amount
+                            SatsFormatter.formatSignedWithUnit(
+                              transaction.amountSats,
+                              isIncoming: transaction.type == TransactionType.incoming,
+                            ),
                             style: TextStyle(
                               color: iconColor,
                               fontSize: 24,
                               fontWeight: FontWeight.w700,
+                              fontFeatures: const [FontFeature.tabularFigures()],
                             ),
                           ),
                           if (transaction.fiatAmount != null && transaction.fiatCurrency != null)
@@ -807,6 +818,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                                 color: iconColor.withValues(alpha: 0.8),
                                 fontSize: 18,
                                 fontWeight: FontWeight.w500,
+                                fontFeatures: const [FontFeature.tabularFigures()],
                               ),
                             ),
                           if (transaction.originalFiatAmount != null && transaction.originalFiatCurrency != null)
@@ -816,6 +828,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                                 color: t.textSecondary,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w400,
+                                fontFeatures: const [FontFeature.tabularFigures()],
                               ),
                             ),
                         ],
