@@ -9,6 +9,10 @@ import '../theme/app_tokens.dart';
 /// accessible button when [useButtonFallback] is true (e.g. wide/desktop).
 /// Screen readers can always activate the control via its [Semantics] `onTap`
 /// action without dragging.
+///
+/// The slider confirms only when the thumb is released past [threshold], so
+/// the user can still back out by dragging the thumb back before lifting the
+/// finger.
 class SlideToPay extends StatefulWidget {
   const SlideToPay({
     super.key,
@@ -26,7 +30,7 @@ class SlideToPay extends StatefulWidget {
   final String label;
   final String processingLabel;
   final String? disabledLabel;
-  final FutureOr<void> Function() onConfirm;
+  final Future<void> Function() onConfirm;
   final bool isLoading;
   final bool isDisabled;
   final bool useButtonFallback;
@@ -85,6 +89,13 @@ class _SlideToPayState extends State<SlideToPay>
       _startFailureReset();
     } else if (!widget.isLoading && _triggered && widget.isDisabled) {
       _startFailureReset();
+    } else if (!_triggered &&
+        _progress > 0.0 &&
+        !_resetController.isAnimating &&
+        (widget.isDisabled || widget.isLoading)) {
+      // The control stopped being interactive mid-drag (e.g. the invoice
+      // expired): the drag callbacks are gone, so return the thumb ourselves.
+      _animateReset();
     }
   }
 
@@ -136,9 +147,25 @@ class _SlideToPayState extends State<SlideToPay>
       _progress = 1.0;
       _triggered = true;
     });
-    final result = widget.onConfirm();
-    if (result is Future<void>) {
-      result.whenComplete(_onConfirmCompleted);
+    unawaited(_runConfirm());
+  }
+
+  Future<void> _runConfirm() async {
+    try {
+      await widget.onConfirm();
+    } catch (error, stack) {
+      // The caller owns user-facing error handling; report instead of leaving
+      // an unhandled async error, and never keep the control locked.
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'slide_to_pay',
+          context: ErrorDescription('while running SlideToPay.onConfirm'),
+        ),
+      );
+    } finally {
+      _onConfirmCompleted();
     }
   }
 
@@ -156,6 +183,9 @@ class _SlideToPayState extends State<SlideToPay>
   Widget _buildButtonFallback(AppTokens t) {
     final active = _isInteractive;
     final isLockedLoading = widget.isLoading || _triggered;
+    // A disabled ElevatedButton ignores backgroundColor, so the in-flight
+    // state needs explicit disabled colors to keep the processing row legible.
+    final accented = active || isLockedLoading;
     final buttonLabel =
         widget.isDisabled ? (widget.disabledLabel ?? widget.label) : widget.label;
 
@@ -165,13 +195,17 @@ class _SlideToPayState extends State<SlideToPay>
       child: ElevatedButton(
         onPressed: active ? _completeTrigger : null,
         style: ElevatedButton.styleFrom(
-          backgroundColor: active ? t.accentSolid : t.surface,
+          backgroundColor: t.accentSolid,
           foregroundColor: t.accentForeground,
+          disabledBackgroundColor: accented ? t.accentSolid : t.surface,
+          disabledForegroundColor: accented
+              ? t.accentForeground
+              : t.textPrimary.withValues(alpha: 0.4),
           elevation: active ? 6 : 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(
-              color: active ? t.accentSolid : t.outline,
+              color: accented ? t.accentSolid : t.outline,
               width: 1,
             ),
           ),
@@ -252,12 +286,11 @@ class _SlideToPayState extends State<SlideToPay>
                   ? (details) {
                       final next =
                           (_progress + (details.delta.dx / maxTravel)).clamp(0.0, 1.0);
+                      // Only move the thumb here: the payment is confirmed
+                      // on release, so dragging back still cancels it.
                       setState(() {
                         _progress = next;
                       });
-                      if (next >= widget.threshold) {
-                        _completeTrigger();
-                      }
                     }
                   : null,
               onHorizontalDragEnd: _isInteractive
@@ -299,7 +332,7 @@ class _SlideToPayState extends State<SlideToPay>
                   alignment: Alignment.center,
                   children: [
                     // Progressive accent fill behind the thumb
-                    if (!widget.isDisabled)
+                    if (!widget.isDisabled || isLockedLoading)
                       Positioned(
                         left: 0,
                         top: 0,
@@ -318,17 +351,24 @@ class _SlideToPayState extends State<SlideToPay>
                       Opacity(
                         opacity: labelOpacity,
                         child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: thumbSize + 12),
-                          child: Text(
-                            displayText,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: widget.isDisabled
-                                  ? t.textPrimary.withValues(alpha: 0.4)
-                                  : t.textPrimary,
+                          // Only the thumb side needs the wide inset; long
+                          // locales scale down instead of being cut off.
+                          padding: EdgeInsets.only(
+                            left: thumbSize + 12,
+                            right: 20,
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              displayText,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: widget.isDisabled
+                                    ? t.textPrimary.withValues(alpha: 0.4)
+                                    : t.textPrimary,
+                              ),
                             ),
                           ),
                         ),

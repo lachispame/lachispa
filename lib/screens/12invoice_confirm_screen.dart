@@ -45,6 +45,8 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
 
     // Check if invoice is expired before processing payment
     if (widget.decodedInvoice.isExpired) {
+      // Rebuild so the status row and the pay control show the expired state.
+      setState(() {});
       _showErrorSnackBar(AppLocalizations.of(context)!.invoice_expired_error);
       return;
     }
@@ -52,6 +54,10 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
     setState(() {
       _isProcessing = true;
     });
+
+    // Once the screen is being popped, keep the processing state so the pay
+    // control does not animate back as if the payment had failed.
+    var leavingScreen = false;
 
     try {
       final authProvider = context.read<AuthProvider>();
@@ -107,6 +113,7 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
       await Future.delayed(const Duration(seconds: 2));
 
       if (mounted) {
+        leavingScreen = true;
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
 
@@ -118,7 +125,7 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
         _showErrorSnackBar('${AppLocalizations.of(context)!.send_error_prefix}$e');
       }
     } finally {
-      if (mounted) {
+      if (mounted && !leavingScreen) {
         setState(() {
           _isProcessing = false;
         });
@@ -397,32 +404,6 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
                               isLoading: _isProcessing,
                               isDisabled: widget.decodedInvoice.isExpired,
                               onConfirm: _confirmPayment,
-                            ),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              height: 48,
-                              child: TextButton(
-                                onPressed: _isProcessing
-                                    ? null
-                                    : () => Navigator.pop(context),
-                                style: TextButton.styleFrom(
-                                  backgroundColor: t.surface,
-                                  foregroundColor: t.textPrimary,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    side: BorderSide(color: t.outline, width: 1),
-                                  ),
-                                ),
-                                child: Text(
-                                  AppLocalizations.of(context).cancel_button,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    color: t.textPrimary,
-                                  ),
-                                ),
-                              ),
                             ),
                           ] else
                             Row(

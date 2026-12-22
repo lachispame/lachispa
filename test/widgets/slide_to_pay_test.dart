@@ -23,7 +23,7 @@ void main() {
         SlideToPay(
           label: 'Slide to pay',
           processingLabel: 'Processing...',
-          onConfirm: () => belowCalls++,
+          onConfirm: () async => belowCalls++,
         ),
       ),
     );
@@ -44,7 +44,7 @@ void main() {
           key: const ValueKey('above-threshold'),
           label: 'Slide to pay',
           processingLabel: 'Processing...',
-          onConfirm: () => aboveCalls++,
+          onConfirm: () async => aboveCalls++,
         ),
       ),
     );
@@ -68,7 +68,7 @@ void main() {
               label: 'Slide to pay',
               processingLabel: 'Processing...',
               isLoading: loading,
-              onConfirm: () {
+              onConfirm: () async {
                 confirmCalls++;
                 setState(() => loading = true);
               },
@@ -141,7 +141,7 @@ void main() {
           label: 'Pay',
           processingLabel: 'Processing...',
           useButtonFallback: true,
-          onConfirm: () => confirmCalls++,
+          onConfirm: () async => confirmCalls++,
         ),
       ),
     );
@@ -160,7 +160,7 @@ void main() {
           processingLabel: 'Processing...',
           useButtonFallback: true,
           isDisabled: true,
-          onConfirm: () => disabledCalls++,
+          onConfirm: () async => disabledCalls++,
         ),
       ),
     );
@@ -177,7 +177,7 @@ void main() {
         SlideToPay(
           label: 'Slide to pay',
           processingLabel: 'Processing...',
-          onConfirm: () => enterCalls++,
+          onConfirm: () async => enterCalls++,
         ),
       ),
     );
@@ -196,7 +196,7 @@ void main() {
           key: const ValueKey('space-slider'),
           label: 'Slide to pay',
           processingLabel: 'Processing...',
-          onConfirm: () => spaceCalls++,
+          onConfirm: () async => spaceCalls++,
         ),
       ),
     );
@@ -216,7 +216,7 @@ void main() {
           label: 'Slide to pay',
           processingLabel: 'Processing...',
           isDisabled: true,
-          onConfirm: () => disabledCalls++,
+          onConfirm: () async => disabledCalls++,
         ),
       ),
     );
@@ -237,7 +237,7 @@ void main() {
         SlideToPay(
           label: 'Slide to pay',
           processingLabel: 'Processing...',
-          onConfirm: () => confirmCalls++,
+          onConfirm: () async => confirmCalls++,
         ),
       ),
     );
@@ -248,5 +248,140 @@ void main() {
 
     expect(confirmCalls, 1);
     handle.dispose();
+  });
+
+  testWidgets('does not confirm until the thumb is released past the threshold', (tester) async {
+    var confirmCalls = 0;
+    await tester.pumpWidget(
+      _wrap(
+        SlideToPay(
+          label: 'Slide to pay',
+          processingLabel: 'Processing...',
+          onConfirm: () async => confirmCalls++,
+        ),
+      ),
+    );
+
+    final start = tester.getTopLeft(find.byType(SlideToPay)) + const Offset(30, 30);
+    final gesture = await tester.startGesture(start);
+    await gesture.moveBy(const Offset(30, 0));
+    await gesture.moveBy(const Offset(230, 0));
+    await tester.pump();
+
+    // Finger still down past the threshold: nothing is sent yet.
+    expect(confirmCalls, 0);
+
+    // Dragging back and releasing cancels.
+    await gesture.moveBy(const Offset(-200, 0));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(confirmCalls, 0);
+    expect(find.text('Slide to pay'), findsOneWidget);
+
+    // Releasing past the threshold confirms.
+    final second = await tester.startGesture(start);
+    await second.moveBy(const Offset(30, 0));
+    await second.moveBy(const Offset(230, 0));
+    await second.up();
+    await tester.pump();
+    expect(confirmCalls, 1);
+  });
+
+  testWidgets('unlocks and reports the error when onConfirm throws', (tester) async {
+    var confirmCalls = 0;
+    await tester.pumpWidget(
+      _wrap(
+        SlideToPay(
+          label: 'Slide to pay',
+          processingLabel: 'Processing...',
+          onConfirm: () async {
+            confirmCalls++;
+            throw StateError('boom');
+          },
+        ),
+      ),
+    );
+
+    await tester.drag(find.byType(SlideToPay), const Offset(240, 0));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isA<StateError>());
+    expect(find.text('Slide to pay'), findsOneWidget);
+
+    await tester.drag(find.byType(SlideToPay), const Offset(240, 0));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isA<StateError>());
+    expect(confirmCalls, 2);
+  });
+
+  testWidgets('returns the thumb when disabled in the middle of a drag', (tester) async {
+    late StateSetter setHostState;
+    var disabled = false;
+    await tester.pumpWidget(
+      _wrap(
+        StatefulBuilder(
+          builder: (context, setState) {
+            setHostState = setState;
+            return SlideToPay(
+              label: 'Slide to pay',
+              processingLabel: 'Processing...',
+              disabledLabel: 'Expired',
+              isDisabled: disabled,
+              onConfirm: () async {},
+            );
+          },
+        ),
+      ),
+    );
+
+    final trackLeft = tester.getTopLeft(find.byType(SlideToPay)).dx;
+    final gesture = await tester.startGesture(
+      tester.getTopLeft(find.byType(SlideToPay)) + const Offset(30, 30),
+    );
+    await gesture.moveBy(const Offset(30, 0));
+    await gesture.moveBy(const Offset(120, 0));
+    await tester.pump();
+    expect(tester.getTopLeft(find.byIcon(Icons.arrow_forward_rounded)).dx,
+        greaterThan(trackLeft + 100));
+
+    setHostState(() => disabled = true);
+    await tester.pumpAndSettle();
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Expired'), findsOneWidget);
+    expect(tester.getTopLeft(find.byIcon(Icons.block)).dx,
+        lessThan(trackLeft + 30));
+  });
+
+  testWidgets('button fallback keeps the processing row legible in every theme', (tester) async {
+    for (final tokens in const [chispaTokens, lightTokens, darkTokens, pizzaDayTokens]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          // Fresh app per theme: MaterialApp animates theme changes otherwise.
+          key: ValueKey(tokens),
+          theme: ThemeData(useMaterial3: true).copyWith(extensions: [tokens]),
+          home: Scaffold(
+            body: SlideToPay(
+              label: 'Pay',
+              processingLabel: 'Processing...',
+              useButtonFallback: true,
+              isLoading: true,
+              onConfirm: () async {},
+            ),
+          ),
+        ),
+      );
+
+      final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+      expect(button.onPressed, isNull);
+      expect(
+        button.style!.backgroundColor!.resolve({WidgetState.disabled}),
+        tokens.accentSolid,
+      );
+      expect(
+        tester.widget<Text>(find.text('Processing...')).style!.color,
+        tokens.accentForeground,
+      );
+    }
   });
 }
