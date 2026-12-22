@@ -143,56 +143,92 @@ class _QrScannerOverlayShape extends ShapeBorder {
 
 class QRScannerWidget extends StatefulWidget {
   final Function(String) onScanned;
-  
+
+  @visibleForTesting
+  final Future<String?> Function()? pickImagePath;
+
+  @visibleForTesting
+  final Future<BarcodeCapture?> Function(String path)? analyzeImage;
+
+  @visibleForTesting
+  final Widget Function(void Function(BarcodeCapture) onDetect)? scannerBuilder;
+
   const QRScannerWidget({
     super.key,
     required this.onScanned,
+    @visibleForTesting this.pickImagePath,
+    @visibleForTesting this.analyzeImage,
+    @visibleForTesting this.scannerBuilder,
   });
+
+  @visibleForTesting
+  static bool isGallerySupportedFor({
+    required bool isWeb,
+    required TargetPlatform platform,
+  }) {
+    return !isWeb &&
+        (platform == TargetPlatform.android || platform == TargetPlatform.iOS);
+  }
 
   @override
   State<QRScannerWidget> createState() => _QRScannerWidgetState();
 }
 
 class _QRScannerWidgetState extends State<QRScannerWidget> {
-  late MobileScannerController controller;
+  MobileScannerController? _controller;
   bool hasScanned = false;
   bool _isPickingFromGallery = false;
+
+  bool get _isGallerySupported => QRScannerWidget.isGallerySupportedFor(
+        isWeb: kIsWeb,
+        platform: defaultTargetPlatform,
+      );
 
   @override
   void initState() {
     super.initState();
-    controller = MobileScannerController();
+    if (widget.scannerBuilder == null) {
+      _controller = MobileScannerController();
+    }
   }
 
   @override
   void dispose() {
-    controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
+  String? _firstNonEmptyRawValue(BarcodeCapture? capture) {
+    if (capture == null) return null;
+    for (final barcode in capture.barcodes) {
+      final value = barcode.rawValue;
+      if (value != null && value.isNotEmpty) {
+        return value;
+      }
+    }
+    return null;
+  }
+
   void _onDetect(BarcodeCapture capture) {
-    if (!hasScanned && capture.barcodes.isNotEmpty) {
-      final String? code = capture.barcodes.first.rawValue;
+    if (!hasScanned && !_isPickingFromGallery && capture.barcodes.isNotEmpty) {
+      final String? code = _firstNonEmptyRawValue(capture);
       if (code != null) {
         hasScanned = true;
-        controller.stop();
+        _controller?.stop();
         widget.onScanned(code);
       }
     }
   }
 
   Future<void> _pickFromGallery() async {
-    if (_isPickingFromGallery || hasScanned) return;
+    if (!_isGallerySupported || _isPickingFromGallery || hasScanned) return;
     _isPickingFromGallery = true;
     try {
-      final picker = ImagePicker();
-      final XFile? image = await picker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1024,
-        maxHeight: 1024,
-      );
+      final String? imagePath = widget.pickImagePath != null
+          ? await widget.pickImagePath!()
+          : (await ImagePicker().pickImage(source: ImageSource.gallery))?.path;
 
-      if (image == null || !mounted || hasScanned) return;
+      if (imagePath == null || !mounted || hasScanned) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -203,18 +239,19 @@ class _QRScannerWidgetState extends State<QRScannerWidget> {
         ),
       );
 
-      final BarcodeCapture? result = await controller.analyzeImage(
-        image.path,
-      );
+      final BarcodeCapture? result = widget.analyzeImage != null
+          ? await widget.analyzeImage!(imagePath)
+          : await _controller?.analyzeImage(imagePath);
 
       if (!mounted || hasScanned) return;
 
-      if (result != null &&
-          result.barcodes.isNotEmpty &&
-          result.barcodes.first.rawValue != null) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+      final String? code = _firstNonEmptyRawValue(result);
+      if (code != null) {
         hasScanned = true;
-        controller.stop();
-        widget.onScanned(result.barcodes.first.rawValue!);
+        _controller?.stop();
+        widget.onScanned(code);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -229,6 +266,7 @@ class _QRScannerWidgetState extends State<QRScannerWidget> {
         debugPrint('[QR_SCANNER] Error loading image from gallery: $e');
       }
       if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -250,10 +288,12 @@ class _QRScannerWidgetState extends State<QRScannerWidget> {
           // QR Scanner with overlay
           Stack(
             children: [
-              MobileScanner(
-                controller: controller,
-                onDetect: _onDetect,
-              ),
+              widget.scannerBuilder != null
+                  ? widget.scannerBuilder!(_onDetect)
+                  : MobileScanner(
+                      controller: _controller!,
+                      onDetect: _onDetect,
+                    ),
               // Overlay personalizado
               Container(
                 decoration: ShapeDecoration(
@@ -399,33 +439,35 @@ class _QRScannerWidgetState extends State<QRScannerWidget> {
                             size: 24,
                           ),
                           onPressed: () async {
-                            await controller.toggleTorch();
+                            await _controller?.toggleTorch();
                           },
                         ),
                       ),
 
-                      // Pick from gallery button
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: t.textPrimary.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: t.textPrimary.withValues(alpha: 0.2),
-                            width: 1,
+                      if (_isGallerySupported)
+                        // Pick from gallery button
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: t.textPrimary.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: t.textPrimary.withValues(alpha: 0.2),
+                              width: 1,
+                            ),
+                          ),
+                          child: IconButton(
+                            icon: Icon(
+                              Icons.photo_library_outlined,
+                              color: t.textPrimary,
+                              size: 24,
+                            ),
+                            onPressed: _pickFromGallery,
+                            tooltip:
+                                AppLocalizations.of(context).qr_from_gallery_button,
                           ),
                         ),
-                        child: IconButton(
-                          icon: Icon(
-                            Icons.photo_library_outlined,
-                            color: t.textPrimary,
-                            size: 24,
-                          ),
-                          onPressed: _pickFromGallery,
-                          tooltip: AppLocalizations.of(context).qr_from_gallery_button,
-                        ),
-                      ),
 
                       // Switch camera button
                       Container(
@@ -446,7 +488,7 @@ class _QRScannerWidgetState extends State<QRScannerWidget> {
                             size: 24,
                           ),
                           onPressed: () async {
-                            await controller.switchCamera();
+                            await _controller?.switchCamera();
                           },
                         ),
                       ),
