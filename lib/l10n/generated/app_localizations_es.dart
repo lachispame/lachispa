@@ -1191,6 +1191,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get continue_button => 'Continuar';
 
   @override
+  String get slide_to_pay => 'Desliza para pagar';
+
+  @override
   String get clear_pending_invoice => 'Ocultar del historial';
 
   @override

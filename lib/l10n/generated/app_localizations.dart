@@ -2214,6 +2214,12 @@ abstract class AppLocalizations {
   /// **'Continuar'**
   String get continue_button;
 
+  /// No description provided for @slide_to_pay.
+  ///
+  /// In es, this message translates to:
+  /// **'Desliza para pagar'**
+  String get slide_to_pay;
+
   /// No description provided for @clear_pending_invoice.
   ///
   /// In es, this message translates to:
