@@ -945,6 +945,16 @@ class InvoiceService {
       final metadataString = metadata['metadata'] as String;
       final bytes = utf8.encode(metadataString);
       final hash = sha256.convert(bytes);
+
+      final trimmedComment = comment?.trim() ?? '';
+      final lnurlComment = _sanitizeLnurlComment(
+        trimmedComment,
+        metadata['commentAllowed'],
+      );
+      final paymentDescription =
+          trimmedComment.isNotEmpty
+              ? trimmedComment
+              : 'Payment to $lightningAddress';
       
       _debugLog('[INVOICE_SERVICE] Processed metadata:');
       _debugLog('[INVOICE_SERVICE] - Callback: ${metadata['callback']}');
@@ -958,8 +968,8 @@ class InvoiceService {
           'description_hash': hash.toString(),
           'callback': metadata['callback'],
           'amount': amountMsat,
-          'comment': comment ?? '',
-          'description': 'Payment to $lightningAddress',
+          if (lnurlComment.isNotEmpty) 'comment': lnurlComment,
+          'description': paymentDescription,
         },
         options: Options(
           headers: {
@@ -1071,6 +1081,17 @@ class InvoiceService {
       _debugLog('[INVOICE_SERVICE] Error sending payment to LNURL: $e');
       rethrow;
     }
+  }
+
+  String _sanitizeLnurlComment(String trimmedComment, dynamic commentAllowed) {
+    if (trimmedComment.isEmpty) return '';
+    if (commentAllowed is int) {
+      if (commentAllowed <= 0) return '';
+      if (trimmedComment.length > commentAllowed) {
+        return trimmedComment.substring(0, commentAllowed);
+      }
+    }
+    return trimmedComment;
   }
 
   /// Resolves a Lightning Address to a BOLT11 invoice
@@ -1196,8 +1217,12 @@ class InvoiceService {
       // Generate invoice using callback
       final callbackUrl = metadata['callback'] as String;
       final params = {'amount': amountMsat.toString()};
-      if (comment != null && comment.isNotEmpty) {
-        params['comment'] = comment;
+      final lnurlComment = _sanitizeLnurlComment(
+        comment?.trim() ?? '',
+        metadata['commentAllowed'],
+      );
+      if (lnurlComment.isNotEmpty) {
+        params['comment'] = lnurlComment;
       }
       
       _debugLog('[INVOICE_SERVICE] Generating invoice from callback: $callbackUrl');
@@ -1295,8 +1320,12 @@ class InvoiceService {
       // Generate invoice using callback
       final callbackUrl = metadata['callback'] as String;
       final params = {'amount': amountMsat.toString()};
-      if (comment != null && comment.isNotEmpty) {
-        params['comment'] = comment;
+      final lnurlComment = _sanitizeLnurlComment(
+        comment?.trim() ?? '',
+        metadata['commentAllowed'],
+      );
+      if (lnurlComment.isNotEmpty) {
+        params['comment'] = lnurlComment;
       }
       
       _debugLog('[INVOICE_SERVICE] Generating invoice from callback: $callbackUrl');
