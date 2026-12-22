@@ -324,31 +324,33 @@ class _AmountScreenState extends State<AmountScreen> {
 
   Future<void> _processPayment() async {
     if (_isProcessingPayment) return;
-    
-    print('[AMOUNT_SCREEN] === STARTING PAYMENT PROCESS ===');
-    print('[AMOUNT_SCREEN] Amount: $_amount $_selectedCurrency');
-    print('[AMOUNT_SCREEN] Cached sats: $_cachedSatsAmount');
-    
-    // ALWAYS recalculate sats amount for payment to ensure accuracy
-    // Cache is only for display, payment must use fresh calculation
-    final satsAmount = await _getAmountInSats();
-    
-    print('[AMOUNT_SCREEN] Final sats amount for payment: $satsAmount');
-    
-    if (satsAmount <= 0) {
-      print('[AMOUNT_SCREEN] Invalid sats amount: $satsAmount');
-      _showErrorSnackBar(AppLocalizations.of(context)!.invalid_amount_error);
-      return;
-    }
 
     setState(() {
       _isProcessingPayment = true;
     });
 
     try {
+      print('[AMOUNT_SCREEN] === STARTING PAYMENT PROCESS ===');
+      print('[AMOUNT_SCREEN] Amount: $_amount $_selectedCurrency');
+      print('[AMOUNT_SCREEN] Cached sats: $_cachedSatsAmount');
+
+      // ALWAYS recalculate sats amount for payment to ensure accuracy
+      // Cache is only for display, payment must use fresh calculation
+      final satsAmount = await _getAmountInSats();
+
+      if (!mounted) return;
+
+      print('[AMOUNT_SCREEN] Final sats amount for payment: $satsAmount');
+
+      if (satsAmount <= 0) {
+        print('[AMOUNT_SCREEN] Invalid sats amount: $satsAmount');
+        _showErrorSnackBar(AppLocalizations.of(context)!.invalid_amount_error);
+        return;
+      }
+
       // Process payment based on destination type (LNURL vs Lightning Address)
       print('[AMOUNT_SCREEN] Processing payment with $satsAmount sats');
-      
+
       if (widget.destinationType == 'bolt11') {
         await _processBolt11Payment(satsAmount);
       } else if (widget.destinationType == 'lnurl') {
@@ -357,11 +359,15 @@ class _AmountScreenState extends State<AmountScreen> {
         await _processLightningAddressPayment(satsAmount);
       }
     } catch (e) {
-      _showErrorSnackBar('${AppLocalizations.of(context)!.send_error_prefix}$e');
+      if (mounted) {
+        _showErrorSnackBar('${AppLocalizations.of(context)!.send_error_prefix}$e');
+      }
     } finally {
-      setState(() {
-        _isProcessingPayment = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isProcessingPayment = false;
+        });
+      }
     }
   }
 
