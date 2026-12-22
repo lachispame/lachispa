@@ -287,6 +287,34 @@ void main() {
     expect(confirmCalls, 1);
   });
 
+  testWidgets('does not confirm when the system cancels the pointer past the threshold', (tester) async {
+    var confirmCalls = 0;
+    await tester.pumpWidget(
+      _wrap(
+        SlideToPay(
+          label: 'Slide to pay',
+          processingLabel: 'Processing...',
+          onConfirm: () async => confirmCalls++,
+        ),
+      ),
+    );
+
+    final start = tester.getTopLeft(find.byType(SlideToPay)) + const Offset(30, 30);
+    final gesture = await tester.startGesture(start);
+    await gesture.moveBy(const Offset(30, 0));
+    await gesture.moveBy(const Offset(230, 0));
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+
+    expect(confirmCalls, 0);
+    expect(find.text('Slide to pay'), findsOneWidget);
+
+    // A real release afterwards still confirms.
+    await tester.drag(find.byType(SlideToPay), const Offset(240, 0));
+    await tester.pump();
+    expect(confirmCalls, 1);
+  });
+
   testWidgets('unlocks and reports the error when onConfirm throws', (tester) async {
     var confirmCalls = 0;
     await tester.pumpWidget(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/utils/sats_formatter.dart';
 import 'package:provider/provider.dart';
@@ -34,8 +35,40 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
     );
   }
 
+  Timer? _expiryTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleExpiryRefresh();
+  }
+
+  @override
+  void didUpdateWidget(covariant InvoiceConfirmScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.decodedInvoice.expiresAt != widget.decodedInvoice.expiresAt) {
+      _scheduleExpiryRefresh();
+    }
+  }
+
+  /// Rebuilds once at expiry so the status row and the pay control switch to
+  /// the expired state while the screen stays open.
+  void _scheduleExpiryRefresh() {
+    _expiryTimer?.cancel();
+    _expiryTimer = null;
+    final expiresAt = widget.decodedInvoice.expiresAt;
+    if (expiresAt == null) return;
+    final remaining = expiresAt.difference(DateTime.now());
+    if (remaining.isNegative) return;
+    // isExpired uses isAfter, so fire just past the expiry instant.
+    _expiryTimer = Timer(remaining + const Duration(milliseconds: 1), () {
+      if (mounted) setState(() {});
+    });
+  }
+
   @override
   void dispose() {
+    _expiryTimer?.cancel();
     _invoiceService.dispose();
     super.dispose();
   }
@@ -96,6 +129,10 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
         serverUrl: session.serverUrl,
       );
 
+      // The screen was left during the payment; the balance is already
+      // refreshed and there is nothing left to show here.
+      if (!mounted) return;
+
       // Check payment status from response to provide appropriate feedback
       final paymentStatus = paymentResult['status']?.toString()?.toLowerCase() ?? 'unknown';
       final isPending = paymentStatus == 'pending';
@@ -119,6 +156,7 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
 
     } catch (e) {
       print('[INVOICE_CONFIRM] Error sending payment: $e');
+      if (!mounted) return;
       if (e is PaymentError) {
         _showErrorSnackBar(_localizePaymentError(e));
       } else {

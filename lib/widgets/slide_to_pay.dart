@@ -52,6 +52,8 @@ class _SlideToPayState extends State<SlideToPay>
   bool _triggered = false;
   bool _isResetting = false;
   bool _isFocused = false;
+  // Set when the system cancels the pointer; a cancelled drag never confirms.
+  bool _pointerCancelled = false;
 
   bool get _isInteractive =>
       !widget.isDisabled && !widget.isLoading && !_triggered && !_isResetting;
@@ -274,7 +276,13 @@ class _SlideToPayState extends State<SlideToPay>
                 isLockedLoading ? 0.0 : (1.0 - (_progress * 1.4)).clamp(0.0, 1.0);
             final showFocusRing = _isFocused && _isInteractive;
 
-            return GestureDetector(
+            // An accepted drag reports a system pointer cancel through
+            // onHorizontalDragEnd, so track the raw cancel to tell it apart
+            // from a real release.
+            return Listener(
+              onPointerDown: (_) => _pointerCancelled = false,
+              onPointerCancel: (_) => _pointerCancelled = true,
+              child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onHorizontalDragStart: _isInteractive
                   ? (_) {
@@ -295,7 +303,8 @@ class _SlideToPayState extends State<SlideToPay>
                   : null,
               onHorizontalDragEnd: _isInteractive
                   ? (_) {
-                      if (_progress >= widget.threshold) {
+                      if (!_pointerCancelled &&
+                          _progress >= widget.threshold) {
                         _completeTrigger();
                       } else {
                         _animateReset();
@@ -413,6 +422,7 @@ class _SlideToPayState extends State<SlideToPay>
                       ),
                   ],
                 ),
+              ),
               ),
             );
           },
