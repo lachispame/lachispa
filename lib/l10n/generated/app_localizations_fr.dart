@@ -1206,6 +1206,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get continue_button => 'Continuer';
 
   @override
+  String get slide_to_pay => 'Glisser pour payer';
+
+  @override
   String get recent_activity_title => 'Activité récente';
 
   @override
