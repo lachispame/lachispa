@@ -417,5 +417,13 @@
   "session_end_token_revoked_version": "The server (last known version: LNbits {version}) revoked your session. Please sign in again.",
   "about_app_version": "LaChispa version: {version}",
   "about_server_version": "LNbits server: {version}",
-  "about_server_version_unknown": "LNbits server: unknown version"
+  "about_server_version_unknown": "LNbits server: unknown version",
+  "recent_activity_title": "Recent Activity",
+  "see_all_button": "See all",
+  "recent_activity_empty": "No recent transactions yet",
+  "recent_activity_error": "Could not load recent activity",
+  "retry_button": "Retry",
+  "transaction_date_today": "Today {time}",
+  "transaction_date_yesterday": "Yesterday {time}",
+  "transaction_date_days_ago": "{days, plural, one{1 day ago} other{{days} days ago}}"
 }

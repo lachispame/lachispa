@@ -1146,4 +1146,42 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get about_server_version_unknown =>
       'Serveur LNbits : version inconnue';
+
+  @override
+  String get recent_activity_title => 'Activité récente';
+
+  @override
+  String get see_all_button => 'Tout voir';
+
+  @override
+  String get recent_activity_empty =>
+      'Aucune transaction récente pour l\'instant';
+
+  @override
+  String get recent_activity_error =>
+      'Impossible de charger l\'activité récente';
+
+  @override
+  String get retry_button => 'Réessayer';
+
+  @override
+  String transaction_date_today(String time) {
+    return 'Aujourd\'hui $time';
+  }
+
+  @override
+  String transaction_date_yesterday(String time) {
+    return 'Hier $time';
+  }
+
+  @override
+  String transaction_date_days_ago(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Il y a $days jours',
+      one: 'Il y a 1 jour',
+    );
+    return '$_temp0';
+  }
 }

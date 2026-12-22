@@ -402,5 +402,13 @@
   "session_end_token_revoked_version": "Le serveur (dernière version connue : LNbits {version}) a révoqué votre session. Veuillez vous reconnecter.",
   "about_app_version": "Version de LaChispa : {version}",
   "about_server_version": "Serveur LNbits : {version}",
-  "about_server_version_unknown": "Serveur LNbits : version inconnue"
+  "about_server_version_unknown": "Serveur LNbits : version inconnue",
+  "recent_activity_title": "Activité récente",
+  "see_all_button": "Tout voir",
+  "recent_activity_empty": "Aucune transaction récente pour l'instant",
+  "recent_activity_error": "Impossible de charger l'activité récente",
+  "retry_button": "Réessayer",
+  "transaction_date_today": "Aujourd'hui {time}",
+  "transaction_date_yesterday": "Hier {time}",
+  "transaction_date_days_ago": "{days, plural, one{Il y a 1 jour} other{Il y a {days} jours}}"
 }

@@ -2129,6 +2129,54 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Servidor LNbits: versión desconocida'**
   String get about_server_version_unknown;
+
+  /// Title of the recent activity preview section on Home
+  ///
+  /// In es, this message translates to:
+  /// **'Actividad reciente'**
+  String get recent_activity_title;
+
+  /// Action that opens the full transaction history
+  ///
+  /// In es, this message translates to:
+  /// **'Ver todo'**
+  String get see_all_button;
+
+  /// Empty state for the recent activity preview
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay transacciones recientes'**
+  String get recent_activity_empty;
+
+  /// Error state for the recent activity preview
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar la actividad reciente'**
+  String get recent_activity_error;
+
+  /// Generic retry action
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get retry_button;
+
+  /// Relative transaction date for transactions made today
+  ///
+  /// In es, this message translates to:
+  /// **'Hoy {time}'**
+  String transaction_date_today(String time);
+
+  /// Relative transaction date for transactions made yesterday
+  ///
+  /// In es, this message translates to:
+  /// **'Ayer {time}'**
+  String transaction_date_yesterday(String time);
+
+  /// Relative transaction date in days for recent transactions
+  ///
+  /// In es, this message translates to:
+  /// **'{days, plural, one{Hace 1 día} other{Hace {days} días}}'**
+  String transaction_date_days_ago(int days);
 }
 
 class _AppLocalizationsDelegate

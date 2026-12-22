@@ -1,0 +1,410 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lachispa/l10n/generated/app_localizations.dart';
+import 'package:lachispa/models/transaction_info.dart';
+import 'package:lachispa/models/wallet_info.dart';
+import 'package:lachispa/providers/auth_provider.dart';
+import 'package:lachispa/providers/currency_settings_provider.dart';
+import 'package:lachispa/providers/language_provider.dart';
+import 'package:lachispa/providers/server_provider.dart';
+import 'package:lachispa/providers/theme_provider.dart';
+import 'package:lachispa/providers/wallet_provider.dart';
+import 'package:lachispa/screens/6home_screen.dart';
+import 'package:lachispa/screens/7history_screen.dart';
+import 'package:lachispa/services/auth_service.dart';
+import 'package:lachispa/services/wallet_service.dart';
+import 'package:lachispa/theme/themes.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+typedef _TransactionsHandler = Future<List<TransactionInfo>> Function();
+
+WalletInfo _wallet(String id) {
+  return WalletInfo(
+    id: id,
+    name: 'Wallet $id',
+    adminKey: 'admin-$id',
+    inKey: 'in-$id',
+    balanceMsat: 1000000,
+  );
+}
+
+TransactionInfo _tx({
+  required String id,
+  required String memo,
+  required int amountMsat,
+  String walletId = 'w1',
+  DateTime? timestamp,
+  TransactionStatus status = TransactionStatus.completed,
+  String? paymentHash,
+}) {
+  return TransactionInfo(
+    id: id,
+    walletId: walletId,
+    amount: amountMsat,
+    memo: memo,
+    timestamp: timestamp ?? DateTime.now(),
+    type: amountMsat > 0 ? TransactionType.incoming : TransactionType.outgoing,
+    status: status,
+    paymentHash: paymentHash ?? 'hash-$id',
+  );
+}
+
+class _FakeWalletService extends WalletService {
+  _FakeWalletService({required this.wallets});
+
+  final List<WalletInfo> wallets;
+  final Map<String, _TransactionsHandler> handlers = {};
+  final List<int?> requestedLimits = [];
+
+  @override
+  Future<List<WalletInfo>> getUserWallets({
+    required String serverUrl,
+    required String authToken,
+  }) async {
+    return wallets;
+  }
+
+  @override
+  Future<WalletBalance> getWalletBalance({
+    required String serverUrl,
+    required String walletId,
+    required String apiKey,
+  }) async {
+    return WalletBalance(
+      id: walletId,
+      name: 'Wallet $walletId',
+      balanceMsat: 1000000,
+    );
+  }
+
+  @override
+  Future<List<TransactionInfo>> getWalletTransactions({
+    required String serverUrl,
+    required String walletId,
+    required String apiKey,
+    int? limit,
+    int? offset,
+  }) async {
+    requestedLimits.add(limit);
+    final handler = handlers[walletId];
+    if (handler == null) return const [];
+    return handler();
+  }
+}
+
+Future<WalletProvider> _initializedProvider(_FakeWalletService service) async {
+  final provider = WalletProvider(service);
+  await provider.initializeWallets(
+    serverUrl: 'https://lnbits.test',
+    authToken: 'jwt',
+    username: 'alice',
+  );
+  return provider;
+}
+
+Widget _buildHomeApp(WalletProvider walletProvider) {
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<AuthProvider>(
+        create: (_) => AuthProvider(AuthService()),
+      ),
+      ChangeNotifierProvider<WalletProvider>.value(value: walletProvider),
+      ChangeNotifierProvider<LanguageProvider>(
+        create: (_) => LanguageProvider(),
+      ),
+      ChangeNotifierProvider<ServerProvider>(
+        create: (_) => ServerProvider(),
+      ),
+      ChangeNotifierProvider<CurrencySettingsProvider>(
+        create: (_) => CurrencySettingsProvider(),
+      ),
+      ChangeNotifierProvider<ThemeProvider>(
+        create: (_) => ThemeProvider(),
+      ),
+    ],
+    child: MaterialApp(
+      theme: chispaTheme(),
+      locale: const Locale('en'),
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const HomeScreen(),
+    ),
+  );
+}
+
+/// Pumps HomeScreen past the entrance stagger animation (1600 ms) and flushes
+/// the recent-activity load.
+Future<void> _pumpHome(WidgetTester tester, WalletProvider provider) async {
+  await tester.pumpWidget(_buildHomeApp(provider));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 1700));
+  await tester.pump();
+}
+
+Future<void> _disposeHome(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump();
+}
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('shows up to five recent transactions with title and See all',
+      (tester) async {
+    final service = _FakeWalletService(wallets: [_wallet('w1')]);
+    final transactions = List.generate(
+      7,
+      (i) => _tx(
+        id: 'tx$i',
+        memo: 'Payment $i',
+        amountMsat: 1000000 + i,
+      ),
+    );
+    service.handlers['w1'] = () async => transactions;
+    final provider = await _initializedProvider(service);
+
+    await _pumpHome(tester, provider);
+
+    expect(find.text('Recent Activity'), findsOneWidget);
+    expect(find.text('See all'), findsOneWidget);
+    for (var i = 0; i < 5; i++) {
+      expect(find.text('Payment $i'), findsOneWidget);
+    }
+    expect(find.text('Payment 5'), findsNothing);
+    expect(find.text('Payment 6'), findsNothing);
+    expect(service.requestedLimits, contains(5));
+
+    await _disposeHome(tester);
+  });
+
+  testWidgets('shows empty state while keeping the balance visible',
+      (tester) async {
+    final service = _FakeWalletService(wallets: [_wallet('w1')]);
+    service.handlers['w1'] = () async => const [];
+    final provider = await _initializedProvider(service);
+
+    await _pumpHome(tester, provider);
+
+    expect(find.text('No recent transactions yet'), findsOneWidget);
+    expect(find.text('1000 sats'), findsOneWidget);
+
+    await _disposeHome(tester);
+  });
+
+  testWidgets('shows error state and retries loading recent activity',
+      (tester) async {
+    final service = _FakeWalletService(wallets: [_wallet('w1')]);
+    var calls = 0;
+    service.handlers['w1'] = () async {
+      calls++;
+      if (calls == 1) {
+        throw WalletException('Network error');
+      }
+      return [_tx(id: 'recovered', memo: 'Recovered payment', amountMsat: 2000000)];
+    };
+    final provider = await _initializedProvider(service);
+
+    await _pumpHome(tester, provider);
+
+    expect(find.text('Could not load recent activity'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Retry'));
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Could not load recent activity'), findsNothing);
+    expect(find.text('Recovered payment'), findsOneWidget);
+
+    await _disposeHome(tester);
+  });
+
+  testWidgets('tapping a recent transaction opens the shared detail sheet',
+      (tester) async {
+    final service = _FakeWalletService(wallets: [_wallet('w1')]);
+    service.handlers['w1'] = () async => [
+          _tx(
+            id: 'coffee',
+            memo: 'Coffee',
+            amountMsat: 25000,
+            paymentHash: 'hash-coffee',
+          ),
+        ];
+    final provider = await _initializedProvider(service);
+
+    await _pumpHome(tester, provider);
+
+    await tester.ensureVisible(find.text('Coffee'));
+    await tester.tap(find.text('Coffee'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Description'), findsOneWidget);
+    expect(find.text('Hash'), findsOneWidget);
+    expect(find.text('Valid'), findsOneWidget);
+
+    await _disposeHome(tester);
+  });
+
+  testWidgets('See all opens the full history screen', (tester) async {
+    final service = _FakeWalletService(wallets: [_wallet('w1')]);
+    service.handlers['w1'] = () async => [
+          _tx(id: 'tx1', memo: 'Payment 1', amountMsat: 1000000),
+        ];
+    final provider = await _initializedProvider(service);
+
+    await _pumpHome(tester, provider);
+
+    await tester.ensureVisible(find.text('See all'));
+    await tester.tap(find.text('See all'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(HistoryScreen), findsOneWidget);
+
+    await _disposeHome(tester);
+  });
+
+  testWidgets(
+      'discards a stale response from a superseded request after switching '
+      'wallets and back', (tester) async {
+    final service = _FakeWalletService(wallets: [_wallet('w1'), _wallet('w2')]);
+    final w1Requests = <Completer<List<TransactionInfo>>>[];
+    service.handlers['w1'] = () {
+      final completer = Completer<List<TransactionInfo>>();
+      w1Requests.add(completer);
+      return completer.future;
+    };
+    service.handlers['w2'] = () async => [
+          _tx(
+            id: 'b',
+            walletId: 'w2',
+            memo: 'Wallet B payment',
+            amountMsat: 2000000,
+          ),
+        ];
+    final provider = await _initializedProvider(service);
+
+    await _pumpHome(tester, provider);
+    expect(w1Requests, hasLength(1));
+
+    final w2 = provider.wallets.firstWhere((w) => w.id == 'w2');
+    await provider.setPrimaryWallet(w2);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Wallet B payment'), findsOneWidget);
+
+    final w1 = provider.wallets.firstWhere((w) => w.id == 'w1');
+    await provider.setPrimaryWallet(w1);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Wallet B payment'), findsNothing);
+    expect(w1Requests, hasLength(2));
+
+    // First request is now stale (same wallet id, older request sequence).
+    w1Requests[0].complete([
+      _tx(id: 'old', memo: 'Old A payment', amountMsat: 1000000),
+    ]);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Old A payment'), findsNothing);
+
+    w1Requests[1].complete([
+      _tx(id: 'fresh', memo: 'Fresh A payment', amountMsat: 3000000),
+    ]);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Fresh A payment'), findsOneWidget);
+    expect(find.text('Old A payment'), findsNothing);
+
+    await _disposeHome(tester);
+  });
+
+  testWidgets('discards a stale error after the active wallet changes',
+      (tester) async {
+    final service = _FakeWalletService(wallets: [_wallet('w1'), _wallet('w2')]);
+    final w1Request = Completer<List<TransactionInfo>>();
+    service.handlers['w1'] = () => w1Request.future;
+    service.handlers['w2'] = () async => [
+          _tx(
+            id: 'b',
+            walletId: 'w2',
+            memo: 'Wallet B payment',
+            amountMsat: 2000000,
+          ),
+        ];
+    final provider = await _initializedProvider(service);
+
+    await _pumpHome(tester, provider);
+
+    final w2 = provider.wallets.firstWhere((w) => w.id == 'w2');
+    await provider.setPrimaryWallet(w2);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Wallet B payment'), findsOneWidget);
+
+    w1Request.completeError(WalletException('Stale network failure'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Could not load recent activity'), findsNothing);
+    expect(find.text('Wallet B payment'), findsOneWidget);
+
+    await _disposeHome(tester);
+  });
+
+  testWidgets('pull-to-refresh reloads recent activity and keeps the balance',
+      (tester) async {
+    final service = _FakeWalletService(wallets: [_wallet('w1')]);
+    final secondRequest = Completer<List<TransactionInfo>>();
+    var calls = 0;
+    service.handlers['w1'] = () {
+      calls++;
+      if (calls == 1) {
+        return Future.value([
+          _tx(id: 'first', memo: 'First payment', amountMsat: 1000000),
+        ]);
+      }
+      return secondRequest.future;
+    };
+    final provider = await _initializedProvider(service);
+
+    await _pumpHome(tester, provider);
+    expect(find.text('First payment'), findsOneWidget);
+    expect(find.text('1000 sats'), findsOneWidget);
+    expect(find.byType(RefreshIndicator), findsOneWidget);
+
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, 300),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(calls, 2);
+    // The last known balance stays visible while the refresh is in flight.
+    expect(find.text('1000 sats'), findsOneWidget);
+
+    secondRequest.complete([
+      _tx(id: 'second', memo: 'Refreshed payment', amountMsat: 4000000),
+    ]);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('Refreshed payment'), findsOneWidget);
+    expect(find.text('First payment'), findsNothing);
+
+    await _disposeHome(tester);
+  });
+}
