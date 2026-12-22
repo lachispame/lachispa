@@ -195,27 +195,32 @@ class _AmountScreenState extends State<AmountScreen> {
     _updateConversion();
   }
 
-  Future<int> _getAmountInSats() async {
-    final amount = double.tryParse(_amount) ?? 0.0;
-    
-    print('[AMOUNT_SCREEN] Converting $amount $_selectedCurrency to sats');
-    
-    if (_selectedCurrency == 'sats') {
+  Future<int> _getAmountInSats({String? amountText, String? currency}) async {
+    final rawAmount = amountText ?? _amount;
+    final selectedCurrency = currency ?? _selectedCurrency;
+    final amount = double.tryParse(rawAmount) ?? 0.0;
+
+    print('[AMOUNT_SCREEN] Converting $amount $selectedCurrency to sats');
+
+    if (selectedCurrency == 'sats') {
       return amount.round();
     }
-    
+
     // Use INVERSE conversion from the working convertSatsToFiat method
     // This ensures we use exactly the same rates as home_screen
     try {
       final currencyProvider = context.read<CurrencySettingsProvider>();
-      
+
       print('[AMOUNT_SCREEN] Using inverse conversion method for consistency');
-      
+
       // Step 1: Get rate by converting 1 BTC (100M sats) to fiat
       const oneBtcInSats = 100000000; // 1 BTC = 100M sats
-      final oneBtcInFiat = await currencyProvider.convertSatsToFiat(oneBtcInSats, _selectedCurrency);
+      final oneBtcInFiat = await currencyProvider.convertSatsToFiat(
+        oneBtcInSats,
+        selectedCurrency,
+      );
       
-      print('[AMOUNT_SCREEN] Rate check: $oneBtcInSats sats = $oneBtcInFiat $_selectedCurrency');
+      print('[AMOUNT_SCREEN] Rate check: $oneBtcInSats sats = $oneBtcInFiat $selectedCurrency');
       
       // Step 2: Parse the result to get numeric rate
       final fiatString = oneBtcInFiat.replaceAll(RegExp(r'[^\d.]'), ''); // Remove non-numeric chars
@@ -225,7 +230,7 @@ class _AmountScreenState extends State<AmountScreen> {
         throw Exception('Invalid rate obtained: $oneBtcInFiat');
       }
       
-      print('[AMOUNT_SCREEN] Parsed rate: 1 BTC = $oneBtcRate $_selectedCurrency');
+      print('[AMOUNT_SCREEN] Parsed rate: 1 BTC = $oneBtcRate $selectedCurrency');
       
       // Step 3: Calculate sats using inverse proportion
       // If 1 BTC = oneBtcRate fiat, then amount fiat = ? sats
@@ -233,7 +238,7 @@ class _AmountScreenState extends State<AmountScreen> {
       final btcAmount = amount / oneBtcRate;
       final satsAmount = (btcAmount * 100000000).round();
       
-      print('[AMOUNT_SCREEN] Conversion successful: $amount $_selectedCurrency = $satsAmount sats');
+      print('[AMOUNT_SCREEN] Conversion successful: $amount $selectedCurrency = $satsAmount sats');
       print('[AMOUNT_SCREEN] Math: ($amount / $oneBtcRate) * 100000000 = $satsAmount');
       
       return satsAmount;
@@ -246,9 +251,9 @@ class _AmountScreenState extends State<AmountScreen> {
         print('[AMOUNT_SCREEN] Trying YadioService fallback');
         final sats = await _yadioService.convertToSats(
           amount: amount,
-          currency: _selectedCurrency,
+          currency: selectedCurrency,
         );
-        print('[AMOUNT_SCREEN] YadioService conversion: $amount $_selectedCurrency = $sats sats');
+        print('[AMOUNT_SCREEN] YadioService conversion: $amount $selectedCurrency = $sats sats');
         return sats;
       } catch (fallbackError) {
         print('[AMOUNT_SCREEN] All conversion methods failed: $fallbackError');
@@ -328,10 +333,21 @@ class _AmountScreenState extends State<AmountScreen> {
     print('[AMOUNT_SCREEN] === STARTING PAYMENT PROCESS ===');
     print('[AMOUNT_SCREEN] Amount: $_amount $_selectedCurrency');
     print('[AMOUNT_SCREEN] Cached sats: $_cachedSatsAmount');
-    
+
+    // Snapshot the receipt inputs before any await: the keypad, currency and
+    // comment stay editable during conversion and payment.
+    final submittedAmount = _amount;
+    final submittedCurrency = _selectedCurrency;
+    final submittedComment = _commentController.text.trim();
+    final submittedFiatEquivalent =
+        submittedCurrency != 'sats' ? '$submittedAmount $submittedCurrency' : null;
+
     // ALWAYS recalculate sats amount for payment to ensure accuracy
     // Cache is only for display, payment must use fresh calculation
-    final satsAmount = await _getAmountInSats();
+    final satsAmount = await _getAmountInSats(
+      amountText: submittedAmount,
+      currency: submittedCurrency,
+    );
     
     print('[AMOUNT_SCREEN] Final sats amount for payment: $satsAmount');
     
@@ -352,9 +368,17 @@ class _AmountScreenState extends State<AmountScreen> {
       if (widget.destinationType == 'bolt11') {
         await _processBolt11Payment(satsAmount);
       } else if (widget.destinationType == 'lnurl') {
-        await _processLNURLPayment(satsAmount);
+        await _processLNURLPayment(
+          satsAmount,
+          comment: submittedComment.isEmpty ? null : submittedComment,
+          fiatEquivalent: submittedFiatEquivalent,
+        );
       } else if (widget.destinationType == 'lightning_address') {
-        await _processLightningAddressPayment(satsAmount);
+        await _processLightningAddressPayment(
+          satsAmount,
+          comment: submittedComment.isEmpty ? null : submittedComment,
+          fiatEquivalent: submittedFiatEquivalent,
+        );
       }
     } catch (e) {
       _showErrorSnackBar('${AppLocalizations.of(context)!.send_error_prefix}$e');
@@ -383,7 +407,11 @@ class _AmountScreenState extends State<AmountScreen> {
     }
   }
 
-  Future<void> _processLNURLPayment(int satsAmount) async {
+  Future<void> _processLNURLPayment(
+    int satsAmount, {
+    String? comment,
+    String? fiatEquivalent,
+  }) async {
     try {
       print('[AMOUNT_SCREEN] Processing LNURL payment: ${widget.destination}');
       print('[AMOUNT_SCREEN] Amount: $satsAmount sats');
@@ -402,9 +430,6 @@ class _AmountScreenState extends State<AmountScreen> {
       
       final session = authProvider.sessionData!;
       final wallet = walletProvider.primaryWallet!;
-      final submittedComment = _commentController.text.trim();
-      final submittedFiatEquivalent =
-          _selectedCurrency != 'sats' ? '$_amount $_selectedCurrency' : null;
       
       // Send payment directly to LNURL using LNBits
       final paymentResult = await _invoiceService.sendPaymentToLNURL(
@@ -412,7 +437,7 @@ class _AmountScreenState extends State<AmountScreen> {
         adminKey: wallet.adminKey,
         lnurl: widget.destination,
         amountSats: satsAmount,
-        comment: submittedComment.isEmpty ? null : submittedComment,
+        comment: comment,
       );
       
       // Only the status is logged; the response carries payment secrets.
@@ -421,20 +446,19 @@ class _AmountScreenState extends State<AmountScreen> {
         '${paymentResult['status'] ?? 'unknown'}',
       );
 
-      // Refresh balance in the background without blocking confirmation
-      unawaited(
-        walletProvider
-            .refreshPrimaryBalance(serverUrl: session.serverUrl)
-            .catchError((Object e) {
-          print('[AMOUNT_SCREEN] Balance refresh after LNURL payment failed: $e');
-        }),
+      // Wait briefly for the balance so Home does not show the old value,
+      // without blocking on the full API timeout.
+      await _refreshBalanceBestEffort(
+        walletProvider,
+        session.serverUrl,
+        flow: 'LNURL',
       );
 
       _navigateToPaymentResult(
         paymentResult,
         satsAmount,
-        comment: submittedComment.isEmpty ? null : submittedComment,
-        fiatEquivalent: submittedFiatEquivalent,
+        comment: comment,
+        fiatEquivalent: fiatEquivalent,
       );
       
     } catch (e) {
@@ -461,7 +485,11 @@ class _AmountScreenState extends State<AmountScreen> {
     }
   }
 
-  Future<void> _processLightningAddressPayment(int satsAmount) async {
+  Future<void> _processLightningAddressPayment(
+    int satsAmount, {
+    String? comment,
+    String? fiatEquivalent,
+  }) async {
     try {
       print('[AMOUNT_SCREEN] Processing Lightning Address payment: ${widget.destination}');
       print('[AMOUNT_SCREEN] Amount: $satsAmount sats');
@@ -480,9 +508,6 @@ class _AmountScreenState extends State<AmountScreen> {
       
       final session = authProvider.sessionData!;
       final wallet = walletProvider.primaryWallet!;
-      final submittedComment = _commentController.text.trim();
-      final submittedFiatEquivalent =
-          _selectedCurrency != 'sats' ? '$_amount $_selectedCurrency' : null;
       
       // Send payment directly to Lightning Address using LNBits
       final paymentResult = await _invoiceService.sendPaymentToLightningAddress(
@@ -490,7 +515,7 @@ class _AmountScreenState extends State<AmountScreen> {
         adminKey: wallet.adminKey,
         lightningAddress: widget.destination,
         amountSats: satsAmount,
-        comment: submittedComment.isEmpty ? null : submittedComment,
+        comment: comment,
       );
       
       // Only the status is logged; the response carries payment secrets.
@@ -499,20 +524,19 @@ class _AmountScreenState extends State<AmountScreen> {
         '${paymentResult['status'] ?? 'unknown'}',
       );
 
-      // Refresh balance in the background without blocking confirmation
-      unawaited(
-        walletProvider
-            .refreshPrimaryBalance(serverUrl: session.serverUrl)
-            .catchError((Object e) {
-          print('[AMOUNT_SCREEN] Balance refresh after Lightning Address payment failed: $e');
-        }),
+      // Wait briefly for the balance so Home does not show the old value,
+      // without blocking on the full API timeout.
+      await _refreshBalanceBestEffort(
+        walletProvider,
+        session.serverUrl,
+        flow: 'Lightning Address',
       );
 
       _navigateToPaymentResult(
         paymentResult,
         satsAmount,
-        comment: submittedComment.isEmpty ? null : submittedComment,
-        fiatEquivalent: submittedFiatEquivalent,
+        comment: comment,
+        fiatEquivalent: fiatEquivalent,
       );
       
     } catch (e) {
@@ -536,6 +560,23 @@ class _AmountScreenState extends State<AmountScreen> {
       }
       
       _showErrorSnackBar(errorMessage);
+    }
+  }
+
+  /// Waits briefly for the post-payment balance refresh so Home does not show
+  /// the stale pre-payment balance, without ever blocking navigation for the
+  /// full API timeout.
+  Future<void> _refreshBalanceBestEffort(
+    WalletProvider walletProvider,
+    String serverUrl, {
+    required String flow,
+  }) async {
+    try {
+      await walletProvider
+          .refreshPrimaryBalance(serverUrl: serverUrl)
+          .timeout(const Duration(seconds: 2));
+    } catch (e) {
+      print('[AMOUNT_SCREEN] Balance refresh after $flow payment failed: $e');
     }
   }
 
