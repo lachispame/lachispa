@@ -4,6 +4,11 @@ on:
   pull_request:
     branches:
       - main
+    # Docs-only changes cannot affect the build. Do not make these checks
+    # required: a skipped workflow would leave a required check pending.
+    paths-ignore:
+      - '**.md'
+      - 'specs/**'
   workflow_dispatch:
 
 permissions:
@@ -24,6 +29,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -35,9 +42,24 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Check generated localizations are up to date
+      # l10n.yaml writes .dart_tool/untranslated_messages.txt; it is "{}" when every
+      # locale has every key of the template (app_es.arb).
+      - name: Check localizations are fully translated
         run: |
           flutter gen-l10n
+          report=.dart_tool/untranslated_messages.txt
+          if [ ! -f "$report" ]; then
+            echo "::error::Expected untranslated-messages report was not generated."
+            exit 1
+          fi
+          if [ "$(tr -d '[:space:]' < "$report")" != "{}" ]; then
+            echo "::error::Untranslated localization keys found:"
+            cat "$report"
+            exit 1
+          fi
+
+      - name: Check generated localizations are up to date
+        run: |
           git diff --exit-code -- lib/l10n/generated
           # Also catch newly generated files that are not committed.
           untracked="$(git status --porcelain -- lib/l10n/generated)"
@@ -61,6 +83,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -99,6 +123,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
