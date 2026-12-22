@@ -182,7 +182,7 @@ Future<void> showTransactionDetailsSheet(
                 _buildDetailRow(
                   context,
                   t,
-                  'Description',
+                  AppLocalizations.of(context).description_label,
                   transaction.memo.isEmpty
                       ? AppLocalizations.of(context).no_description_text
                       : transaction.memo,
@@ -223,7 +223,7 @@ Future<void> showTransactionDetailsSheet(
                   _buildDetailRow(
                     context,
                     t,
-                    'Hash',
+                    AppLocalizations.of(context).payment_hash_label,
                     transaction.paymentHash!,
                     copyable: true,
                   ),
@@ -327,6 +327,16 @@ Future<void> _copyInvoice(BuildContext context, String invoice) async {
   );
 }
 
+Future<void> _copyValue(BuildContext context, String value) async {
+  await Clipboard.setData(ClipboardData(text: value));
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(AppLocalizations.of(context).address_copied_message),
+    ),
+  );
+}
+
 Widget _buildDetailRow(
   BuildContext context,
   AppTokens t,
@@ -351,18 +361,7 @@ Widget _buildDetailRow(
         ),
         Expanded(
           child: GestureDetector(
-            onTap: copyable
-                ? () {
-                    // TODO: Implement clipboard copy
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          AppLocalizations.of(context).address_copied_message,
-                        ),
-                      ),
-                    );
-                  }
-                : null,
+            onTap: copyable ? () => _copyValue(context, value) : null,
             child: Text(
               value,
               style: TextStyle(

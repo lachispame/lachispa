@@ -4,25 +4,35 @@ import '../../l10n/generated/app_localizations.dart';
 
 /// Formats a transaction timestamp as a relative, localized label.
 ///
-/// Today/Yesterday include the local time (HH:mm); transactions from 2 to 6
-/// days ago use a localized "N days ago" plural, and older ones fall back to
-/// a numeric date.
-String formatTransactionDate(BuildContext context, DateTime timestamp) {
+/// Uses local calendar days (not 24-hour blocks) so a transaction from 23:30
+/// seen at 00:30 is "Yesterday", not "Today". Today/Yesterday include the
+/// local time (HH:mm); transactions from 2 to 6 calendar days ago use a
+/// localized "N days ago" plural, and older ones fall back to a numeric date.
+String formatTransactionDate(
+  BuildContext context,
+  DateTime timestamp, {
+  DateTime? now,
+}) {
   final l10n = AppLocalizations.of(context);
-  final now = DateTime.now();
-  final difference = now.difference(timestamp);
+  final localNow = (now ?? DateTime.now()).toLocal();
+  final localTs = timestamp.toLocal();
 
-  final time = '${timestamp.hour.toString().padLeft(2, '0')}:'
-      '${timestamp.minute.toString().padLeft(2, '0')}';
+  // Compare calendar days via UTC dates to avoid DST 23/25-hour shifts.
+  final todayDay = DateTime.utc(localNow.year, localNow.month, localNow.day);
+  final txDay = DateTime.utc(localTs.year, localTs.month, localTs.day);
+  final dayDiff = todayDay.difference(txDay).inDays;
 
-  if (!difference.isNegative && difference.inDays == 0) {
+  final time = '${localTs.hour.toString().padLeft(2, '0')}:'
+      '${localTs.minute.toString().padLeft(2, '0')}';
+
+  if (dayDiff == 0) {
     return l10n.transaction_date_today(time);
   }
-  if (difference.inDays == 1) {
+  if (dayDiff == 1) {
     return l10n.transaction_date_yesterday(time);
   }
-  if (difference.inDays > 1 && difference.inDays < 7) {
-    return l10n.transaction_date_days_ago(difference.inDays);
+  if (dayDiff > 1 && dayDiff < 7) {
+    return l10n.transaction_date_days_ago(dayDiff);
   }
-  return '${timestamp.day}/${timestamp.month}/${timestamp.year}';
+  return '${localTs.day}/${localTs.month}/${localTs.year}';
 }

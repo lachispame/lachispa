@@ -55,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   WalletProvider? _walletProvider;
   List<TransactionInfo> _recentTransactions = const [];
   bool _recentLoading = true;
-  String? _recentError;
+  bool _recentHasError = false;
   String? _recentTxWalletId;
   int _recentTxSeq = 0;
   
@@ -311,7 +311,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
 
   // Refresh with visual feedback and deposit detection
-  Future<void> _refreshBalance({bool showFeedback = false}) async {
+  Future<void> _refreshBalance({
+    bool showFeedback = false,
+    bool reloadRecentOnDeposit = true,
+  }) async {
     final authProvider = context.read<AuthProvider>();
     final walletProvider = context.read<WalletProvider>();
     
@@ -345,7 +348,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         _transactionDetector.triggerDepositSpark(difference);
 
         // Show the new incoming payment in the recent activity preview.
-        unawaited(_loadRecentTransactions(force: true));
+        // Pull-to-refresh already reloads it in parallel, so it opts out to
+        // avoid a duplicate request.
+        if (reloadRecentOnDeposit) {
+          unawaited(_loadRecentTransactions(force: true));
+        }
         
         // Visual feedback
         if (mounted) {
@@ -395,7 +402,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         setState(() {
           _recentTxWalletId = null;
           _recentTransactions = const [];
-          _recentError = null;
+          _recentHasError = false;
           _recentLoading = _walletProvider?.isLoading ?? false;
         });
       }
@@ -410,7 +417,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   ///
   /// Responses (and errors) are discarded when they belong to a superseded
   /// request or to a wallet that is no longer active.
-  Future<void> _loadRecentTransactions({bool force = false}) async {
+  Future<void> _loadRecentTransactions({
+    bool force = false,
+    bool showFailureFeedback = false,
+  }) async {
     if (!mounted) return;
     final walletProvider = _walletProvider ?? context.read<WalletProvider>();
     final wallet = walletProvider.primaryWallet;
@@ -419,12 +429,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       final loadingWallets = walletProvider.isLoading;
       if (_recentTxWalletId != null ||
           _recentTransactions.isNotEmpty ||
-          _recentError != null ||
+          _recentHasError ||
           _recentLoading != loadingWallets) {
         setState(() {
           _recentTxWalletId = null;
           _recentTransactions = const [];
-          _recentError = null;
+          _recentHasError = false;
           _recentLoading = loadingWallets;
         });
       }
@@ -442,7 +452,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         _recentTransactions = const [];
       }
       _recentLoading = true;
-      _recentError = null;
+      _recentHasError = false;
     });
 
     try {
@@ -451,15 +461,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       setState(() {
         _recentTransactions = transactions.take(5).toList(growable: false);
         _recentLoading = false;
-        _recentError = null;
+        _recentHasError = false;
       });
     } catch (error) {
       if (!_isCurrentRecentRequest(requestId, walletId)) return;
+      final hadRows = _recentTransactions.isNotEmpty;
       setState(() {
         _recentLoading = false;
-        _recentError =
-            error.toString().replaceFirst('WalletException: ', '');
+        _recentHasError = true;
       });
+      if (showFailureFeedback && hadRows && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).recent_activity_error),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
     }
   }
 
@@ -475,8 +493,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   /// keeping the last known balance visible while it runs.
   Future<void> _handlePullToRefresh() async {
     await Future.wait<void>([
-      _refreshBalance(),
-      _loadRecentTransactions(force: true),
+      _refreshBalance(reloadRecentOnDeposit: false),
+      _loadRecentTransactions(force: true, showFailureFeedback: true),
     ]);
   }
 
@@ -1011,7 +1029,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                             const SizedBox(height: 32),
 
                                             // Recent activity preview
-                                            _buildRecentActivity(context),
+                                            AnimatedBuilder(
+                                              animation: _bottomNavAnimation,
+                                              builder: (context, child) {
+                                                return SlideTransition(
+                                                  position: Tween<Offset>(
+                                                    begin: const Offset(0, 0.3),
+                                                    end: Offset.zero,
+                                                  ).animate(_bottomNavAnimation),
+                                                  child: FadeTransition(
+                                                    opacity: _bottomNavAnimation,
+                                                    child:
+                                                        _buildRecentActivity(
+                                                      context,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
 
                                             const SizedBox(height: 24),
                                           ],
@@ -1613,20 +1648,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     final l = AppLocalizations.of(context);
     final hasRows = _recentTransactions.isNotEmpty;
     final showInitialLoading = _recentLoading && !hasRows;
-    final showError = !_recentLoading && _recentError != null && !hasRows;
-    final showEmpty = !_recentLoading && _recentError == null && !hasRows;
+    final showError = !_recentLoading && _recentHasError && !hasRows;
+    final showEmpty = !_recentLoading && !_recentHasError && !hasRows;
 
     return Center(
       child: Container(
         width: double.infinity,
         constraints: const BoxConstraints(maxWidth: 400),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        decoration: BoxDecoration(
+        child: Material(
           color: t.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: t.outline),
-        ),
-        child: Column(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: t.outline),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -1739,6 +1777,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                     _buildRecentTransactionRow(context, transaction, t),
               ),
           ],
+            ),
+          ),
         ),
       ),
     );
