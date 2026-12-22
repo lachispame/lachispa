@@ -294,5 +294,52 @@ void main() {
         expect(scanned, ['gallery-qr-code']);
       },
     );
+
+    testWidgets(
+      'clears queued decoding snackbar when retrying while previous error snackbar is visible',
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+      (tester) async {
+        final scanned = <String>[];
+        var attempt = 0;
+
+        await tester.pumpWidget(
+          _wrapScanner(
+            QRScannerWidget(
+              onScanned: scanned.add,
+              scannerBuilder: (_) => const SizedBox.expand(),
+              pickImagePath: () async => '/tmp/attempt_${++attempt}.png',
+              analyzeImage: (path) async {
+                if (path.endsWith('1.png')) {
+                  return const BarcodeCapture(barcodes: []);
+                }
+                return const BarcodeCapture(
+                  barcodes: [Barcode(rawValue: 'lnbc200n1retry')],
+                );
+              },
+            ),
+          ),
+        );
+
+        // First attempt: no QR found; leave its snackbar visible.
+        await tester.tap(find.byIcon(Icons.photo_library_outlined));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          find.text('No QR code found in the selected image'),
+          findsOneWidget,
+        );
+
+        // Second attempt while previous snackbar is still on screen.
+        await tester.tap(find.byIcon(Icons.photo_library_outlined));
+        await tester.pumpAndSettle();
+
+        expect(scanned, ['lnbc200n1retry']);
+        expect(find.text('Decoding QR…'), findsNothing);
+        expect(
+          find.text('No QR code found in the selected image'),
+          findsNothing,
+        );
+      },
+    );
   });
 }
