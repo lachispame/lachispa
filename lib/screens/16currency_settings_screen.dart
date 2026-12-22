@@ -308,7 +308,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  AppLocalizations.of(context)!.currency_settings_title ?? 'Currency Settings',
+                  AppLocalizations.of(context).currency_settings_title,
                   style: TextStyle(
         fontSize: 24,
                     fontWeight: FontWeight.bold,
@@ -317,7 +317,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  AppLocalizations.of(context)!.currency_settings_subtitle ?? 'Select your preferred currencies',
+                  AppLocalizations.of(context).currency_settings_subtitle,
                   style: TextStyle(
         fontSize: 14,
                     color: context.tokens.textPrimary.withValues(alpha: 0.7),
@@ -376,7 +376,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
               ),
               const SizedBox(width: 8),
               Text(
-                AppLocalizations.of(context)!.available_currencies ?? 'Add Currency',
+                AppLocalizations.of(context).available_currencies,
                 style: TextStyle(
     fontSize: 18,
                   fontWeight: FontWeight.w600,
@@ -435,7 +435,8 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                               fontSize: 16,
                             ),
                             decoration: InputDecoration(
-                              hintText: 'Search currencies...',
+                              hintText: AppLocalizations.of(context)
+                                  .search_currencies_hint,
                               hintStyle: TextStyle(
                                 color: context.tokens.textSecondary,
                                 fontSize: 16,
@@ -446,7 +447,8 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                             ),
                           )
                         : Text(
-                            'Search and select currencies...',
+                            AppLocalizations.of(context)
+                                .search_select_currencies_hint,
                             style: TextStyle(
                               color: context.tokens.textPrimary.withValues(alpha: 0.7),
                               fontSize: 16,
@@ -482,8 +484,9 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                       child: Center(
                         child: Text(
                           _searchController.text.isNotEmpty
-                              ? 'No currencies found'
-                              : 'No currencies available',
+                              ? AppLocalizations.of(context).no_currencies_found
+                              : AppLocalizations.of(context)
+                                  .no_currencies_available,
                           style: TextStyle(
                             color: context.tokens.textPrimary.withValues(alpha: 0.7),
                             fontSize: 14,
@@ -563,7 +566,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
               ),
               const SizedBox(width: 8),
               Text(
-                AppLocalizations.of(context)!.selected_currencies ?? 'Selected Currencies',
+                AppLocalizations.of(context).selected_currencies,
                 style: TextStyle(
     fontSize: 18,
                   fontWeight: FontWeight.w600,
@@ -620,7 +623,7 @@ class _CurrencySettingsScreenState extends State<CurrencySettingsScreen>
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      AppLocalizations.of(context)!.select_currencies_hint ?? 'Select currencies from the list above',
+                      AppLocalizations.of(context).select_currencies_hint,
                       style: const TextStyle(color: Colors.blue, fontSize: 14),
                     ),
                   ),

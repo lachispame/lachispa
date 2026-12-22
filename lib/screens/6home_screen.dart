@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/utils/sats_formatter.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
@@ -7,7 +8,6 @@ import 'dart:async';
 import 'deposit_spark_controller.dart';
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
-import '../providers/language_provider.dart';
 import '../providers/server_provider.dart';
 import '../services/transaction_detector.dart';
 import '../providers/currency_settings_provider.dart';
@@ -15,12 +15,11 @@ import '../providers/theme_provider.dart';
 import '../services/app_info_service.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/qr_scanner_widget.dart';
 import '7history_screen.dart';
-import '7ln_address_screen.dart';
 import '9receive_screen.dart';
 import '10send_screen.dart';
 import '14fixed_float_screen.dart';
-import '16currency_settings_screen.dart';
 import '17settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -340,7 +339,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                   // White content on saturated status background; not a themable surface.
                   const Icon(Icons.check_circle, color: Colors.white),
                   const SizedBox(width: 8),
-                  Text('${AppLocalizations.of(context)!.received_label}! +$difference sats'),
+                  Text(
+                    '${AppLocalizations.of(context)!.received_label}! ${SatsFormatter.formatSignedWithUnit(difference, isIncoming: true)}',
+                  ),
                 ],
               ),
               backgroundColor: context.tokens.statusHealthy.withValues(alpha: 0.9),
@@ -488,7 +489,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       return null;
     }
     
-    return '$balanceSats sats';
+    return SatsFormatter.formatWithUnit(balanceSats);
   }
 
   /// Determines balance font size based on selected currency using new system
@@ -521,6 +522,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           style: TextStyle(
             fontSize: _getBalanceFontSize(isMobile, currencyProvider),
             fontWeight: FontWeight.bold,
+            fontFeatures: const [FontFeature.tabularFigures()],
             color: context.read<ThemeProvider>().current == AppTheme.pizzaday
                 ? context.tokens.accentSolid
                 : context.tokens.textPrimary,
@@ -533,8 +535,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
             secondaryBalance,
             textAlign: TextAlign.center,
             style: TextStyle(
-                            fontSize: isMobile ? 16 : 18,
+              fontSize: isMobile ? 16 : 18,
               fontWeight: FontWeight.w500,
+              fontFeatures: const [FontFeature.tabularFigures()],
               color: context.tokens.textPrimary.withValues(alpha: 0.7),
             ),
           ),
@@ -681,9 +684,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     }
   }
   
-  // Method for manual testing
-  void _triggerTestSpark() {
-    createDepositSpark();
+  void _openQrScanner() {
+    var handled = false;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (scannerContext) => QRScannerWidget(
+          onScanned: (String scannedData) {
+            if (handled) return;
+            handled = true;
+            final payload = scannedData.trim();
+            Navigator.pop(scannerContext);
+            if (!mounted || payload.isEmpty) return;
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => SendScreen(initialPaymentData: payload),
+              ),
+            );
+          },
+        ),
+      ),
+    );
   }
 
   /// Get stable future for currency conversion
@@ -1057,7 +1079,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           
           const Spacer(),
           
-          // Test spark button
+          // Direct QR scanner button
           Container(
             width: 48,
             height: 48,
@@ -1070,12 +1092,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
               ),
             ),
             child: IconButton(
+              tooltip: AppLocalizations.of(context).qr_scanner_title,
               icon: Icon(
-                Icons.auto_awesome,
-                color: context.tokens.statusWarning,
+                Icons.qr_code_scanner,
+                color: context.tokens.textPrimary,
                 size: 24,
               ),
-              onPressed: _triggerTestSpark,
+              onPressed: _openQrScanner,
             ),
           ),
         ],
@@ -1239,7 +1262,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                         
                                         // Server failed or no currencies - show only sats
                                         if (displaySequence.isEmpty) {
-                                          final mainBalance = _balanceVisible ? '$balance sats' : '••• sats';
+                                          final mainBalance = _balanceVisible
+                                              ? SatsFormatter.formatWithUnit(balance)
+                                              : '••• sats';
                                           return _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
                                         }
                                         
@@ -1247,7 +1272,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                         
                                         // Sats mode
                                         if (currency == 'sats') {
-                                          final mainBalance = _balanceVisible ? '$balance sats' : '••• sats';
+                                          final mainBalance = _balanceVisible
+                                              ? SatsFormatter.formatWithUnit(balance)
+                                              : '••• sats';
                                           return _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
                                         }
                                         
@@ -1279,7 +1306,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                             } else {
                                               // Fallback case
                                               print('[HOME_SCREEN] FutureBuilder in unexpected state for $currency');
-                                              mainBalance = _balanceVisible ? '$balance sats' : '••• sats';
+                                              mainBalance = _balanceVisible
+                                                  ? SatsFormatter.formatWithUnit(balance)
+                                                  : '••• sats';
                                             }
                                             
                                             final secondaryBalance = _formatSecondaryBalance(balance, currencyProvider);
@@ -1554,11 +1583,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                           ),
                         ),
                         subtitle: Text(
-                          wallet.balanceFormatted,
+                          SatsFormatter.formatWithUnit(wallet.balanceSats),
                           style: TextStyle(
                             color: isSelected ? context.tokens.textAccent : context.tokens.textPrimary.withValues(alpha: 0.7),
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         trailing: isSelected
@@ -1840,11 +1870,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                     ),
                                   ),
                                   Text(
-                                    walletProvider.primaryWallet!.balanceFormatted,
+                                    SatsFormatter.formatWithUnit(
+                                      walletProvider.primaryWallet!.balanceSats,
+                                    ),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: context.tokens.textAccent,
                                       fontWeight: FontWeight.w600,
+                                      fontFeatures: const [FontFeature.tabularFigures()],
                                     ),
                                   ),
                                 ],
@@ -2180,104 +2213,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  void _showLanguageSelector(LanguageProvider languageProvider) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF1A1A2E),
-              Color(0xFF16213E),
-              Color(0xFF0F0F23),
-            ],
-          ),
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(20),
-            topRight: Radius.circular(20),
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Handle
-            Container(
-              margin: const EdgeInsets.only(top: 8),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: context.tokens.textTertiary,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            
-            // Title
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(
-                AppLocalizations.of(context)!.select_language,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: context.tokens.textPrimary,
-                ),
-              ),
-            ),
-            
-            // Language options
-            ...languageProvider.getAvailableLanguages().map((language) {
-              final isSelected = languageProvider.currentLocale.languageCode == language['code'];
-              return Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () async {
-                    await languageProvider.changeLanguage(Locale(language['code']!));
-                    if (mounted) {
-                      Navigator.pop(context);
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                    child: Row(
-                      children: [
-                        Text(
-                          language['flag']!,
-                          style: const TextStyle(fontSize: 24),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            language['name']!,
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                              color: isSelected ? context.tokens.accentSolid : context.tokens.textPrimary,
-                            ),
-                          ),
-                        ),
-                        if (isSelected)
-                          Icon(
-                            Icons.check_circle,
-                            color: context.tokens.accentSolid,
-                            size: 24,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-            
-            const SizedBox(height: 20),
-          ],
-        ),
       ),
     );
   }
