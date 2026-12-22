@@ -1155,4 +1155,22 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get transaction_detail_date => 'Дата';
+
+  @override
+  String get transaction_detail_original_amount => 'Исходная сумма';
+
+  @override
+  String get transaction_detail_original_rate => 'Исходный курс';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Сумма в кошельке';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Курс в кошельке';
+
+  @override
+  String get transaction_detail_fee => 'Комиссия';
 }

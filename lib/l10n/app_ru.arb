@@ -410,5 +410,11 @@
   "retry_button": "Повторить",
   "transaction_date_today": "Сегодня {time}",
   "transaction_date_yesterday": "Вчера {time}",
-  "transaction_date_days_ago": "{days, plural, one{{days} день назад} few{{days} дня назад} many{{days} дней назад} other{{days} дня назад}}"
+  "transaction_date_days_ago": "{days, plural, one{{days} день назад} few{{days} дня назад} many{{days} дней назад} other{{days} дня назад}}",
+  "transaction_detail_date": "Дата",
+  "transaction_detail_original_amount": "Исходная сумма",
+  "transaction_detail_original_rate": "Исходный курс",
+  "transaction_detail_wallet_amount": "Сумма в кошельке",
+  "transaction_detail_wallet_rate": "Курс в кошельке",
+  "transaction_detail_fee": "Комиссия"
 }

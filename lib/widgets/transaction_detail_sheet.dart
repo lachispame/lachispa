@@ -176,7 +176,7 @@ Future<void> showTransactionDetailsSheet(
                 _buildDetailRow(
                   context,
                   t,
-                  'Date',
+                  AppLocalizations.of(context).transaction_detail_date,
                   formatTransactionDate(context, transaction.timestamp),
                 ),
                 _buildDetailRow(
@@ -192,14 +192,16 @@ Future<void> showTransactionDetailsSheet(
                   _buildDetailRow(
                     context,
                     t,
-                    'Original Amount',
+                    AppLocalizations.of(context)
+                        .transaction_detail_original_amount,
                     '${transaction.originalFiatAmount!.toStringAsFixed(2)} ${transaction.originalFiatCurrency}',
                   ),
                   if (transaction.originalFiatRate != null)
                     _buildDetailRow(
                       context,
                       t,
-                      'Original Rate',
+                      AppLocalizations.of(context)
+                          .transaction_detail_original_rate,
                       '${transaction.originalFiatRate!.toStringAsFixed(4)} sats/${transaction.originalFiatCurrency}',
                     ),
                 ],
@@ -208,14 +210,16 @@ Future<void> showTransactionDetailsSheet(
                   _buildDetailRow(
                     context,
                     t,
-                    'Wallet Amount',
+                    AppLocalizations.of(context)
+                        .transaction_detail_wallet_amount,
                     '${transaction.fiatAmount!.toStringAsFixed(2)} ${transaction.fiatCurrency}',
                   ),
                   if (transaction.fiatRate != null)
                     _buildDetailRow(
                       context,
                       t,
-                      'Wallet Rate',
+                      AppLocalizations.of(context)
+                          .transaction_detail_wallet_rate,
                       '${transaction.fiatRate!.toStringAsFixed(2)} sats/${transaction.fiatCurrency}',
                     ),
                 ],
@@ -231,7 +235,7 @@ Future<void> showTransactionDetailsSheet(
                   _buildDetailRow(
                     context,
                     t,
-                    'Fee',
+                    AppLocalizations.of(context).transaction_detail_fee,
                     '${(transaction.fee! / 1000).toStringAsFixed(3)} sats',
                   ),
                 _buildDetailRow(

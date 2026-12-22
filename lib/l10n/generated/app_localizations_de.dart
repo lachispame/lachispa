@@ -1179,4 +1179,22 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get transaction_detail_date => 'Datum';
+
+  @override
+  String get transaction_detail_original_amount => 'Ursprünglicher Betrag';
+
+  @override
+  String get transaction_detail_original_rate => 'Ursprünglicher Kurs';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Wallet-Betrag';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Wallet-Kurs';
+
+  @override
+  String get transaction_detail_fee => 'Gebühr';
 }

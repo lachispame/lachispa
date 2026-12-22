@@ -397,13 +397,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     if (!mounted) return;
     final wallet = _walletProvider?.primaryWallet;
     if (wallet == null) {
-      if (_recentTxWalletId != null || _recentTransactions.isNotEmpty) {
+      final loadingWallets = _walletProvider?.isLoading ?? false;
+      if (_recentTxWalletId != null ||
+          _recentTransactions.isNotEmpty ||
+          _recentHasError ||
+          _recentLoading != loadingWallets) {
         _recentTxSeq++;
         setState(() {
           _recentTxWalletId = null;
           _recentTransactions = const [];
           _recentHasError = false;
-          _recentLoading = _walletProvider?.isLoading ?? false;
+          _recentLoading = loadingWallets;
         });
       }
       return;
@@ -1648,7 +1652,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     final l = AppLocalizations.of(context);
     final hasRows = _recentTransactions.isNotEmpty;
     final showInitialLoading = _recentLoading && !hasRows;
-    final showError = !_recentLoading && _recentHasError && !hasRows;
+    final showError = !_recentLoading && _recentHasError;
     final showEmpty = !_recentLoading && !_recentHasError && !hasRows;
 
     return Center(
@@ -1713,69 +1717,72 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                   ),
                 ),
               )
-            else if (showError)
-              Row(
-                children: [
-                  Icon(
-                    Icons.cloud_off_outlined,
-                    color: t.statusUnhealthy,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      l.recent_activity_error,
-                      style: TextStyle(
-                        color: t.textSecondary,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => _loadRecentTransactions(force: true),
-                    style: TextButton.styleFrom(
-                      foregroundColor: t.accentBright,
-                      minimumSize: const Size(48, 36),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: Text(
-                      l.retry_button,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              )
-            else if (showEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Row(
+            else ...[
+              if (showError)
+                Row(
                   children: [
                     Icon(
-                      Icons.receipt_long,
-                      color: t.textPrimary.withValues(alpha: 0.4),
+                      Icons.cloud_off_outlined,
+                      color: t.statusUnhealthy,
                       size: 20,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        l.recent_activity_empty,
+                        l.recent_activity_error,
                         style: TextStyle(
                           color: t.textSecondary,
                           fontSize: 13,
                         ),
                       ),
                     ),
+                    TextButton(
+                      onPressed: () => _loadRecentTransactions(force: true),
+                      style: TextButton.styleFrom(
+                        foregroundColor: t.accentBright,
+                        minimumSize: const Size(48, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        l.retry_button,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
-              )
-            else
-              ..._recentTransactions.map(
-                (transaction) =>
-                    _buildRecentTransactionRow(context, transaction, t),
-              ),
+              if (showError && hasRows) const SizedBox(height: 4),
+              if (hasRows)
+                ..._recentTransactions.map(
+                  (transaction) =>
+                      _buildRecentTransactionRow(context, transaction, t),
+                )
+              else if (showEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.receipt_long,
+                        color: t.textPrimary.withValues(alpha: 0.4),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l.recent_activity_empty,
+                          style: TextStyle(
+                            color: t.textSecondary,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ],
             ),
           ),

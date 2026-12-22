@@ -410,5 +410,11 @@
   "retry_button": "Réessayer",
   "transaction_date_today": "Aujourd'hui {time}",
   "transaction_date_yesterday": "Hier {time}",
-  "transaction_date_days_ago": "{days, plural, one{Il y a 1 jour} other{Il y a {days} jours}}"
+  "transaction_date_days_ago": "{days, plural, one{Il y a 1 jour} other{Il y a {days} jours}}",
+  "transaction_detail_date": "Date",
+  "transaction_detail_original_amount": "Montant d'origine",
+  "transaction_detail_original_rate": "Taux d'origine",
+  "transaction_detail_wallet_amount": "Montant du portefeuille",
+  "transaction_detail_wallet_rate": "Taux du portefeuille",
+  "transaction_detail_fee": "Frais"
 }

@@ -68,6 +68,7 @@ class _FakeWalletService extends WalletService {
   _FakeWalletService({required this.wallets});
 
   final List<WalletInfo> wallets;
+  Future<List<WalletInfo>> Function()? walletsHandler;
   final Map<String, _TransactionsHandler> handlers = {};
   final List<int?> requestedLimits = [];
   int balanceMsat = 1000000;
@@ -77,6 +78,8 @@ class _FakeWalletService extends WalletService {
     required String serverUrl,
     required String authToken,
   }) async {
+    final handler = walletsHandler;
+    if (handler != null) return handler();
     return wallets;
   }
 
@@ -222,6 +225,36 @@ void main() {
 
     expect(find.text('No recent transactions yet'), findsOneWidget);
     expect(find.text('1000 sats'), findsOneWidget);
+
+    await _disposeHome(tester);
+  });
+
+  testWidgets(
+      'shows the empty state when initial wallet loading finishes with no '
+      'wallets', (tester) async {
+    final service = _FakeWalletService(wallets: const []);
+    final walletsCompleter = Completer<List<WalletInfo>>();
+    service.walletsHandler = () => walletsCompleter.future;
+    final provider = WalletProvider(service);
+    final initFuture = provider.initializeWallets(
+      serverUrl: 'https://lnbits.test',
+      authToken: 'jwt',
+      username: 'alice',
+    );
+
+    await _pumpHome(tester, provider);
+    expect(find.text('Recent Activity'), findsOneWidget);
+    // Balance spinner + recent activity spinner while wallets load.
+    expect(find.byType(CircularProgressIndicator), findsNWidgets(2));
+    expect(find.text('No recent transactions yet'), findsNothing);
+
+    walletsCompleter.complete(const []);
+    await initFuture;
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('No recent transactions yet'), findsOneWidget);
 
     await _disposeHome(tester);
   });
@@ -520,7 +553,10 @@ void main() {
 
     expect(calls, greaterThanOrEqualTo(2));
     expect(find.text('First payment'), findsOneWidget);
-    expect(find.text('Could not load recent activity'), findsOneWidget);
+    // The error banner (with Retry) stays next to the cached rows, and the
+    // SnackBar also informs about the failed manual refresh.
+    expect(find.text('Could not load recent activity'), findsWidgets);
+    expect(find.text('Retry'), findsOneWidget);
 
     await _disposeHome(tester);
   });

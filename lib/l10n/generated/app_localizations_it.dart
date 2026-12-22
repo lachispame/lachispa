@@ -1181,4 +1181,22 @@ class AppLocalizationsIt extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get transaction_detail_date => 'Data';
+
+  @override
+  String get transaction_detail_original_amount => 'Importo originale';
+
+  @override
+  String get transaction_detail_original_rate => 'Tasso originale';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Importo del portafoglio';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Tasso del portafoglio';
+
+  @override
+  String get transaction_detail_fee => 'Commissione';
 }

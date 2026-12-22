@@ -464,5 +464,29 @@
         "type": "int"
       }
     }
+  },
+  "transaction_detail_date": "Fecha",
+  "@transaction_detail_date": {
+    "description": "Label for the transaction date in the detail sheet"
+  },
+  "transaction_detail_original_amount": "Monto original",
+  "@transaction_detail_original_amount": {
+    "description": "Label for the original fiat amount in the detail sheet"
+  },
+  "transaction_detail_original_rate": "Tasa original",
+  "@transaction_detail_original_rate": {
+    "description": "Label for the original fiat rate in the detail sheet"
+  },
+  "transaction_detail_wallet_amount": "Monto en billetera",
+  "@transaction_detail_wallet_amount": {
+    "description": "Label for the wallet fiat amount in the detail sheet"
+  },
+  "transaction_detail_wallet_rate": "Tasa en billetera",
+  "@transaction_detail_wallet_rate": {
+    "description": "Label for the wallet fiat rate in the detail sheet"
+  },
+  "transaction_detail_fee": "Comisión",
+  "@transaction_detail_fee": {
+    "description": "Label for the transaction fee in the detail sheet"
   }
 }

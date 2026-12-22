@@ -410,5 +410,11 @@
   "retry_button": "Tentar novamente",
   "transaction_date_today": "Hoje {time}",
   "transaction_date_yesterday": "Ontem {time}",
-  "transaction_date_days_ago": "{days, plural, one{Há 1 dia} other{Há {days} dias}}"
+  "transaction_date_days_ago": "{days, plural, one{Há 1 dia} other{Há {days} dias}}",
+  "transaction_detail_date": "Data",
+  "transaction_detail_original_amount": "Valor original",
+  "transaction_detail_original_rate": "Taxa original",
+  "transaction_detail_wallet_amount": "Valor na carteira",
+  "transaction_detail_wallet_rate": "Taxa da carteira",
+  "transaction_detail_fee": "Comissão"
 }

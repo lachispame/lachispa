@@ -2177,6 +2177,42 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'{days, plural, one{Hace 1 día} other{Hace {days} días}}'**
   String transaction_date_days_ago(int days);
+
+  /// Label for the transaction date in the detail sheet
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha'**
+  String get transaction_detail_date;
+
+  /// Label for the original fiat amount in the detail sheet
+  ///
+  /// In es, this message translates to:
+  /// **'Monto original'**
+  String get transaction_detail_original_amount;
+
+  /// Label for the original fiat rate in the detail sheet
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa original'**
+  String get transaction_detail_original_rate;
+
+  /// Label for the wallet fiat amount in the detail sheet
+  ///
+  /// In es, this message translates to:
+  /// **'Monto en billetera'**
+  String get transaction_detail_wallet_amount;
+
+  /// Label for the wallet fiat rate in the detail sheet
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa en billetera'**
+  String get transaction_detail_wallet_rate;
+
+  /// Label for the transaction fee in the detail sheet
+  ///
+  /// In es, this message translates to:
+  /// **'Comisión'**
+  String get transaction_detail_fee;
 }
 
 class _AppLocalizationsDelegate

@@ -1165,4 +1165,22 @@ class AppLocalizationsPt extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get transaction_detail_date => 'Data';
+
+  @override
+  String get transaction_detail_original_amount => 'Valor original';
+
+  @override
+  String get transaction_detail_original_rate => 'Taxa original';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Valor na carteira';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Taxa da carteira';
+
+  @override
+  String get transaction_detail_fee => 'Comissão';
 }

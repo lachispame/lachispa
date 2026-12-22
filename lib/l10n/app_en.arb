@@ -425,5 +425,11 @@
   "retry_button": "Retry",
   "transaction_date_today": "Today {time}",
   "transaction_date_yesterday": "Yesterday {time}",
-  "transaction_date_days_ago": "{days, plural, one{1 day ago} other{{days} days ago}}"
+  "transaction_date_days_ago": "{days, plural, one{1 day ago} other{{days} days ago}}",
+  "transaction_detail_date": "Date",
+  "transaction_detail_original_amount": "Original Amount",
+  "transaction_detail_original_rate": "Original Rate",
+  "transaction_detail_wallet_amount": "Wallet Amount",
+  "transaction_detail_wallet_rate": "Wallet Rate",
+  "transaction_detail_fee": "Fee"
 }

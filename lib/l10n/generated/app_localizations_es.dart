@@ -1167,4 +1167,22 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get transaction_detail_date => 'Fecha';
+
+  @override
+  String get transaction_detail_original_amount => 'Monto original';
+
+  @override
+  String get transaction_detail_original_rate => 'Tasa original';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Monto en billetera';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Tasa en billetera';
+
+  @override
+  String get transaction_detail_fee => 'Comisión';
 }

@@ -410,5 +410,11 @@
   "retry_button": "Erneut versuchen",
   "transaction_date_today": "Heute {time}",
   "transaction_date_yesterday": "Gestern {time}",
-  "transaction_date_days_ago": "{days, plural, one{Vor 1 Tag} other{Vor {days} Tagen}}"
+  "transaction_date_days_ago": "{days, plural, one{Vor 1 Tag} other{Vor {days} Tagen}}",
+  "transaction_detail_date": "Datum",
+  "transaction_detail_original_amount": "Ursprünglicher Betrag",
+  "transaction_detail_original_rate": "Ursprünglicher Kurs",
+  "transaction_detail_wallet_amount": "Wallet-Betrag",
+  "transaction_detail_wallet_rate": "Wallet-Kurs",
+  "transaction_detail_fee": "Gebühr"
 }
