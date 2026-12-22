@@ -1204,6 +1204,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get continue_button => 'Weiter';
 
   @override
+  String get slide_to_pay => 'Zum Bezahlen wischen';
+
+  @override
   String get history_then_label => 'Damals';
 
   @override

@@ -1,6 +1,5 @@
 {
   "@@locale": "es",
-  
   "welcome_title": "¡Bienvenido a La Chispa!",
   "welcome_subtitle": "Lightning para todos",
   "welcome_hero_prefix": "Paga con",
@@ -10,13 +9,11 @@
   "welcome_server_change": "Cambiar",
   "get_started_button": "Comenzar",
   "tap_to_start_hint": "Tan fácil como encender una chispa",
-  
   "choose_option_title": "Conecta con tu servidor LNBits favorito",
   "create_new_wallet_title": "Crear Nueva Billetera",
   "create_new_wallet_subtitle": "Configurar tu propia billetera Lightning",
   "use_existing_wallet_title": "Usar Billetera Existente",
   "use_existing_wallet_subtitle": "Conectar a una billetera Lightning",
-  
   "server_settings_title": "Servidor actual",
   "change_server_button": "Cambiar servidor",
   "server_url_label": "URL del Servidor",
@@ -29,7 +26,6 @@
   "connect_button": "Conectar",
   "connecting_button": "CONECTANDO...",
   "connection_error_prefix": "Error de conexión: ",
-  
   "login_title": "Iniciar Sesión",
   "username_label": "Nombre de Usuario",
   "password_label": "Contraseña",
@@ -40,7 +36,6 @@
   "no_account_question": "¿No tienes cuenta? ",
   "register_link": "Regístrate",
   "login_error_prefix": "Error en el inicio de sesión: ",
-  
   "create_account_title": "Crear Cuenta",
   "signup_username_label": "Nombre de Usuario",
   "signup_password_label": "Contraseña",
@@ -54,7 +49,6 @@
   "login_link": "Iniciar Sesión",
   "passwords_mismatch_error": "Las contraseñas no coinciden",
   "account_creation_error_prefix": "Error al crear cuenta: ",
-  
   "wallet_title": "Billetera",
   "balance_label": "Saldo",
   "receive_button": "Recibir",
@@ -62,7 +56,6 @@
   "history_button": "Historial",
   "settings_button": "Configuración",
   "loading_text": "Cargando...",
-  
   "history_title": "Historial",
   "loading_transactions_text": "Cargando transacciones...",
   "no_transactions_text": "No hay transacciones",
@@ -72,7 +65,6 @@
   "pending_label": "Pendiente",
   "failed_label": "Fallida",
   "loading_transactions_error_prefix": "Error cargando transacciones: ",
-  
   "create_lnaddress_label": "o también puedes crear una:",
   "lightning_address_title": "Dirección Lightning",
   "loading_address_text": "Cargando dirección...",
@@ -82,7 +74,6 @@
   "copy_button": "Copiar",
   "address_copied_message": "Dirección copiada al portapapeles",
   "loading_address_error_prefix": "Error cargando dirección Lightning: ",
-  
   "settings_title": "Acerca de",
   "lightning_address_option": "Dirección Lightning",
   "lightning_address_description": "Ver tu dirección Lightning",
@@ -92,7 +83,6 @@
   "confirm_logout_message": "¿Estás seguro de que deseas cerrar sesión?",
   "cancel_button": "Cancelar",
   "logout_confirm_button": "Cerrar Sesión",
-  
   "receive_title": "Recibir",
   "amount_sats_label": "Solicitar Monto",
   "amount_label": "Cantidad",
@@ -107,12 +97,10 @@
   "generating_button": "GENERANDO...",
   "invoice_generated_message": "Factura generada correctamente",
   "invoice_generation_error_prefix": "Error generando factura: ",
-
   "send_title": "Enviar",
   "paste_invoice_placeholder": "Pega factura, LNURL o dirección",
   "paste_button": "Pegar",
   "scan_button": "Escanear",
-  
   "voucher_scan_title": "Escanear Voucher",
   "voucher_scan_instructions": "Apunta tu cámara al código QR del voucher LNURL-withdraw",
   "voucher_scan_subtitle": "La aplicación detectará automáticamente el voucher y te permitirá cobrarlo",
@@ -123,7 +111,6 @@
   "voucher_manual_input_hint": "Pega el código LNURL-withdraw del voucher:",
   "voucher_manual_input_placeholder": "lnurl1...",
   "process_button": "Procesar",
-  
   "voucher_detected_title": "Voucher Detectado",
   "voucher_fixed_amount": "Cantidad fija:",
   "voucher_amount_range": "Rango disponible:",
@@ -131,25 +118,31 @@
   "voucher_min_max_hint": "Mínimo: {min} sats • Máximo: {max} sats",
   "@voucher_min_max_hint": {
     "placeholders": {
-      "min": {"type": "int"},
-      "max": {"type": "int"}
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
     }
   },
   "voucher_claim_button": "Cobrar Voucher",
   "voucher_amount_invalid": "Cantidad inválida. Debe estar entre {min} y {max} sats",
   "@voucher_amount_invalid": {
     "placeholders": {
-      "min": {"type": "int"},
-      "max": {"type": "int"}
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
     }
   },
-  
   "voucher_claimed_title": "¡Voucher cobrado!",
   "voucher_claimed_subtitle": "Los fondos aparecerán en tu wallet en unos momentos.",
   "voucher_invalid_code": "Código no válido",
   "voucher_not_valid_lnurl": "El código escaneado no es un voucher LNURL-withdraw válido.",
   "voucher_processing_error": "Error procesando el voucher",
-  
   "voucher_already_claimed": "Voucher ya cobrado",
   "voucher_already_claimed_desc": "Este voucher ya fue usado y no puede ser cobrado nuevamente.",
   "voucher_expired": "Voucher expirado",
@@ -173,7 +166,6 @@
   "no_active_session_error": "Sin sesión activa",
   "no_primary_wallet_error": "No hay wallet principal disponible",
   "invoice_decoding_error_prefix": "Error decodificando factura: ",
-  
   "send_to_title": "Enviar a",
   "clear_button": "C",
   "decimal_button": ".",
@@ -201,7 +193,6 @@
   "payment_error_auth": "Error de autenticación. Verifica tus credenciales.",
   "payment_error_server": "Error del servidor Lightning. Intenta de nuevo.",
   "payment_error_unknown": "Error desconocido ({code})",
-  
   "confirm_payment_title": "Confirmar Pago",
   "invoice_description_label": "Descripción",
   "no_description_text": "Sin descripción",
@@ -225,11 +216,9 @@
   "payment_completed_success": "Pago completado exitosamente",
   "payment_sent_status_prefix": "Pago enviado - Estado: ",
   "payment_sending_error_prefix": "Error enviando pago: ",
-  
   "language_selector_title": "Idioma",
   "language_selector_description": "Cambiar idioma de la aplicación",
   "select_language": "Seleccionar idioma",
-
   "theme_selector_title": "Tema",
   "theme_selector_description": "Cambiar apariencia de la aplicación",
   "select_theme": "Seleccionar tema",
@@ -237,10 +226,8 @@
   "theme_light": "Claro",
   "theme_dark": "Oscuro",
   "theme_pizzaday": "Pizza Day",
-
   "copy_invoice_button": "Copiar factura",
   "invoice_copied_message": "Factura copiada al portapapeles",
-
   "no_wallet_error": "Sin billetera principal disponible",
   "invalid_session_error": "Sin sesión activa",
   "send_error_prefix": "Error procesando el envío: ",
@@ -250,14 +237,10 @@
   "processing_text": "procesando",
   "paste_input_hint": "Pega factura, LNURL o dirección",
   "conversion_rate_error": "Error cargando tipos de cambio",
-  
   "instant_payments_feature": "Pagos instantáneos",
   "favorite_server_feature": "Con tu servidor favorito",
-  
   "receive_info_text": "• Comparte tu Lightning Address para recibir pagos de cualquier monto\n\n• El código QR se resuelve automáticamente a LNURL para máxima compatibilidad\n\n• Los pagos se reciben directamente en esta billetera",
-  
   "payment_description_example": "Ej: Pago por servicios",
-  
   "remember_password_label": "Recordar contraseña",
   "server_prefix": "Servidor: ",
   "login_subtitle": "Ingresa tus credenciales para acceder a tu billetera",
@@ -276,7 +259,6 @@
   "password_will_be_remembered": "La contraseña será recordada después del login",
   "password_saved_successfully": "Contraseña guardada exitosamente",
   "password_save_failed": "No se pudo guardar la contraseña",
-  
   "about_app_subtitle": "Billetera Lightning",
   "about_app_description": "Una aplicación móvil para gestionar Bitcoin a través de Lightning Network usando LNBits como backend.",
   "about_app_sister": "Hermana de ElCaju. Impulsado por Cuba Bitcoin.",
@@ -307,7 +289,6 @@
   "create_new_wallet_help": "Crear nueva billetera",
   "create_wallet_short_description": "Para crear una nueva billetera, accede a tu panel LNBits desde el navegador y usa la opción \"Crear billetera\".",
   "create_wallet_detailed_instructions": "Para crear una nueva billetera:\n\n1. Abre tu navegador web\n2. Accede a tu servidor LNBits\n3. Inicia sesión con tu cuenta\n4. Busca el botón \"Crear billetera\"\n5. Asigna un nombre a tu nueva billetera\n6. Regresa a LaChispa y actualiza tus billeteras\n\nLa nueva billetera aparecerá automáticamente en tu lista.",
-
   "fixed_float_loading": "Cargando Fixed Float...",
   "fixed_float_description": "Intercambia criptomonedas con\ntasas fijas y sin registro",
   "fixed_float_webview_error": "WebView no disponible en esta plataforma.\nSe abrirá en navegador externo.",
@@ -322,9 +303,7 @@
   },
   "fixed_float_external_browser": "Se abrirá Fixed Float en navegador externo",
   "fixed_float_within_app": "Abre Fixed Float dentro de la aplicación",
-
   "add_note_optional": "Añadir una nota (opcional)",
-
   "currency_settings_title": "Selección de Monedas",
   "currency_settings_subtitle": "Selecciona tus monedas preferidas",
   "available_currencies": "Monedas Disponibles",
@@ -335,16 +314,13 @@
   "calculating_text": "Calculando...",
   "settings_screen_title": "Configuración",
   "about_title": "Acerca de",
-  
   "currency_validation_info": "Al seleccionar una moneda, se verificará si está disponible en este servidor",
   "checking_currency_availability": "Verificando disponibilidad de {currency}...",
   "currency_added_successfully": "{currency} agregado correctamente",
   "currency_not_available_on_server": "{currencyName} ({currency}) no está disponible en este servidor",
   "error_checking_currency": "Error verificando {currency}: {error}",
-  
   "deep_link_login_required_title": "Inicio de sesión requerido",
   "deep_link_login_required_message": "Debes iniciar sesión en tu cuenta LaChispa para procesar este pago.",
-
   "clear_invoice_button": "Limpiar factura",
   "invoice_cleared_message": "Factura limpiada",
   "invoice_monitoring_timeout_message": "Monitoreo detenido. Genera una nueva factura.",
@@ -400,19 +376,25 @@
   "session_end_token_revoked_version": "El servidor (última versión conocida: LNbits {version}) revocó tu sesión. Vuelve a iniciar sesión.",
   "@session_end_token_revoked_version": {
     "placeholders": {
-      "version": {"type": "String"}
+      "version": {
+        "type": "String"
+      }
     }
   },
   "about_app_version": "Versión de LaChispa: {version}",
   "@about_app_version": {
     "placeholders": {
-      "version": {"type": "String"}
+      "version": {
+        "type": "String"
+      }
     }
   },
   "about_server_version": "Servidor LNbits: {version}",
   "@about_server_version": {
     "placeholders": {
-      "version": {"type": "String"}
+      "version": {
+        "type": "String"
+      }
     }
   },
   "about_server_version_unknown": "Servidor LNbits: versión desconocida",
@@ -466,6 +448,7 @@
     }
   },
   "continue_button": "Continuar",
+  "slide_to_pay": "Desliza para pagar",
   "history_then_label": "Entonces",
   "history_now_label": "Ahora",
   "history_date_label": "Fecha",
