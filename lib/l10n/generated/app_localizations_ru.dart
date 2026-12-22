@@ -478,9 +478,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get decimal_button => '.';
 
   @override
-  String get calculating_text => 'Вычисление...';
-
-  @override
   String get loading_rates_text => 'Загрузка курсов...';
 
   @override
@@ -871,9 +868,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get selected_currencies => 'Выбранные валюты';
 
   @override
-  String get no_currencies_available => 'Нет доступных валют с сервера';
-
-  @override
   String get select_currencies_hint => 'Выберите валюты из списка выше';
 
   @override
@@ -881,6 +875,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get tap_to_cycle => 'Нажмите для переключения валют';
+
+  @override
+  String get calculating_text => 'Вычисление...';
 
   @override
   String get settings_screen_title => 'Настройки';
@@ -1116,6 +1113,68 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get about_server_version_unknown => 'Сервер LNbits: версия неизвестна';
+
+  @override
+  String currency_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count валют',
+      few: '$count валюты',
+      one: '$count валюта',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get search_currencies_hint => 'Поиск валют...';
+
+  @override
+  String get search_select_currencies_hint => 'Поиск и выбор валют...';
+
+  @override
+  String get no_currencies_found => 'Валюты не найдены';
+
+  @override
+  String get no_currencies_available => 'Нет доступных валют';
+
+  @override
+  String get checking_session_text => 'Проверка сессии...';
+
+  @override
+  String get error_title => 'Ошибка';
+
+  @override
+  String get server_label_prefix => 'Сервер: ';
+
+  @override
+  String get signup_account_created =>
+      'Аккаунт успешно создан! Добро пожаловать.';
+
+  @override
+  String get signup_subtitle => 'Создайте новый аккаунт для доступа к кошельку';
+
+  @override
+  String get signup_password_saved_confirmation =>
+      'Я записал свой пароль в надёжном месте';
+
+  @override
+  String created_date_label(String date) {
+    return 'Создано: $date';
+  }
+
+  @override
+  String voucher_example_amount_hint(int amount) {
+    return 'Напр.: $amount';
+  }
+
+  @override
+  String voucher_amount_range_values(int min, int max) {
+    return 'От $min до $max сатоши';
+  }
+
+  @override
+  String get continue_button => 'Продолжить';
 
   @override
   String get nfc_mode_title => 'Выберите режим NFC';

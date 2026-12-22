@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import '../core/utils/sats_formatter.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -201,7 +202,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
               _buildIconButton(
                 icon: Icons.qr_code_scanner,
                 onPressed: _navigateToVoucherScreen,
-                tooltip: 'Escanear voucher',
+                tooltip: AppLocalizations.of(context).voucher_scan_title,
               ),
             ],
           ),
@@ -391,11 +392,12 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
             Icon(Icons.bolt, color: context.tokens.accentSolid, size: 16),
             const SizedBox(width: 6),
             Text(
-              invoice.formattedAmount,
+              SatsFormatter.formatWithUnit(invoice.amountSats),
               style: TextStyle(
                 color: context.tokens.textPrimary,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             if (hasMemo) ...[
@@ -1555,7 +1557,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
                         Icon(Icons.check_circle, color: context.tokens.textPrimary, size: 20),
                         const SizedBox(width: 12),
                         Text(
-                          '${AppLocalizations.of(context)!.received_label}! ${invoice.formattedAmount}',
+                          '${AppLocalizations.of(context)!.received_label}! ${SatsFormatter.formatWithUnit(invoice.amountSats)}',
                           style: const TextStyle(fontWeight: FontWeight.w500),
                         ),
                       ],
