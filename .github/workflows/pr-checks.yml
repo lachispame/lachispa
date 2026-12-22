@@ -1,0 +1,140 @@
+name: PR checks
+
+on:
+  pull_request:
+    branches:
+      - main
+    # Docs-only changes cannot affect the build. Do not make these checks
+    # required: a skipped workflow would leave a required check pending.
+    paths-ignore:
+      - '**.md'
+      - 'specs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep in sync with .github/workflows/release.yml and docker/Dockerfile.
+  FLUTTER_VERSION: '3.41.9'
+
+jobs:
+  analyze-test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # l10n.yaml writes .dart_tool/untranslated_messages.txt; it is "{}" when every
+      # locale has every key of the template (app_es.arb).
+      - name: Check localizations are fully translated
+        run: |
+          flutter gen-l10n
+          report=.dart_tool/untranslated_messages.txt
+          if [ ! -f "$report" ]; then
+            echo "::error::Expected untranslated-messages report was not generated."
+            exit 1
+          fi
+          if [ "$(tr -d '[:space:]' < "$report")" != "{}" ]; then
+            echo "::error::Untranslated localization keys found:"
+            cat "$report"
+            exit 1
+          fi
+
+      - name: Check generated localizations are up to date
+        run: |
+          git diff --exit-code -- lib/l10n/generated
+          # Also catch newly generated files that are not committed.
+          untracked="$(git status --porcelain -- lib/l10n/generated)"
+          if [ -n "$untracked" ]; then
+            echo "Generated localization files are out of date:"
+            echo "$untracked"
+            exit 1
+          fi
+
+      # Only analyzer errors fail the job for now: main still carries
+      # pre-existing infos/warnings. Tighten once they are cleaned up.
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Test
+        run: flutter test
+
+  build-android:
+    name: Build release APK (debug-signed, arm64-v8a)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Release mode exercises the same AOT pipeline as release.yml; the
+      # release build type is signed with the debug key
+      # (android/app/build.gradle.kts), so the APK installs on any device.
+      - name: Build release APK (debug-signed, arm64-v8a)
+        run: flutter build apk --release --split-per-abi --target-platform android-arm64
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: lachispa-pr-${{ github.event.pull_request.number || github.run_number }}-${{ github.event.pull_request.head.sha || github.sha }}-arm64-v8a
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          retention-days: 14
+          if-no-files-found: error
+
+  build-web:
+    name: Build web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build web
+        run: flutter build web --release

@@ -487,9 +487,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get decimal_button => '.';
 
   @override
-  String get calculating_text => 'Calcul...';
-
-  @override
   String get loading_rates_text => 'Chargement des taux...';
 
   @override
@@ -894,10 +891,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get selected_currencies => 'Devises sélectionnées';
 
   @override
-  String get no_currencies_available =>
-      'Aucune devise disponible depuis le serveur';
-
-  @override
   String get select_currencies_hint =>
       'Sélectionnez des devises dans la liste ci-dessus';
 
@@ -906,6 +899,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tap_to_cycle => 'Appuyez pour parcourir les devises';
+
+  @override
+  String get calculating_text => 'Calcul...';
 
   @override
   String get settings_screen_title => 'Paramètres';
@@ -1146,6 +1142,68 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get about_server_version_unknown =>
       'Serveur LNbits : version inconnue';
+
+  @override
+  String currency_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count devises',
+      one: '$count devise',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get search_currencies_hint => 'Rechercher des devises...';
+
+  @override
+  String get search_select_currencies_hint =>
+      'Rechercher et sélectionner des devises...';
+
+  @override
+  String get no_currencies_found => 'Aucune devise trouvée';
+
+  @override
+  String get no_currencies_available => 'Aucune devise disponible';
+
+  @override
+  String get checking_session_text => 'Vérification de la session...';
+
+  @override
+  String get error_title => 'Erreur';
+
+  @override
+  String get server_label_prefix => 'Serveur : ';
+
+  @override
+  String get signup_account_created => 'Compte créé avec succès ! Bienvenue.';
+
+  @override
+  String get signup_subtitle =>
+      'Créez un nouveau compte pour accéder à votre portefeuille';
+
+  @override
+  String get signup_password_saved_confirmation =>
+      'J\'ai noté mon mot de passe dans un endroit sûr';
+
+  @override
+  String created_date_label(String date) {
+    return 'Créée : $date';
+  }
+
+  @override
+  String voucher_example_amount_hint(int amount) {
+    return 'Ex. : $amount';
+  }
+
+  @override
+  String voucher_amount_range_values(int min, int max) {
+    return 'De $min à $max sats';
+  }
+
+  @override
+  String get continue_button => 'Continuer';
 
   @override
   String get qr_from_gallery_button => 'Galerie';
