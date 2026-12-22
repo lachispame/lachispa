@@ -1201,4 +1201,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get continue_button => 'Продолжить';
+
+  @override
+  String get slide_to_pay => 'Проведите для оплаты';
 }

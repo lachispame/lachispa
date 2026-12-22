@@ -423,5 +423,6 @@
   "created_date_label": "Créée : {date}",
   "voucher_example_amount_hint": "Ex. : {amount}",
   "voucher_amount_range_values": "De {min} à {max} sats",
-  "continue_button": "Continuer"
+  "continue_button": "Continuer",
+  "slide_to_pay": "Glisser pour payer"
 }

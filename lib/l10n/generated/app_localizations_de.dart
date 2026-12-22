@@ -1228,4 +1228,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get continue_button => 'Weiter';
+
+  @override
+  String get slide_to_pay => 'Zum Bezahlen wischen';
 }
