@@ -177,7 +177,6 @@
   "send_to_title": "Enviar a",
   "clear_button": "C",
   "decimal_button": ".",
-  "calculating_text": "calculando...",
   "loading_rates_text": "Cargando tipo de cambio...",
   "send_button_prefix": "ENVIAR ",
   "amount_processing_button": "PROCESANDO...",
@@ -330,7 +329,6 @@
   "currency_settings_subtitle": "Selecciona tus monedas preferidas",
   "available_currencies": "Monedas Disponibles",
   "selected_currencies": "Monedas Seleccionadas",
-  "no_currencies_available": "No hay monedas disponibles del servidor",
   "select_currencies_hint": "Selecciona monedas de la lista de arriba",
   "preview_title": "Vista Previa",
   "tap_to_cycle": "Toca para cambiar monedas",
@@ -418,6 +416,56 @@
     }
   },
   "about_server_version_unknown": "Servidor LNbits: versión desconocida",
+  "currency_count": "{count, plural, =1{1 moneda} other{{count} monedas}}",
+  "@currency_count": {
+    "description": "Number of available currencies shown in settings",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "search_currencies_hint": "Buscar monedas...",
+  "search_select_currencies_hint": "Buscar y seleccionar monedas...",
+  "no_currencies_found": "No se encontraron monedas",
+  "no_currencies_available": "No hay monedas disponibles",
+  "checking_session_text": "Verificando sesión...",
+  "error_title": "Error",
+  "server_label_prefix": "Servidor: ",
+  "signup_account_created": "¡Cuenta creada exitosamente! Bienvenido.",
+  "signup_subtitle": "Crea una nueva cuenta para acceder a tu billetera",
+  "signup_password_saved_confirmation": "He anotado mi contraseña en un lugar seguro",
+  "created_date_label": "Creada: {date}",
+  "@created_date_label": {
+    "description": "Creation date label for a Lightning Address",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "voucher_example_amount_hint": "Ej: {amount}",
+  "@voucher_example_amount_hint": {
+    "description": "Example amount placeholder in voucher claim input",
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "voucher_amount_range_values": "De {min} a {max} sats",
+  "@voucher_amount_range_values": {
+    "description": "Voucher amount range with minimum and maximum values",
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "continue_button": "Continuar",
   "clear_pending_invoice": "Ocultar del historial",
   "clear_pending_confirm_title": "¿Ocultar factura pendiente?",
   "clear_pending_confirm_message": "Esta factura pendiente se ocultará del historial en este dispositivo. Seguirá existiendo en el servidor LNbits hasta que expire.",

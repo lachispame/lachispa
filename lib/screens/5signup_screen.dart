@@ -85,7 +85,7 @@ class _SignupScreenState extends State<SignupScreen>
         // Show success message
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Cuenta creada exitosamente! Bienvenido.'),
+            content: Text(AppLocalizations.of(context).signup_account_created),
             backgroundColor: context.tokens.accentSolid,
             duration: const Duration(seconds: 1),
           ),
@@ -147,7 +147,7 @@ class _SignupScreenState extends State<SignupScreen>
       builder: (context) => AlertDialog(
         backgroundColor: t.dialogBackground,
         title: Text(
-          'Error',
+          AppLocalizations.of(context).error_title,
           style: TextStyle(color: t.textPrimary),
         ),
         content: Text(
@@ -158,7 +158,7 @@ class _SignupScreenState extends State<SignupScreen>
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(
-              'Cerrar',
+              AppLocalizations.of(context).close_dialog,
               style: TextStyle(color: t.accentSolid),
             ),
           ),
@@ -240,7 +240,7 @@ class _SignupScreenState extends State<SignupScreen>
         ),
         const SizedBox(height: 12),
         Text(
-          'Crea una nueva cuenta para acceder a tu billetera',
+          AppLocalizations.of(context).signup_subtitle,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 16,
@@ -515,7 +515,7 @@ class _SignupScreenState extends State<SignupScreen>
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'He anotado mi contraseña en un lugar seguro',
+              AppLocalizations.of(context).signup_password_saved_confirmation,
               style: TextStyle(
                 fontSize: 14,
                 color: t.textPrimary.withValues(alpha: 0.8),
@@ -548,7 +548,7 @@ class _SignupScreenState extends State<SignupScreen>
               ),
               const SizedBox(width: 8),
               Text(
-                'Servidor: ',
+                AppLocalizations.of(context).server_label_prefix,
                 style: TextStyle(
                   fontSize: 14,
                   color: t.textPrimary.withValues(alpha: 0.7),
