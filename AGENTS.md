@@ -57,9 +57,9 @@ as the reference and confirm the version before citing it.
    `arm64-v8a` APK uploaded as a workflow artifact. Android acceptance evidence
    is that APK (or an equivalent one) installed on a device. Maintainers may
    also build and run analysis locally.
-4. Open a pull request against `lachispame/lachispa` (`origin`) with the issue
-   number, what changed and why, and the APK/build evidence used. Do not merge
-   it yourself.
+4. Open a pull request against `lachispame/lachispa` (`origin`) and fill in
+   every section of `.github/pull_request_template.md` (see "Pull request
+   description" below). Do not merge it yourself.
 5. Address review feedback on the same branch. Green PR checks on the latest
    commit are enough for follow-up changes that do not alter Android runtime
    behavior (copy, localization, refactors, tests, docs, minor UI adjustments).
@@ -70,6 +70,28 @@ as the reference and confirm the version before citing it.
 
 Never push directly to `main`. Never create a final tag/release, change the
 version, or publish to stores without explicit instruction.
+
+## Pull request description
+
+The template is a guide for reviewers, not a gate: a reviewer asks for what is
+missing instead of closing the pull request. Write sections that are not
+applicable as such (`No visible change`, `No app flow`) rather than deleting
+them.
+
+- **Manual testing** is the core of the description. Each numbered step is one
+  action with an `Expected:` line a reviewer can observe in the app (a screen, a
+  message, a balance, a button enabled or hidden). "The provider is more robust"
+  is not a step.
+- **For a fix**, one step is marked **(fails on `main`)** and says what `main`
+  does instead; without it, the pull request has not shown that the bug exists.
+- Every procedure has at least one **Regression** step on a neighbouring flow
+  named under **Blast radius**, so it has at least two steps.
+- A change to anything persisted (session, wallets, keys, preferences) quits and
+  relaunches the app, and says whether it was tested as an upgrade of an install
+  made by `main`.
+- A change with no app flow (CI, scripts, tests only) runs the command or
+  workflow instead, and each `Expected:` line names its output or run result.
+- If you could not build or run the app, say so instead of claiming results.
 
 ## Validation checklist
 
