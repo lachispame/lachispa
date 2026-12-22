@@ -533,7 +533,9 @@ class _LNAddressScreenState extends State<LNAddressScreen> {
               ),
               const Spacer(),
               Text(
-                'Created: ${_formatDate(address.createdAt)}',
+                AppLocalizations.of(context).created_date_label(
+                  _formatDate(address.createdAt),
+                ),
                 style: TextStyle(
                   color: t.textSecondary,
                   fontSize: 12,
@@ -636,7 +638,7 @@ class _LNAddressScreenState extends State<LNAddressScreen> {
                 children: [
 
                   Text(
-                    'Wallet:',
+                    '${AppLocalizations.of(context).wallet_title}:',
                     style: TextStyle(
                       color: t.textPrimary,
                       fontSize: 16,
@@ -709,7 +711,7 @@ class _LNAddressScreenState extends State<LNAddressScreen> {
 
                   // Username input
                   Text(
-                    'Lightning Address:',
+                    '${AppLocalizations.of(context).lightning_address_title}:',
                     style: TextStyle(
                       color: t.textPrimary,
                       fontSize: 16,

@@ -477,9 +477,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get decimal_button => '.';
 
   @override
-  String get calculating_text => 'Calculating...';
-
-  @override
   String get loading_rates_text => 'Loading rates...';
 
   @override
@@ -867,9 +864,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selected_currencies => 'Selected Currencies';
 
   @override
-  String get no_currencies_available => 'No currencies available from server';
-
-  @override
   String get select_currencies_hint => 'Select currencies from the list above';
 
   @override
@@ -877,6 +871,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tap_to_cycle => 'Tap to cycle currencies';
+
+  @override
+  String get calculating_text => 'Calculating...';
 
   @override
   String get settings_screen_title => 'Settings';
@@ -1113,6 +1110,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get about_server_version_unknown => 'LNbits server: unknown version';
+
+  @override
+  String currency_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count currencies',
+      one: '1 currency',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get search_currencies_hint => 'Search currencies...';
+
+  @override
+  String get search_select_currencies_hint => 'Search and select currencies...';
+
+  @override
+  String get no_currencies_found => 'No currencies found';
+
+  @override
+  String get no_currencies_available => 'No currencies available';
+
+  @override
+  String get checking_session_text => 'Checking session...';
+
+  @override
+  String get error_title => 'Error';
+
+  @override
+  String get server_label_prefix => 'Server: ';
+
+  @override
+  String get signup_account_created => 'Account created successfully! Welcome.';
+
+  @override
+  String get signup_subtitle => 'Create a new account to access your wallet';
+
+  @override
+  String get signup_password_saved_confirmation =>
+      'I have written down my password in a safe place';
+
+  @override
+  String created_date_label(String date) {
+    return 'Created: $date';
+  }
+
+  @override
+  String voucher_example_amount_hint(int amount) {
+    return 'e.g. $amount';
+  }
+
+  @override
+  String voucher_amount_range_values(int min, int max) {
+    return 'From $min to $max sats';
+  }
+
+  @override
+  String get continue_button => 'Continue';
 
   @override
   String get recent_activity_title => 'Recent Activity';

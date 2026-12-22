@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../services/user_credentials_service.dart';
 import '../theme/app_tokens.dart';
@@ -159,7 +160,7 @@ class _AuthCheckerState extends State<AuthChecker> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Checking session...',
+                  AppLocalizations.of(context).checking_session_text,
                   style: TextStyle(
                     fontSize: 16,
                     color: t.textPrimary.withValues(alpha: 0.7),

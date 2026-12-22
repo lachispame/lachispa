@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../core/utils/sats_formatter.dart';
 import '../core/utils/transaction_date_formatter.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/transaction_info.dart';
@@ -133,11 +134,15 @@ Future<void> showTransactionDetailsSheet(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                transaction.displayAmount.split('\n').first,
+                                SatsFormatter.formatSignedWithUnit(
+                                  transaction.amountSats,
+                                  isIncoming: transaction.type == TransactionType.incoming,
+                                ),
                                 style: TextStyle(
                                   color: iconColor,
                                   fontSize: 24,
                                   fontWeight: FontWeight.w700,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
                                 ),
                               ),
                               if (transaction.fiatAmount != null &&

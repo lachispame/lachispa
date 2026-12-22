@@ -224,7 +224,7 @@ void main() {
     await _pumpHome(tester, provider);
 
     expect(find.text('No recent transactions yet'), findsOneWidget);
-    expect(find.text('1000 sats'), findsOneWidget);
+    expect(find.text('1,000 sats'), findsOneWidget);
 
     await _disposeHome(tester);
   });
@@ -493,7 +493,7 @@ void main() {
 
     await _pumpHome(tester, provider, authProvider: authProvider);
     expect(find.text('First payment'), findsOneWidget);
-    expect(find.text('1000 sats'), findsOneWidget);
+    expect(find.text('1,000 sats'), findsOneWidget);
     expect(find.byType(RefreshIndicator), findsOneWidget);
 
     // A new deposit arrives on the server while the user pulls to refresh.
@@ -511,7 +511,7 @@ void main() {
     // Last known rows stay visible while the new request is in flight, and
     // the refreshed balance is shown without hiding it.
     expect(find.text('First payment'), findsOneWidget);
-    expect(find.text('3000 sats'), findsOneWidget);
+    expect(find.text('3,000 sats'), findsOneWidget);
     expect(find.text('Duplicate request'), findsNothing);
 
     secondRequest.complete([
