@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/utils/localized_number_parser.dart';
 import '../core/utils/sats_formatter.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -1107,7 +1108,9 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
                                   const SizedBox(height: 8),
                                   TextFormField(
                                     controller: _amountController,
-                                    keyboardType: TextInputType.number,
+                                    keyboardType: const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
                                     style: TextStyle(
                                       color: context.tokens.textPrimary,
                                       fontSize: 16,
@@ -1307,7 +1310,11 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
       return;
     }
 
-    final amount = double.tryParse(_amountController.text.trim());
+    final localeTag = Localizations.localeOf(context).toLanguageTag();
+    final amount = LocalizedNumberParser.parse(
+      _amountController.text,
+      locale: localeTag,
+    );
     if (amount == null || amount <= 0) {
       _showErrorSnackBar(AppLocalizations.of(context)!.invalid_amount_error);
       return;
