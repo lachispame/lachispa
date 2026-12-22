@@ -205,7 +205,7 @@
   },
   "payment_error_auth": "Authentication error. Check your credentials.",
   "payment_error_server": "Lightning server error. Try again.",
-  "payment_error_network": "Connection error. Check your internet and try again.",
+  "payment_error_network": "Connection error. Check your history before retrying.",
   "payment_error_timeout": "Request timed out. Check your history before retrying.",
   "payment_error_unknown": "Unknown error ({code})",
   "@payment_error_unknown": {

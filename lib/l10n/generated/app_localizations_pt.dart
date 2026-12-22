@@ -563,7 +563,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get payment_error_network =>
-      'Erro de ligação. Verifique a sua ligação à Internet e tente novamente.';
+      'Erro de ligação. Verifique o seu histórico antes de tentar novamente.';
 
   @override
   String get payment_error_timeout =>

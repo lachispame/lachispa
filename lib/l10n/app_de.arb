@@ -146,7 +146,7 @@
   "payment_error_lnurl_generic": "LNURL-Fehler: {detail}",
   "payment_error_auth": "Authentifizierungsfehler. Zugangsdaten überprüfen.",
   "payment_error_server": "Lightning-Server-Fehler. Bitte erneut versuchen.",
-  "payment_error_network": "Verbindungsfehler. Prüfe deine Internetverbindung und versuche es erneut.",
+  "payment_error_network": "Verbindungsfehler. Prüfe deinen Verlauf, bevor du es erneut versuchst.",
   "payment_error_timeout": "Zeitüberschreitung der Anfrage. Prüfe deinen Verlauf, bevor du es erneut versuchst.",
   "payment_error_unknown": "Unbekannter Fehler ({code})",
   

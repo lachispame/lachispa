@@ -572,7 +572,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get payment_error_network =>
-      'Erreur de connexion. Vérifiez votre connexion Internet et réessayez.';
+      'Erreur de connexion. Vérifiez votre historique avant de réessayer.';
 
   @override
   String get payment_error_timeout =>

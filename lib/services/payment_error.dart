@@ -88,9 +88,9 @@ class PaymentError implements Exception {
           return PaymentError(PaymentErrorKind.timeout,
               rawDetail: detail, statusCode: status);
         case DioExceptionType.connectionError:
-        case DioExceptionType.badCertificate:
           return PaymentError(PaymentErrorKind.networkError,
               rawDetail: detail, statusCode: status);
+        case DioExceptionType.badCertificate:
         case DioExceptionType.badResponse:
         case DioExceptionType.cancel:
         case DioExceptionType.unknown:

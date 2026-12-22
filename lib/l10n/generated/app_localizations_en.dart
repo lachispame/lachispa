@@ -558,7 +558,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get payment_error_network =>
-      'Connection error. Check your internet and try again.';
+      'Connection error. Check your history before retrying.';
 
   @override
   String get payment_error_timeout =>

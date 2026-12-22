@@ -1143,7 +1143,7 @@ abstract class AppLocalizations {
   /// No description provided for @payment_error_network.
   ///
   /// In es, this message translates to:
-  /// **'Error de conexión. Verifica tu internet e intenta de nuevo.'**
+  /// **'Error de conexión. Revisa tu historial antes de reintentar.'**
   String get payment_error_network;
 
   /// No description provided for @payment_error_timeout.

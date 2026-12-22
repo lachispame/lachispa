@@ -146,7 +146,7 @@
   "payment_error_lnurl_generic": "Errore LNURL: {detail}",
   "payment_error_auth": "Errore di autenticazione. Controlla le credenziali.",
   "payment_error_server": "Errore del server Lightning. Riprova.",
-  "payment_error_network": "Errore di connessione. Controlla la tua connessione Internet e riprova.",
+  "payment_error_network": "Errore di connessione. Controlla la cronologia prima di riprovare.",
   "payment_error_timeout": "Tempo scaduto. Controlla la cronologia prima di riprovare.",
   "payment_error_unknown": "Errore sconosciuto ({code})",
   

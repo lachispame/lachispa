@@ -31,14 +31,6 @@ void main() {
       expect(err.statusCode, isNull);
     });
 
-    test('classifies badCertificate without response as networkError', () {
-      final err = PaymentError.fromDio(
-        _dioError(DioExceptionType.badCertificate),
-      );
-      expect(err.kind, PaymentErrorKind.networkError);
-      expect(err.statusCode, isNull);
-    });
-
     test('classifies connection/send/receive timeouts as timeout', () {
       for (final type in const [
         DioExceptionType.connectionTimeout,
@@ -51,8 +43,9 @@ void main() {
       }
     });
 
-    test('keeps cancel and unknown without response as unknown', () {
+    test('keeps badCertificate, cancel, and unknown without response as unknown', () {
       for (final type in const [
+        DioExceptionType.badCertificate,
         DioExceptionType.cancel,
         DioExceptionType.unknown,
       ]) {

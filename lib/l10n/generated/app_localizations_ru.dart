@@ -560,7 +560,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get payment_error_network =>
-      'Ошибка подключения. Проверьте интернет и попробуйте снова.';
+      'Ошибка подключения. Проверьте историю перед повторной попыткой.';
 
   @override
   String get payment_error_timeout =>
