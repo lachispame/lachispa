@@ -1002,12 +1002,6 @@ abstract class AppLocalizations {
   /// **'.'**
   String get decimal_button;
 
-  /// No description provided for @calculating_text.
-  ///
-  /// In es, this message translates to:
-  /// **'Calculando...'**
-  String get calculating_text;
-
   /// No description provided for @loading_rates_text.
   ///
   /// In es, this message translates to:
@@ -1764,12 +1758,6 @@ abstract class AppLocalizations {
   /// **'Monedas Seleccionadas'**
   String get selected_currencies;
 
-  /// No description provided for @no_currencies_available.
-  ///
-  /// In es, this message translates to:
-  /// **'No hay monedas disponibles del servidor'**
-  String get no_currencies_available;
-
   /// No description provided for @select_currencies_hint.
   ///
   /// In es, this message translates to:
@@ -1787,6 +1775,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Toca para cambiar monedas'**
   String get tap_to_cycle;
+
+  /// No description provided for @calculating_text.
+  ///
+  /// In es, this message translates to:
+  /// **'Calculando...'**
+  String get calculating_text;
 
   /// No description provided for @settings_screen_title.
   ///
@@ -2177,6 +2171,96 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Servidor LNbits: versión desconocida'**
   String get about_server_version_unknown;
+
+  /// Number of available currencies shown in settings
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 moneda} other{{count} monedas}}'**
+  String currency_count(int count);
+
+  /// No description provided for @search_currencies_hint.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar monedas...'**
+  String get search_currencies_hint;
+
+  /// No description provided for @search_select_currencies_hint.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar y seleccionar monedas...'**
+  String get search_select_currencies_hint;
+
+  /// No description provided for @no_currencies_found.
+  ///
+  /// In es, this message translates to:
+  /// **'No se encontraron monedas'**
+  String get no_currencies_found;
+
+  /// No description provided for @no_currencies_available.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay monedas disponibles'**
+  String get no_currencies_available;
+
+  /// No description provided for @checking_session_text.
+  ///
+  /// In es, this message translates to:
+  /// **'Verificando sesión...'**
+  String get checking_session_text;
+
+  /// No description provided for @error_title.
+  ///
+  /// In es, this message translates to:
+  /// **'Error'**
+  String get error_title;
+
+  /// No description provided for @server_label_prefix.
+  ///
+  /// In es, this message translates to:
+  /// **'Servidor: '**
+  String get server_label_prefix;
+
+  /// No description provided for @signup_account_created.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Cuenta creada exitosamente! Bienvenido.'**
+  String get signup_account_created;
+
+  /// No description provided for @signup_subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea una nueva cuenta para acceder a tu billetera'**
+  String get signup_subtitle;
+
+  /// No description provided for @signup_password_saved_confirmation.
+  ///
+  /// In es, this message translates to:
+  /// **'He anotado mi contraseña en un lugar seguro'**
+  String get signup_password_saved_confirmation;
+
+  /// Creation date label for a Lightning Address
+  ///
+  /// In es, this message translates to:
+  /// **'Creada: {date}'**
+  String created_date_label(String date);
+
+  /// Example amount placeholder in voucher claim input
+  ///
+  /// In es, this message translates to:
+  /// **'Ej: {amount}'**
+  String voucher_example_amount_hint(int amount);
+
+  /// Voucher amount range with minimum and maximum values
+  ///
+  /// In es, this message translates to:
+  /// **'De {min} a {max} sats'**
+  String voucher_amount_range_values(int min, int max);
+
+  /// No description provided for @continue_button.
+  ///
+  /// In es, this message translates to:
+  /// **'Continuar'**
+  String get continue_button;
 }
 
 class _AppLocalizationsDelegate
