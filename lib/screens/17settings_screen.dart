@@ -83,7 +83,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           icon: Icons.attach_money,
                           iconColor: t.accentSolid,
                           title: AppLocalizations.of(context)!.currency_settings_title,
-                          subtitle: '${currencyProvider.availableCurrencies.length} currencies',
+                          subtitle: AppLocalizations.of(context).currency_count(
+                            currencyProvider.availableCurrencies.length,
+                          ),
                           onTap: () {
                             Navigator.push(
                               context,

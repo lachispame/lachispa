@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/utils/sats_formatter.dart';
 import 'package:provider/provider.dart';
 import '../models/decoded_invoice.dart';
 import '../services/invoice_service.dart';
@@ -27,10 +28,9 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
   bool _isProcessing = false;
 
   String get _displayAmount {
-    if (widget.overrideAmountSats != null) {
-      return '${widget.overrideAmountSats} sats';
-    }
-    return widget.decodedInvoice.formattedAmount;
+    return SatsFormatter.formatWithUnit(
+      widget.overrideAmountSats ?? widget.decodedInvoice.amountSats,
+    );
   }
 
   @override
@@ -318,6 +318,7 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
                                           style: TextStyle(
                                             fontSize: isMobile ? 36 : 48,
                                             fontWeight: FontWeight.w700,
+                                            fontFeatures: const [FontFeature.tabularFigures()],
                                             color: t.textPrimary,
                                           ),
                                           textAlign: TextAlign.center,
