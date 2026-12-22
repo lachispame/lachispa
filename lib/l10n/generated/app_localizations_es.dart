@@ -480,9 +480,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get decimal_button => '.';
 
   @override
-  String get calculating_text => 'Calculando...';
-
-  @override
   String get loading_rates_text => 'Cargando tipo de cambio...';
 
   @override
@@ -879,10 +876,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get selected_currencies => 'Monedas Seleccionadas';
 
   @override
-  String get no_currencies_available =>
-      'No hay monedas disponibles del servidor';
-
-  @override
   String get select_currencies_hint =>
       'Selecciona monedas de la lista de arriba';
 
@@ -891,6 +884,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tap_to_cycle => 'Toca para cambiar monedas';
+
+  @override
+  String get calculating_text => 'Calculando...';
 
   @override
   String get settings_screen_title => 'Configuración';
@@ -1131,6 +1127,68 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get about_server_version_unknown =>
       'Servidor LNbits: versión desconocida';
+
+  @override
+  String currency_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count monedas',
+      one: '1 moneda',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get search_currencies_hint => 'Buscar monedas...';
+
+  @override
+  String get search_select_currencies_hint => 'Buscar y seleccionar monedas...';
+
+  @override
+  String get no_currencies_found => 'No se encontraron monedas';
+
+  @override
+  String get no_currencies_available => 'No hay monedas disponibles';
+
+  @override
+  String get checking_session_text => 'Verificando sesión...';
+
+  @override
+  String get error_title => 'Error';
+
+  @override
+  String get server_label_prefix => 'Servidor: ';
+
+  @override
+  String get signup_account_created =>
+      '¡Cuenta creada exitosamente! Bienvenido.';
+
+  @override
+  String get signup_subtitle =>
+      'Crea una nueva cuenta para acceder a tu billetera';
+
+  @override
+  String get signup_password_saved_confirmation =>
+      'He anotado mi contraseña en un lugar seguro';
+
+  @override
+  String created_date_label(String date) {
+    return 'Creada: $date';
+  }
+
+  @override
+  String voucher_example_amount_hint(int amount) {
+    return 'Ej: $amount';
+  }
+
+  @override
+  String voucher_amount_range_values(int min, int max) {
+    return 'De $min a $max sats';
+  }
+
+  @override
+  String get continue_button => 'Continuar';
 
   @override
   String get slide_to_pay => 'Desliza para pagar';
