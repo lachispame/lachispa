@@ -51,15 +51,22 @@ as the reference and confirm the version before citing it.
    `ci/<slug>`.
 2. Implement the scoped change and commit with `type(scope): description`
    (Conventional Commits).
-3. Validate the change. Android acceptance evidence is a debug-signed
-   `arm64-v8a` APK installed on a device; a contributor may build it from their
-   own fork (for example with a CI test-release workflow) since the repository
-   does not include one. Maintainers may also build and run analysis locally.
+3. Validate the change. Every pull request against `main` runs
+   `.github/workflows/pr-checks.yml`: localization sync, `flutter analyze`
+   (errors only, for now), `flutter test`, a web build, and a debug-signed
+   `arm64-v8a` APK uploaded as a workflow artifact. Android acceptance evidence
+   is that APK (or an equivalent one) installed on a device. Maintainers may
+   also build and run analysis locally.
 4. Open a pull request against `lachispame/lachispa` (`origin`) with the issue
    number, what changed and why, and the APK/build evidence used. Do not merge
    it yourself.
-5. Address review feedback on the same branch; code changes require new build
-   evidence.
+5. Address review feedback on the same branch. Green PR checks on the latest
+   commit are enough for follow-up changes that do not alter Android runtime
+   behavior (copy, localization, refactors, tests, docs, minor UI adjustments).
+   A new on-device test of the latest commit is still required for the first
+   submission and whenever a change touches login/session, payments, wallet
+   keys, native plugins or permissions, or Android build configuration
+   (Gradle/AGP, manifest).
 
 Never push directly to `main`. Never create a final tag/release, change the
 version, or publish to stores without explicit instruction.
@@ -70,8 +77,9 @@ version, or publish to stores without explicit instruction.
 - Verify no secret appears in logs, debug prints, or committed files.
 - For API work, cover successful and failure responses in the code paths,
   including LNbits 1.6.x compatibility where the endpoint is shared with 1.7.x.
-- Confirm the device install of the built APK is the acceptance evidence for
-  Android behavior.
+- Confirm PR checks are green on the latest commit, and that a device install of
+  the built APK backs any Android behavior change that step 5 above requires to
+  be tested on a device.
 
 ## Specs
 
