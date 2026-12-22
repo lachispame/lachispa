@@ -163,7 +163,7 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
     if (absMsat % 1000 == 0) {
       return '${absMsat ~/ 1000} sats';
     }
-    return '${(absMsat / 1000).toStringAsFixed(2)} sats';
+    return '${(absMsat / 1000).toStringAsFixed(3)} sats';
   }
 
   String _formatTimestamp(DateTime dt) {

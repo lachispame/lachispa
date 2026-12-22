@@ -402,6 +402,9 @@ class _AmountScreenState extends State<AmountScreen> {
       
       final session = authProvider.sessionData!;
       final wallet = walletProvider.primaryWallet!;
+      final submittedComment = _commentController.text.trim();
+      final submittedFiatEquivalent =
+          _selectedCurrency != 'sats' ? '$_amount $_selectedCurrency' : null;
       
       // Send payment directly to LNURL using LNBits
       final paymentResult = await _invoiceService.sendPaymentToLNURL(
@@ -409,7 +412,7 @@ class _AmountScreenState extends State<AmountScreen> {
         adminKey: wallet.adminKey,
         lnurl: widget.destination,
         amountSats: satsAmount,
-        comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
+        comment: submittedComment.isEmpty ? null : submittedComment,
       );
       
       // Only the status is logged; the response carries payment secrets.
@@ -418,14 +421,21 @@ class _AmountScreenState extends State<AmountScreen> {
         '${paymentResult['status'] ?? 'unknown'}',
       );
 
-      // Refresh balance before showing result screen (best-effort)
-      try {
-        await walletProvider.refreshPrimaryBalance(serverUrl: session.serverUrl);
-      } catch (e) {
-        print('[AMOUNT_SCREEN] Balance refresh after LNURL payment failed: $e');
-      }
+      // Refresh balance in the background without blocking confirmation
+      unawaited(
+        walletProvider
+            .refreshPrimaryBalance(serverUrl: session.serverUrl)
+            .catchError((Object e) {
+          print('[AMOUNT_SCREEN] Balance refresh after LNURL payment failed: $e');
+        }),
+      );
 
-      _navigateToPaymentResult(paymentResult, satsAmount);
+      _navigateToPaymentResult(
+        paymentResult,
+        satsAmount,
+        comment: submittedComment.isEmpty ? null : submittedComment,
+        fiatEquivalent: submittedFiatEquivalent,
+      );
       
     } catch (e) {
       print('[AMOUNT_SCREEN] Error processing LNURL: $e');
@@ -470,6 +480,9 @@ class _AmountScreenState extends State<AmountScreen> {
       
       final session = authProvider.sessionData!;
       final wallet = walletProvider.primaryWallet!;
+      final submittedComment = _commentController.text.trim();
+      final submittedFiatEquivalent =
+          _selectedCurrency != 'sats' ? '$_amount $_selectedCurrency' : null;
       
       // Send payment directly to Lightning Address using LNBits
       final paymentResult = await _invoiceService.sendPaymentToLightningAddress(
@@ -477,7 +490,7 @@ class _AmountScreenState extends State<AmountScreen> {
         adminKey: wallet.adminKey,
         lightningAddress: widget.destination,
         amountSats: satsAmount,
-        comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
+        comment: submittedComment.isEmpty ? null : submittedComment,
       );
       
       // Only the status is logged; the response carries payment secrets.
@@ -486,14 +499,21 @@ class _AmountScreenState extends State<AmountScreen> {
         '${paymentResult['status'] ?? 'unknown'}',
       );
 
-      // Refresh balance before showing result screen (best-effort)
-      try {
-        await walletProvider.refreshPrimaryBalance(serverUrl: session.serverUrl);
-      } catch (e) {
-        print('[AMOUNT_SCREEN] Balance refresh after Lightning Address payment failed: $e');
-      }
+      // Refresh balance in the background without blocking confirmation
+      unawaited(
+        walletProvider
+            .refreshPrimaryBalance(serverUrl: session.serverUrl)
+            .catchError((Object e) {
+          print('[AMOUNT_SCREEN] Balance refresh after Lightning Address payment failed: $e');
+        }),
+      );
 
-      _navigateToPaymentResult(paymentResult, satsAmount);
+      _navigateToPaymentResult(
+        paymentResult,
+        satsAmount,
+        comment: submittedComment.isEmpty ? null : submittedComment,
+        fiatEquivalent: submittedFiatEquivalent,
+      );
       
     } catch (e) {
       print('[AMOUNT_SCREEN] Error processing Lightning Address: $e');
@@ -521,17 +541,16 @@ class _AmountScreenState extends State<AmountScreen> {
 
   void _navigateToPaymentResult(
     Map<String, dynamic> paymentResult,
-    int satsAmount,
-  ) {
+    int satsAmount, {
+    String? comment,
+    String? fiatEquivalent,
+  }) {
     if (!mounted) return;
     final paymentStatus =
         paymentResult['status']?.toString().toLowerCase() ?? 'unknown';
     final isPending = paymentStatus == 'pending';
     final rawFee = paymentResult['fee'];
     final feeMsat = rawFee is num ? rawFee.toInt() : null;
-    final comment = _commentController.text.trim();
-    final fiatEquivalent =
-        _selectedCurrency != 'sats' ? '$_amount $_selectedCurrency' : null;
 
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
@@ -541,7 +560,7 @@ class _AmountScreenState extends State<AmountScreen> {
               : PaymentResultStatus.completed,
           amountSats: satsAmount,
           fiatEquivalent: fiatEquivalent,
-          description: comment.isEmpty ? null : comment,
+          description: comment,
           destination: widget.destination,
           feeMsat: feeMsat,
           timestamp: DateTime.now(),

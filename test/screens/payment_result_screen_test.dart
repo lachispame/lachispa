@@ -54,6 +54,26 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 3));
   });
 
+  testWidgets('completed state preserves millisatoshi precision for fractional fees', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        PaymentResultScreen(
+          status: PaymentResultStatus.completed,
+          amountSats: 1000,
+          feeMsat: -1234,
+          timestamp: DateTime(2026, 12, 21, 10, 30),
+          isPizzaDay: false,
+          onDone: () {},
+        ),
+      ),
+    );
+
+    await tester.pump();
+    expect(find.text('1.234 sats'), findsOneWidget);
+
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
   testWidgets('completed state on Pizza Day renders pizza particles', (tester) async {
     await tester.pumpWidget(
       _wrap(
