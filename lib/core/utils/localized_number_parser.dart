@@ -5,7 +5,10 @@ import 'package:intl/intl.dart';
 class LocalizedNumberParser {
   LocalizedNumberParser._();
 
-  static final RegExp _groupingWhitespace = RegExp(r"[\s\u00A0\u202F\u2009'_]+");
+  static final RegExp _groupingChar = RegExp(r"[\s\u00A0\u202F\u2009'_]");
+  static final RegExp _validGroupedWithSep = RegExp(
+    r"^\d{1,3}(?:[\s\u00A0\u202F\u2009'_]\d{3})+(?:[.,]\d+)?$",
+  );
   static final RegExp _validChars = RegExp(r'^[+-]?[\d.,]+$');
 
   /// Parses [input] into a finite [double], or returns `null` if malformed.
@@ -17,18 +20,25 @@ class LocalizedNumberParser {
     final trimmed = input.trim();
     if (trimmed.isEmpty) return null;
 
-    final cleaned = trimmed.replaceAll(_groupingWhitespace, '');
-    if (cleaned.isEmpty || !_validChars.hasMatch(cleaned)) {
-      return null;
+    var sign = '';
+    var rawBody = trimmed;
+    if (rawBody.startsWith('+') || rawBody.startsWith('-')) {
+      sign = rawBody[0];
+      rawBody = rawBody.substring(1);
+    }
+    if (rawBody.isEmpty) return null;
+
+    if (_groupingChar.hasMatch(rawBody)) {
+      if (!_validGroupedWithSep.hasMatch(rawBody)) {
+        return null;
+      }
+      rawBody = rawBody.replaceAll(_groupingChar, '');
     }
 
-    var sign = '';
-    var body = cleaned;
-    if (body.startsWith('+') || body.startsWith('-')) {
-      sign = body[0];
-      body = body.substring(1);
+    final body = rawBody;
+    if (body.isEmpty || !_validChars.hasMatch(body) || body == '.' || body == ',') {
+      return null;
     }
-    if (body.isEmpty || body == '.' || body == ',') return null;
 
     final hasDot = body.contains('.');
     final hasComma = body.contains(',');

@@ -45,6 +45,11 @@ void main() {
       expect(LocalizedNumberParser.parse('1,2,3'), isNull);
       expect(LocalizedNumberParser.parse('1..5'), isNull);
       expect(LocalizedNumberParser.parse('1,2.3,4'), isNull);
+      expect(LocalizedNumberParser.parse('1 2,0', locale: 'es'), isNull);
+      expect(LocalizedNumberParser.parse('1,2 3', locale: 'es'), isNull);
+      expect(LocalizedNumberParser.parse('1  000,50', locale: 'fr'), isNull);
+      expect(LocalizedNumberParser.parse("1'000.50"), 1000.5);
+      expect(LocalizedNumberParser.parse('1 000 000'), 1000000.0);
     });
   });
 }
