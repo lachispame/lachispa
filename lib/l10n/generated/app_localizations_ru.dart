@@ -1175,4 +1175,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get continue_button => 'Продолжить';
+
+  @override
+  String get history_today_header => 'Сегодня';
+
+  @override
+  String get history_yesterday_header => 'Вчера';
 }

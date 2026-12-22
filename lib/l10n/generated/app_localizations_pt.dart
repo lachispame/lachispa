@@ -1188,4 +1188,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get continue_button => 'Continuar';
+
+  @override
+  String get history_today_header => 'Hoje';
+
+  @override
+  String get history_yesterday_header => 'Ontem';
 }

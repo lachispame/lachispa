@@ -415,5 +415,7 @@
   "created_date_label": "Erstellt: {date}",
   "voucher_example_amount_hint": "z. B. {amount}",
   "voucher_amount_range_values": "Von {min} bis {max} Sats",
-  "continue_button": "Weiter"
+  "continue_button": "Weiter",
+  "history_today_header": "Heute",
+  "history_yesterday_header": "Gestern"
 }

@@ -465,5 +465,13 @@
       }
     }
   },
-  "continue_button": "Continuar"
+  "continue_button": "Continuar",
+  "history_today_header": "Hoy",
+  "@history_today_header": {
+    "description": "Encabezado de sección en el historial para las transacciones de hoy"
+  },
+  "history_yesterday_header": "Ayer",
+  "@history_yesterday_header": {
+    "description": "Encabezado de sección en el historial para las transacciones de ayer"
+  }
 }

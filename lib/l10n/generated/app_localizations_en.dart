@@ -1170,4 +1170,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get continue_button => 'Continue';
+
+  @override
+  String get history_today_header => 'Today';
+
+  @override
+  String get history_yesterday_header => 'Yesterday';
 }
