@@ -1109,11 +1109,12 @@ class InvoiceService {
 
   String _sanitizeLnurlComment(String trimmedComment, dynamic commentAllowed) {
     if (trimmedComment.isEmpty) return '';
-    if (commentAllowed is int) {
-      if (commentAllowed <= 0) return '';
-      if (trimmedComment.length > commentAllowed) {
-        return trimmedComment.substring(0, commentAllowed);
-      }
+    // Per LUD-12, an absent, non-integer, or non-positive commentAllowed means
+    // the recipient does not accept comments.
+    if (commentAllowed is! int || commentAllowed <= 0) return '';
+    final runes = trimmedComment.runes;
+    if (runes.length > commentAllowed) {
+      return String.fromCharCodes(runes.take(commentAllowed));
     }
     return trimmedComment;
   }

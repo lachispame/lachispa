@@ -80,10 +80,10 @@ void main() {
     );
 
     test(
-      'respects commentAllowed: truncates long comment and omits when 0 while preserving sender description',
+      'respects commentAllowed: truncates Unicode-safely and omits when 0 or absent while preserving sender description',
       () async {
         Map<String, dynamic>? postedBody;
-        var allowed = 5;
+        int? allowed = 5;
         final adapter = FakeHttpClientAdapter((options) {
           if (options.method == 'GET') {
             return jsonResponse(
@@ -106,6 +106,19 @@ void main() {
         expect(postedBody!['comment'], '12345');
         expect(postedBody!['description'], '1234567890');
 
+        // Surrogate-pair emoji must not be split when truncating to 1 char.
+        allowed = 1;
+        postedBody = null;
+        await service.sendPaymentToLightningAddress(
+          serverUrl: 'https://lnbits.test',
+          adminKey: 'admin-key',
+          lightningAddress: 'alice@receiver.test',
+          amountSats: 100,
+          comment: '😀☕',
+        );
+        expect(postedBody!['comment'], '😀');
+
+        // commentAllowed == 0 omits comment.
         allowed = 0;
         postedBody = null;
         await service.sendPaymentToLightningAddress(
@@ -117,6 +130,19 @@ void main() {
         );
         expect(postedBody!.containsKey('comment'), isFalse);
         expect(postedBody!['description'], 'My private note');
+
+        // Absent commentAllowed (LUD-12 default = 0) also omits comment.
+        allowed = null;
+        postedBody = null;
+        await service.sendPaymentToLightningAddress(
+          serverUrl: 'https://lnbits.test',
+          adminKey: 'admin-key',
+          lightningAddress: 'alice@receiver.test',
+          amountSats: 100,
+          comment: 'No commentAllowed field',
+        );
+        expect(postedBody!.containsKey('comment'), isFalse);
+        expect(postedBody!['description'], 'No commentAllowed field');
       },
     );
 
