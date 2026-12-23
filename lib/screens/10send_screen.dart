@@ -16,7 +16,14 @@ import '../theme/app_tokens.dart';
 class SendScreen extends StatefulWidget {
   final String? initialPaymentData;
 
-  const SendScreen({super.key, this.initialPaymentData});
+  /// Optional service used to decode invoices in tests.
+  final InvoiceService? invoiceService;
+
+  const SendScreen({
+    super.key,
+    this.initialPaymentData,
+    this.invoiceService,
+  });
 
   @override
   State<SendScreen> createState() => _SendScreenState();
@@ -24,12 +31,13 @@ class SendScreen extends StatefulWidget {
 
 class _SendScreenState extends State<SendScreen> {
   final TextEditingController _inputController = TextEditingController();
-  final InvoiceService _invoiceService = InvoiceService();
+  late final InvoiceService _invoiceService;
   bool _isProcessing = false;
 
   @override
   void initState() {
     super.initState();
+    _invoiceService = widget.invoiceService ?? InvoiceService();
     // Listen to text changes for automatic validation
     _inputController.addListener(_onTextChanged);
 
@@ -206,30 +214,24 @@ class _SendScreenState extends State<SendScreen> {
 
       if (mounted) {
         if (decodedInvoice.amountSats == 0) {
-          // Amountless invoice — route through AmountScreen for user input
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => AmountScreen(
-                destination: decodedInvoice.description.isNotEmpty
-                    ? decodedInvoice.description
-                    : decodedInvoice.shortPaymentHash,
-                destinationType: 'bolt11',
-                decodedInvoice: decodedInvoice,
-              ),
-            ),
+          // LNbits rejects amountless BOLT11 invoices even when the client
+          // sends an amount. Fail here instead of walking the user through
+          // amount entry and confirmation only to fail at payment time.
+          _showErrorSnackBar(
+            AppLocalizations.of(context)!.amountless_invoice_error,
           );
-        } else {
-          // Normal invoice with amount — go directly to confirmation
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => InvoiceConfirmScreen(
-                decodedInvoice: decodedInvoice,
-              ),
-            ),
-          );
+          return;
         }
+
+        // Normal invoice with amount — go directly to confirmation
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => InvoiceConfirmScreen(
+              decodedInvoice: decodedInvoice,
+            ),
+          ),
+        );
       }
 
     } catch (e) {
