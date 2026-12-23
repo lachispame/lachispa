@@ -466,5 +466,14 @@
     }
   },
   "continue_button": "Continuar",
-  "slide_to_pay": "Desliza para pagar"
+  "slide_to_pay": "Desliza para pagar",
+  "send_amount_button": "Enviar {amount}",
+  "@send_amount_button": {
+    "description": "Etiqueta del botón de envío con el monto en la pantalla de monto",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

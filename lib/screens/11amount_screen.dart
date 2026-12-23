@@ -10,6 +10,7 @@ import '../providers/wallet_provider.dart';
 import '../providers/currency_settings_provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/slide_to_pay.dart';
 import '12invoice_confirm_screen.dart';
 
 class AmountScreen extends StatefulWidget {
@@ -951,70 +952,86 @@ class _AmountScreenState extends State<AmountScreen> {
                           
                           const SizedBox(height: 16),
 
-                          SizedBox(
-                            width: double.infinity,
-                            height: 64,
-                            child: ElevatedButton(
-                              onPressed: (double.tryParse(_amount) ?? 0) > 0 && !_isProcessingPayment
-                                  ? _processPayment
-                                  : null,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: (double.tryParse(_amount) ?? 0) > 0
-                                    ? t.accentSolid
-                                    : t.surface,
-                                foregroundColor: t.accentForeground,
-                                elevation: (double.tryParse(_amount) ?? 0) > 0 ? 8 : 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  side: BorderSide(
-                                    color: (double.tryParse(_amount) ?? 0) > 0
-                                        ? t.accentSolid
-                                        : t.outline,
-                                    width: 1,
-                                  ),
-                                ),
-                                shadowColor: (double.tryParse(_amount) ?? 0) > 0
-                                    ? t.accentSolid.withValues(alpha: 0.3)
-                                    : Colors.transparent,
-                              ),
-                              child: _isProcessingPayment
-                                  ? Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        SizedBox(
-                                          width: 20,
-                                          height: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            valueColor: AlwaysStoppedAnimation<Color>(t.accentForeground),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Text(
-                                          AppLocalizations.of(context)!.processing_text.toUpperCase(),
-                                          style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w700,
-                                            color: t.accentForeground,
-                                          ),
-                                        ),
-                                      ],
-                                    )
-                                  : Text(
+                          if (widget.destinationType != 'bolt11')
+                            SlideToPay(
+                              label: isMobile
+                                  ? AppLocalizations.of(context).slide_to_pay
+                                  : AppLocalizations.of(context).send_amount_button(
                                       _selectedCurrency != 'sats'
-                                          ? 'SEND ${_formatDisplayAmount()}${_getConversionText()}'
-                                          : 'SEND ${_formatDisplayAmount()}',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
-                                        color: (double.tryParse(_amount) ?? 0) > 0
-                                            ? t.accentForeground
-                                            : t.textPrimary.withValues(alpha: 0.4),
-                                      ),
-                                      textAlign: TextAlign.center,
+                                          ? '${_formatDisplayAmount()}${_getConversionText()}'
+                                          : _formatDisplayAmount(),
                                     ),
+                              processingLabel:
+                                  AppLocalizations.of(context).processing_text,
+                              isLoading: _isProcessingPayment,
+                              isDisabled: (double.tryParse(_amount) ?? 0) <= 0,
+                              useButtonFallback: !isMobile,
+                              height: 64,
+                              onConfirm: _processPayment,
+                            )
+                          else
+                            SizedBox(
+                              width: double.infinity,
+                              height: 64,
+                              child: ElevatedButton(
+                                onPressed: (double.tryParse(_amount) ?? 0) > 0 && !_isProcessingPayment
+                                    ? _processPayment
+                                    : null,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: (double.tryParse(_amount) ?? 0) > 0
+                                      ? t.accentSolid
+                                      : t.surface,
+                                  foregroundColor: t.accentForeground,
+                                  elevation: (double.tryParse(_amount) ?? 0) > 0 ? 8 : 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                    side: BorderSide(
+                                      color: (double.tryParse(_amount) ?? 0) > 0
+                                          ? t.accentSolid
+                                          : t.outline,
+                                      width: 1,
+                                    ),
+                                  ),
+                                  shadowColor: (double.tryParse(_amount) ?? 0) > 0
+                                      ? t.accentSolid.withValues(alpha: 0.3)
+                                      : Colors.transparent,
+                                ),
+                                child: _isProcessingPayment
+                                    ? Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          SizedBox(
+                                            width: 20,
+                                            height: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              valueColor: AlwaysStoppedAnimation<Color>(t.accentForeground),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Text(
+                                            AppLocalizations.of(context).processing_text.toUpperCase(),
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w700,
+                                              color: t.accentForeground,
+                                            ),
+                                          ),
+                                        ],
+                                      )
+                                    : Text(
+                                        AppLocalizations.of(context).continue_button,
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                          color: (double.tryParse(_amount) ?? 0) > 0
+                                              ? t.accentForeground
+                                              : t.textPrimary.withValues(alpha: 0.4),
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                              ),
                             ),
-                          ),
 
 
                           // Compact loading indicator for exchange rates
