@@ -213,7 +213,7 @@ class _SendScreenState extends State<SendScreen> {
       );
 
       if (mounted) {
-        if (decodedInvoice.amountSats == 0) {
+        if (decodedInvoice.amount == BigInt.zero) {
           // LNbits rejects amountless BOLT11 invoices even when the client
           // sends an amount. Fail here instead of walking the user through
           // amount entry and confirmation only to fail at payment time.

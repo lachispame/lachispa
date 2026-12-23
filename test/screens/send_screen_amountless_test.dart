@@ -171,4 +171,22 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
+
+  testWidgets('positive sub-satoshi BOLT11 is not treated as amountless', (
+    tester,
+  ) async {
+    await _pumpSendScreen(tester, decoded: _invoice(amountMsat: 500));
+
+    expect(find.byType(InvoiceConfirmScreen), findsOneWidget);
+    expect(find.byType(AmountScreen), findsNothing);
+    expect(
+      find.text(
+        lookupAppLocalizations(const Locale('en')).amountless_invoice_error,
+      ),
+      findsNothing,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
 }
