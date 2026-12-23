@@ -151,5 +151,55 @@ void main() {
         expect(noComment.displayMemo, 'Regular invoice memo');
       },
     );
+
+    test(
+      'sendPayment forwards memo and extra.comment to POST /api/v1/payments for sender history',
+      () async {
+        Map<String, dynamic>? postedBody;
+        final adapter = FakeHttpClientAdapter((options) {
+          postedBody = Map<String, dynamic>.from(options.data as Map);
+          return jsonResponse(201, {
+            'payment_hash': 'hash456',
+            'status': 'complete',
+          });
+        });
+
+        final service = InvoiceService(client: _clientWith(adapter));
+        await service.sendPayment(
+          serverUrl: 'https://lnbits.test',
+          adminKey: 'admin-key',
+          bolt11: 'lnbc100n1p3testinvoice0000000000',
+          memo: '  Pago de café  ',
+          extra: const {'comment': 'Pago de café'},
+        );
+
+        expect(postedBody, isNotNull);
+        expect(postedBody!['memo'], 'Pago de café');
+        expect(postedBody!['extra'], {'comment': 'Pago de café'});
+      },
+    );
+
+    test(
+      'sendPayment omits memo and extra when not provided or blank',
+      () async {
+        Map<String, dynamic>? postedBody;
+        final adapter = FakeHttpClientAdapter((options) {
+          postedBody = Map<String, dynamic>.from(options.data as Map);
+          return jsonResponse(201, {'payment_hash': 'hash789'});
+        });
+
+        final service = InvoiceService(client: _clientWith(adapter));
+        await service.sendPayment(
+          serverUrl: 'https://lnbits.test',
+          adminKey: 'admin-key',
+          bolt11: 'lnbc100n1p3testinvoice0000000000',
+          memo: '   ',
+        );
+
+        expect(postedBody, isNotNull);
+        expect(postedBody!.containsKey('memo'), isFalse);
+        expect(postedBody!.containsKey('extra'), isFalse);
+      },
+    );
   });
 }
