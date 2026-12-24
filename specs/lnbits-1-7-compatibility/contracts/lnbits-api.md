@@ -142,6 +142,13 @@ that triggers stale-key recovery; the client never calls it.
 
 - `POST /api/v1/payments` accepts `bolt11` (normalized to `payment_request`) and
   persists `extra`.
+- Amountless BOLT11 invoices are rejected by `POST /api/v1/payments` with
+  `Amountless invoices not supported.` in both LNbits `1.6.x` and `1.7.1`.
+  `CreateInvoice.amount` is only forwarded to `pay_offer` for BOLT12 offers;
+  `pay_invoice` receives no amount for BOLT11. The client therefore rejects an
+  amountless BOLT11 locally after decoding (`amount == BigInt.zero`) with
+  `amountless_invoice_error` and does not enter the amount/confirmation flow.
+  Positive sub-satoshi invoices are not treated as amountless.
 - There is **no** documented `DELETE` for payments in 1.7.1. Clearing an invoice
   from the history screen is a local presentation concern.
 - `PATCH /api/v1/payments/{hash}/extra` requires a successful payment and wallet
