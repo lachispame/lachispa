@@ -4,15 +4,22 @@ import 'package:lachispa/l10n/generated/app_localizations.dart';
 import 'package:lachispa/screens/payment_result_screen.dart';
 import 'package:lachispa/theme/themes.dart';
 
-Widget _wrap(Widget child, {ThemeData? theme, bool disableAnimations = false}) {
+Widget _wrap(
+  Widget child, {
+  ThemeData? theme,
+  bool disableAnimations = false,
+  double textScale = 1.0,
+}) {
   return MaterialApp(
     locale: const Locale('en'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     theme: theme ?? chispaTheme(),
     builder: (context, app) => MediaQuery(
-      data: MediaQuery.of(context)
-          .copyWith(disableAnimations: disableAnimations),
+      data: MediaQuery.of(context).copyWith(
+        disableAnimations: disableAnimations,
+        textScaler: TextScaler.linear(textScale),
+      ),
       child: app!,
     ),
     home: child,
@@ -238,5 +245,35 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('scrolls instead of overflowing in landscape with large text',
+      (tester) async {
+    tester.view.physicalSize = const Size(568, 320);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _wrap(
+        PaymentResultScreen(
+          status: PaymentResultStatus.pending,
+          amountSats: 21000,
+          description: 'Coffee at LaChispa',
+          destination: 'maria@lachispa.me',
+          feeMsat: -2000,
+          timestamp: DateTime(2026, 12, 21, 10, 30),
+          onDone: () {},
+        ),
+        textScale: 2.0,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // Done stays pinned on screen and the receipt is reachable by scrolling.
+    expect(tester.getBottomLeft(find.text('Done')).dy, lessThanOrEqualTo(320));
+    await tester.scrollUntilVisible(find.text('Date & time'), 80);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Date & time').hitTestable(), findsOneWidget);
   });
 }

@@ -248,25 +248,33 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
           decoration: BoxDecoration(gradient: t.backgroundGradient),
           child: Column(
             children: [
-              SlideTransition(
-                position: _bandSlide,
-                child: _buildBand(l, media, bandColor, bandInk, t),
-              ),
               Expanded(
-                // The clip starts at the band's lower edge, so the receipt
-                // appears to print out of it.
-                child: ClipRect(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: SlideTransition(
-                          position: _receiptSlide,
-                          child: _buildReceipt(l, t),
+                // The band scrolls with the receipt so short screens and
+                // large text never overflow; only Done stays pinned.
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      SlideTransition(
+                        position: _bandSlide,
+                        child: _buildBand(l, media, bandColor, bandInk, t),
+                      ),
+                      // The clip starts at the band's lower edge, so the
+                      // receipt appears to print out of it.
+                      ClipRect(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 420),
+                              child: SlideTransition(
+                                position: _receiptSlide,
+                                child: _buildReceipt(l, t),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),
