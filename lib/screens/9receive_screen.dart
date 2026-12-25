@@ -1108,9 +1108,11 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
                                   const SizedBox(height: 8),
                                   TextFormField(
                                     controller: _amountController,
-                                    keyboardType: const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
+                                    keyboardType: _selectedCurrency == 'sats'
+                                        ? TextInputType.number
+                                        : const TextInputType.numberWithOptions(
+                                            decimal: true,
+                                          ),
                                     style: TextStyle(
                                       color: context.tokens.textPrimary,
                                       fontSize: 16,
@@ -1310,11 +1312,17 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
       return;
     }
 
-    final localeTag = Localizations.localeOf(context).toLanguageTag();
-    final amount = LocalizedNumberParser.parse(
-      _amountController.text,
-      locale: localeTag,
-    );
+    final double? amount;
+    if (_selectedCurrency == 'sats') {
+      amount = LocalizedNumberParser.parseSats(_amountController.text)
+          ?.toDouble();
+    } else {
+      final localeTag = Localizations.localeOf(context).toLanguageTag();
+      amount = LocalizedNumberParser.parse(
+        _amountController.text,
+        locale: localeTag,
+      );
+    }
     if (amount == null || amount <= 0) {
       _showErrorSnackBar(AppLocalizations.of(context)!.invalid_amount_error);
       return;

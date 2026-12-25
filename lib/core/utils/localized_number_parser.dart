@@ -2,20 +2,72 @@ import 'package:intl/intl.dart';
 
 /// Parses user-entered numeric amounts across locales that use either `.` or `,`
 /// as the decimal separator and spaces/NBSP/dots/commas as grouping separators.
+///
+/// - Use [parseSats] for integer satoshi inputs: separators (`,` / `.` / spaces
+///   / apostrophes / underscores) are accepted **only** as valid 3-digit
+///   thousands grouping so inputs like `1,000` or `1.000` can never become `1`,
+///   and fractional satoshis (e.g. `1,5` or `1.5`) are rejected.
+/// - Use [parse] for fiat amounts:
+///   - When both `.` and `,` appear, the last separator is the decimal point
+///     and the other must form valid 3-digit integer groups (`1.000,50`,
+///     `1,000.50`).
+///   - A lone `.` (e.g. `1.5`, `1.000`) is always treated as a decimal
+///     separator regardless of [locale], matching `double.tryParse` and Android
+///     numeric keyboards that emit `.` even in comma-decimal locales.
+///   - A lone `,` followed by exactly 3 digits (`1,000`) is disambiguated using
+///     [locale]'s decimal separator (`1.0` in comma-decimal locales, `1000.0`
+///     in dot-decimal locales).
 class LocalizedNumberParser {
   LocalizedNumberParser._();
 
-  static final RegExp _groupingChar = RegExp(r"[\s\u00A0\u202F\u2009'_]");
-  static final RegExp _validGroupedWithSep = RegExp(
-    r"^\d{1,3}(?:[\s\u00A0\u202F\u2009'_]\d{3})+(?:[.,]\d+)?$",
+  static final RegExp _plainInteger = RegExp(r'^\d+$');
+  static final RegExp _groupedSats = RegExp(
+    r"^([1-9]\d{0,2})([., \u00A0\u202F\u2009'_])(\d{3})(?:\2\d{3})*$",
   );
-  static final RegExp _validChars = RegExp(r'^[+-]?[\d.,]+$');
+  static final RegExp _groupingChar = RegExp(r"[ \u00A0\u202F\u2009'_]");
+  static final RegExp _validGroupedWithSep = RegExp(
+    r"^[1-9]\d{0,2}([ \u00A0\u202F\u2009'_])\d{3}(?:\1\d{3})*(?:[.,]\d+)?$",
+  );
+  static final RegExp _validChars = RegExp(r'^[\d.,]+$');
 
-  /// Parses [input] into a finite [double], or returns `null` if malformed.
+  /// Parses an integer satoshi [input], or returns `null` if malformed or
+  /// fractional.
+  ///
+  /// Accepts plain integers (`1000`) and 3-digit grouped integers using one
+  /// consistent separator (`1,000`, `1.000`, `1 000`, `1'000`, `1,000,000`).
+  /// Rejects fractional amounts (`1,5`, `1.5`) and malformed grouping (`1,00`,
+  /// `000,123`, `1,000.000`).
+  static int? parseSats(String input) {
+    final trimmed = input.trim();
+    if (trimmed.isEmpty) return null;
+
+    var sign = '';
+    var body = trimmed;
+    if (body.startsWith('+') || body.startsWith('-')) {
+      sign = body[0];
+      body = body.substring(1);
+    }
+    if (body.isEmpty) return null;
+
+    if (_plainInteger.hasMatch(body)) {
+      return int.tryParse('$sign$body');
+    }
+
+    if (_groupedSats.hasMatch(body)) {
+      final digitsOnly = body.replaceAll(RegExp(r"[^\d]"), '');
+      return int.tryParse('$sign$digitsOnly');
+    }
+
+    return null;
+  }
+
+  /// Parses a fiat [input] into a finite [double], or returns `null` if
+  /// malformed.
   ///
   /// When [locale] is provided (e.g. `'es'`, `'de'`, `'en'`), its decimal
-  /// separator is used to disambiguate inputs like `'1,000'` (1.0 in comma-
-  /// decimal locales vs 1000.0 in dot-decimal locales).
+  /// separator is used to disambiguate inputs like `'1,000'` (`1.0` in
+  /// comma-decimal locales vs `1000.0` in dot-decimal locales). A lone `.` is
+  /// always treated as a decimal separator (e.g. `'1.000'` -> `1.0` in `'es'`).
   static double? parse(String input, {String? locale}) {
     final trimmed = input.trim();
     if (trimmed.isEmpty) return null;
@@ -36,7 +88,12 @@ class LocalizedNumberParser {
     }
 
     final body = rawBody;
-    if (body.isEmpty || !_validChars.hasMatch(body) || body == '.' || body == ',') {
+    if (body.isEmpty ||
+        !_validChars.hasMatch(body) ||
+        body == '.' ||
+        body == ',' ||
+        body.endsWith('.') ||
+        body.endsWith(',')) {
       return null;
     }
 
@@ -72,7 +129,7 @@ class LocalizedNumberParser {
         final fracPart = parts[1];
         final isAmbiguousThousands =
             intPart.isNotEmpty &&
-            intPart != '0' &&
+            !intPart.startsWith('0') &&
             intPart.length <= 3 &&
             fracPart.length == 3;
         if (isAmbiguousThousands && !_localeUsesCommaDecimal(locale)) {
@@ -102,7 +159,11 @@ class LocalizedNumberParser {
   static bool _isValidGroupedInteger(String value, String groupSep) {
     if (value.isEmpty) return false;
     final groups = value.split(groupSep);
-    if (groups.first.isEmpty || groups.first.length > 3) return false;
+    if (groups.first.isEmpty ||
+        groups.first.length > 3 ||
+        groups.first.startsWith('0')) {
+      return false;
+    }
     for (var i = 1; i < groups.length; i++) {
       if (groups[i].length != 3) return false;
     }
