@@ -156,6 +156,7 @@
   "payment_result_fee_label": "Frais",
   "payment_result_time_label": "Date et heure",
   "payment_result_done_button": "Terminé",
+  "payment_received_title": "Paiement reçu !",
   "payment_result_receipt_caption": "Reçu de paiement",
   "payment_error_unknown": "Erreur inconnue ({code})",
   

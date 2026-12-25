@@ -4,12 +4,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' show DateFormat;
-import 'package:provider/provider.dart';
 
 import '../core/utils/sats_formatter.dart';
 import '../l10n/generated/app_localizations.dart';
-import '../providers/theme_provider.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/payment_celebration.dart';
 
 enum PaymentResultStatus {
   completed,
@@ -103,10 +102,6 @@ class PaymentResultScreen extends StatefulWidget {
 
 class _PaymentResultScreenState extends State<PaymentResultScreen>
     with SingleTickerProviderStateMixin {
-  // "Paid" is the same green in every theme so it is recognized at a
-  // glance; not a themable surface.
-  static const Color _paidGreen = Color(0xFF4ADE80);
-
   // The receipt is paper in every theme; not a themable surface.
   static const Color _paper = Color(0xFFFAF8F2);
   static const Color _paperInk = Color(0xFF16181D);
@@ -124,7 +119,7 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
   late final Animation<double> _sparkProgress;
   late final Animation<Offset> _receiptSlide;
   late final Animation<double> _doneFade;
-  late final List<_Spark> _sparks;
+  late final List<Spark> _sparks;
 
   late PaymentResultStatus _status = widget.status;
   late int? _feeMsat = widget.feeMsat;
@@ -166,7 +161,7 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
         .animate(interval(0.38, 0.86, Curves.easeOutCubic));
     _doneFade = interval(0.80, 1.0, Curves.easeOut);
 
-    _sparks = _buildSparks();
+    _sparks = buildSparkBurst();
     _controller.addListener(_onTick);
     _controller.addStatusListener((status) {
       // Once Done has appeared it stays, even if the result replays.
@@ -182,7 +177,7 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
     if (_started) return;
     _started = true;
 
-    _isPizzaDay = widget.isPizzaDay ?? _detectPizzaDay(context);
+    _isPizzaDay = widget.isPizzaDay ?? isPizzaDayTheme(context);
 
     if (_isCompleted) {
       HapticFeedback.heavyImpact();
@@ -262,32 +257,6 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
     }
   }
 
-  List<_Spark> _buildSparks() {
-    final random = math.Random(7);
-    const count = 26;
-    return List<_Spark>.generate(count, (i) {
-      final angle =
-          (i / count) * 2 * math.pi + (random.nextDouble() - 0.5) * 0.3;
-      return _Spark(
-        angle: angle,
-        distance: 78 + random.nextDouble() * 112,
-        delay: random.nextDouble() * 0.18,
-        size: 2.4 + random.nextDouble() * 2.0,
-        isStreak: i.isEven,
-        colorIndex: i % 4,
-      );
-    });
-  }
-
-  bool _detectPizzaDay(BuildContext context) {
-    try {
-      return Provider.of<ThemeProvider?>(context, listen: false)?.current ==
-          AppTheme.pizzaday;
-    } on ProviderNotFoundException {
-      return false;
-    }
-  }
-
   void _handleDone() {
     if (widget.onDone != null) {
       widget.onDone!();
@@ -320,13 +289,6 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
     return '${value.substring(0, 12)}...${value.substring(value.length - 8)}';
   }
 
-  /// Dark ink or white, whichever reads better on [background].
-  Color _inkOn(Color background) {
-    return background.computeLuminance() > 0.2
-        ? Color.lerp(background, Colors.black, 0.8)!
-        : Colors.white;
-  }
-
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -334,11 +296,11 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
     final media = MediaQuery.of(context);
 
     final bandColor = switch (_status) {
-      PaymentResultStatus.completed => _paidGreen,
+      PaymentResultStatus.completed => kPaidGreen,
       PaymentResultStatus.pending => t.statusWarning,
       PaymentResultStatus.failed => t.statusUnhealthy,
     };
-    final bandInk = _inkOn(bandColor);
+    final bandInk = inkOn(bandColor);
 
     return PopScope(
       canPop: false,
@@ -461,7 +423,7 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
                     child: IgnorePointer(
                       child: CustomPaint(
                         key: const ValueKey('payment-result-sparks'),
-                        painter: _SparkBurstPainter(
+                        painter: SparkBurstPainter(
                           sparks: _sparks,
                           progress: _sparkProgress,
                           colors: [
@@ -485,7 +447,7 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
                     child: _isCompleted
                         ? CustomPaint(
                             size: Size.infinite,
-                            painter: _CheckPainter(
+                            painter: CheckPainter(
                               progress: _checkDraw,
                               color: bandInk,
                             ),
@@ -795,141 +757,6 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
         ),
       ),
     );
-  }
-}
-
-class _Spark {
-  const _Spark({
-    required this.angle,
-    required this.distance,
-    required this.delay,
-    required this.size,
-    required this.isStreak,
-    required this.colorIndex,
-  });
-
-  final double angle;
-  final double distance;
-  final double delay;
-  final double size;
-  final bool isStreak;
-  final int colorIndex;
-}
-
-/// One-shot burst of sparks flying radially out of the check badge. Paints
-/// outside its own bounds on purpose; it is sized to the badge so its centre
-/// is the burst origin.
-class _SparkBurstPainter extends CustomPainter {
-  _SparkBurstPainter({
-    required this.sparks,
-    required this.progress,
-    required this.colors,
-    required this.isPizzaDay,
-  }) : super(repaint: progress);
-
-  final List<_Spark> sparks;
-  final Animation<double> progress;
-  final List<Color> colors;
-  final bool isPizzaDay;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final value = progress.value;
-    if (value <= 0 || value >= 1) return;
-
-    final center = size.center(Offset.zero);
-    for (var i = 0; i < sparks.length; i++) {
-      final spark = sparks[i];
-      // Pizza Day flies fewer, larger particles.
-      if (isPizzaDay && i % 3 != 0) continue;
-
-      final local = ((value - spark.delay) / (1 - spark.delay)).clamp(0.0, 1.0);
-      if (local <= 0) continue;
-
-      final eased = Curves.easeOutCubic.transform(local);
-      final alpha = local < 0.55 ? 1.0 : 1.0 - (local - 0.55) / 0.45;
-      if (alpha <= 0) continue;
-
-      final direction = Offset(math.cos(spark.angle), math.sin(spark.angle));
-      final travel = spark.distance * (0.3 + 0.7 * eased);
-      final position = center + direction * travel;
-
-      if (isPizzaDay) {
-        _paintPizza(canvas, position, spark.size * 7, alpha);
-        continue;
-      }
-
-      final paint = Paint()
-        ..color = colors[spark.colorIndex % colors.length]
-            .withValues(alpha: alpha)
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = spark.size;
-
-      if (spark.isStreak) {
-        final tail = position - direction * (spark.size * 4.5 * (1 - local * 0.6));
-        canvas.drawLine(tail, position, paint);
-      } else {
-        canvas.drawCircle(position, spark.size, paint);
-      }
-    }
-  }
-
-  void _paintPizza(Canvas canvas, Offset position, double size, double alpha) {
-    final painter = TextPainter(
-      text: TextSpan(text: '🍕', style: TextStyle(fontSize: size)),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    final origin = position - Offset(painter.width / 2, painter.height / 2);
-    canvas.saveLayer(
-      origin & painter.size,
-      Paint()..color = Colors.white.withValues(alpha: alpha),
-    );
-    painter.paint(canvas, origin);
-    canvas.restore();
-    painter.dispose();
-  }
-
-  @override
-  bool shouldRepaint(covariant _SparkBurstPainter oldDelegate) {
-    return oldDelegate.isPizzaDay != isPizzaDay ||
-        oldDelegate.colors.length != colors.length ||
-        oldDelegate.colors.first != colors.first;
-  }
-}
-
-/// Check mark drawn stroke by stroke.
-class _CheckPainter extends CustomPainter {
-  _CheckPainter({required this.progress, required this.color})
-      : super(repaint: progress);
-
-  final Animation<double> progress;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final value = progress.value;
-    if (value <= 0) return;
-
-    final path = Path()
-      ..moveTo(size.width * 0.27, size.height * 0.53)
-      ..lineTo(size.width * 0.43, size.height * 0.68)
-      ..lineTo(size.width * 0.73, size.height * 0.36);
-
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * 0.085
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    for (final metric in path.computeMetrics()) {
-      canvas.drawPath(metric.extractPath(0, metric.length * value), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _CheckPainter oldDelegate) {
-    return oldDelegate.color != color;
   }
 }
 

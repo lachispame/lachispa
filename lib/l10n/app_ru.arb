@@ -156,6 +156,7 @@
   "payment_result_fee_label": "Комиссия",
   "payment_result_time_label": "Дата и время",
   "payment_result_done_button": "Готово",
+  "payment_received_title": "Платёж получен!",
   "payment_result_receipt_caption": "Квитанция об оплате",
   "payment_error_unknown": "Неизвестная ошибка ({code})",
   

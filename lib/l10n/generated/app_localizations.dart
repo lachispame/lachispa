@@ -1200,6 +1200,12 @@ abstract class AppLocalizations {
   /// **'Listo'**
   String get payment_result_done_button;
 
+  /// No description provided for @payment_received_title.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Pago recibido!'**
+  String get payment_received_title;
+
   /// No description provided for @payment_result_receipt_caption.
   ///
   /// In es, this message translates to:
