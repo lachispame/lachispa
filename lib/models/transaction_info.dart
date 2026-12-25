@@ -68,17 +68,21 @@ class TransactionInfo {
   bool get isOutgoing => type == TransactionType.outgoing;
 
   String get formattedDate {
-    final now = DateTime.now();
-    final difference = now.difference(timestamp);
-    
-    if (difference.inDays == 0) {
-      return 'Today ${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}';
-    } else if (difference.inDays == 1) {
-      return 'Yesterday ${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}';
-    } else if (difference.inDays < 7) {
-      return '${difference.inDays} days ago';
+    final now = DateTime.now().toLocal();
+    final local = timestamp.toLocal();
+    final today = DateTime(now.year, now.month, now.day);
+    final txDay = DateTime(local.year, local.month, local.day);
+    final differenceInDays = today.difference(txDay).inDays;
+    final time = '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+
+    if (differenceInDays == 0) {
+      return 'Today $time';
+    } else if (differenceInDays == 1) {
+      return 'Yesterday $time';
+    } else if (differenceInDays > 1 && differenceInDays < 7) {
+      return '$differenceInDays days ago';
     } else {
-      return '${timestamp.day}/${timestamp.month}/${timestamp.year}';
+      return '${local.day}/${local.month}/${local.year}';
     }
   }
 

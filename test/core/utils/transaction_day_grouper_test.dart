@@ -90,6 +90,81 @@ void main() {
       expect(outHeaders.single.isFirstGroup, isTrue);
     });
 
+    test('groups UTC timestamps by their local calendar day', () {
+      final instants = [
+        DateTime.utc(2026, 12, 22, 0, 30),
+        DateTime.utc(2026, 12, 22, 23, 30),
+      ];
+
+      for (final instant in instants) {
+        final local = instant.toLocal();
+        final groups = groupTransactionsByDay([
+          _tx(id: 'utc', timestamp: instant),
+        ]);
+
+        expect(
+          groups.single.localDay,
+          DateTime(local.year, local.month, local.day),
+        );
+        if (local.day != instant.day) {
+          expect(
+            groups.single.localDay,
+            isNot(DateTime(instant.year, instant.month, instant.day)),
+          );
+        }
+      }
+    });
+
+    test('handles year and month boundaries for Yesterday', () {
+      expect(
+        formatTransactionDayHeader(
+          localDay: DateTime(2026, 12, 31),
+          now: DateTime(2027, 1, 1),
+          todayLabel: 'Today',
+          yesterdayLabel: 'Yesterday',
+          locale: 'en',
+        ),
+        'Yesterday',
+      );
+      expect(
+        formatTransactionDayHeader(
+          localDay: DateTime(2026, 11, 30),
+          now: DateTime(2026, 12, 1),
+          todayLabel: 'Today',
+          yesterdayLabel: 'Yesterday',
+          locale: 'en',
+        ),
+        'Yesterday',
+      );
+    });
+
+    test('formats an older date in Spanish', () {
+      expect(
+        formatTransactionDayHeader(
+          localDay: DateTime(2026, 12, 10),
+          now: DateTime(2026, 12, 22),
+          todayLabel: 'Hoy',
+          yesterdayLabel: 'Ayer',
+          locale: 'es',
+        ),
+        '10 dic 2026',
+      );
+    });
+
+    test('falls back to a formatted date for an invalid locale', () {
+      final result = formatTransactionDayHeader(
+        localDay: DateTime(2026, 12, 10),
+        now: DateTime(2026, 12, 22),
+        todayLabel: 'Today',
+        yesterdayLabel: 'Yesterday',
+        locale: 'xx-invalid',
+      );
+
+      expect(result, isNotEmpty);
+      expect(result, contains('2026'));
+      expect(result, isNot(anyOf('Today', 'Yesterday')));
+    });
+
     test('formats Today, Yesterday, and older localized dates', () {
       final now = DateTime(2026, 12, 22, 14, 0);
 
