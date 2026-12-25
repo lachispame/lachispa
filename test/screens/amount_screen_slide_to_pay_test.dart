@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lachispa/l10n/generated/app_localizations.dart';
@@ -10,15 +12,46 @@ import 'package:lachispa/theme/themes.dart';
 import 'package:lachispa/widgets/slide_to_pay.dart';
 import 'package:provider/provider.dart';
 
-Widget _wrapAmountScreen(Widget child, {Locale locale = const Locale('es')}) {
+class _FakeCurrencySettingsProvider extends CurrencySettingsProvider {
+  _FakeCurrencySettingsProvider(this._onConvert);
+
+  final Future<String> Function(int sats, String currencyCode) _onConvert;
+  int conversionCalls = 0;
+
+  @override
+  List<String> get displaySequence => const ['sats', 'USD'];
+
+  @override
+  Future<void> updateServerUrl(String? serverUrl) async {}
+
+  @override
+  Future<void> loadExchangeRates({bool forceRefresh = false}) async {}
+
+  @override
+  Future<String> convertSatsToFiat(int sats, String currencyCode) {
+    conversionCalls++;
+    return _onConvert(sats, currencyCode);
+  }
+}
+
+Widget _wrapAmountScreen(
+  Widget child, {
+  Locale locale = const Locale('es'),
+  CurrencySettingsProvider? currencyProvider,
+}) {
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<AuthProvider>(
         create: (_) => AuthProvider(AuthService()),
       ),
-      ChangeNotifierProvider<CurrencySettingsProvider>(
-        create: (_) => CurrencySettingsProvider(),
-      ),
+      if (currencyProvider != null)
+        ChangeNotifierProvider<CurrencySettingsProvider>.value(
+          value: currencyProvider,
+        )
+      else
+        ChangeNotifierProvider<CurrencySettingsProvider>(
+          create: (_) => CurrencySettingsProvider(),
+        ),
     ],
     child: MaterialApp(
       theme: chispaTheme(),
@@ -152,6 +185,70 @@ void main() {
         expect(find.textContaining('SEND'), findsNothing);
 
         await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'sliding past 85% in fiat mode locks SlideToPay immediately even if C is pressed during conversion',
+      (tester) async {
+        tester.view.physicalSize = const Size(1400, 2400);
+        tester.view.devicePixelRatio = 2.0; // 700 x 1200 mobile (< 768)
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final completer = Completer<String>();
+        final currencyProvider = _FakeCurrencySettingsProvider(
+          (_, __) => completer.future,
+        );
+
+        await tester.pumpWidget(
+          _wrapAmountScreen(
+            const AmountScreen(
+              destination: 'alice@example.com',
+              destinationType: 'lightning_address',
+            ),
+            locale: const Locale('es'),
+            currencyProvider: currencyProvider,
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        // Switch to USD and enter "1".
+        await tester.tap(find.text('sats'));
+        await tester.pump();
+        await tester.tap(find.text('1'));
+        await tester.pump();
+
+        // Drag SlideToPay past 85% and release.
+        final slideFinder = find.byType(SlideToPay);
+        await tester.ensureVisible(slideFinder);
+        await tester.pump();
+        final rect = tester.getRect(slideFinder);
+        await tester.dragFrom(
+          Offset(rect.left + 28, rect.center.dy),
+          Offset(rect.width, 0),
+        );
+        await tester.pump();
+
+        // Must immediately be loading while fiat conversion is in flight.
+        expect(tester.widget<SlideToPay>(slideFinder).isLoading, isTrue);
+        expect(currencyProvider.conversionCalls, 1);
+
+        // Pressing C during conversion must NOT unlock and allow a second send.
+        await tester.tap(find.text('C'));
+        await tester.pump();
+        expect(tester.widget<SlideToPay>(slideFinder).isLoading, isTrue);
+
+        // Complete conversion with huge rate -> 0 sats -> invalid_amount_error
+        // and control unlocks cleanly via finally.
+        completer.complete('1000000000000');
+        await tester.pumpAndSettle();
+
+        expect(tester.widget<SlideToPay>(slideFinder).isLoading, isFalse);
+        expect(currencyProvider.conversionCalls, 1);
       },
     );
   });

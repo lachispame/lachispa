@@ -325,44 +325,53 @@ class _AmountScreenState extends State<AmountScreen> {
 
   Future<void> _processPayment() async {
     if (_isProcessingPayment) return;
-    
-    print('[AMOUNT_SCREEN] === STARTING PAYMENT PROCESS ===');
-    print('[AMOUNT_SCREEN] Amount: $_amount $_selectedCurrency');
-    print('[AMOUNT_SCREEN] Cached sats: $_cachedSatsAmount');
-    
-    // ALWAYS recalculate sats amount for payment to ensure accuracy
-    // Cache is only for display, payment must use fresh calculation
-    final satsAmount = await _getAmountInSats();
-    
-    print('[AMOUNT_SCREEN] Final sats amount for payment: $satsAmount');
-    
-    if (satsAmount <= 0) {
-      print('[AMOUNT_SCREEN] Invalid sats amount: $satsAmount');
-      _showErrorSnackBar(AppLocalizations.of(context)!.invalid_amount_error);
-      return;
-    }
 
     setState(() {
       _isProcessingPayment = true;
     });
 
+    var leavingScreen = false;
     try {
+      print('[AMOUNT_SCREEN] === STARTING PAYMENT PROCESS ===');
+      print('[AMOUNT_SCREEN] Amount: $_amount $_selectedCurrency');
+      print('[AMOUNT_SCREEN] Cached sats: $_cachedSatsAmount');
+
+      // ALWAYS recalculate sats amount for payment to ensure accuracy
+      // Cache is only for display, payment must use fresh calculation
+      final satsAmount = await _getAmountInSats();
+
+      if (!mounted) return;
+
+      print('[AMOUNT_SCREEN] Final sats amount for payment: $satsAmount');
+
+      if (satsAmount <= 0) {
+        print('[AMOUNT_SCREEN] Invalid sats amount: $satsAmount');
+        _showErrorSnackBar(AppLocalizations.of(context).invalid_amount_error);
+        return;
+      }
+
       // Process payment based on destination type (LNURL vs Lightning Address)
       print('[AMOUNT_SCREEN] Processing payment with $satsAmount sats');
-      
+
       if (widget.destinationType == 'bolt11') {
         await _processBolt11Payment(satsAmount);
       } else if (widget.destinationType == 'lnurl') {
-        await _processLNURLPayment(satsAmount);
+        leavingScreen = await _processLNURLPayment(satsAmount);
       } else if (widget.destinationType == 'lightning_address') {
-        await _processLightningAddressPayment(satsAmount);
+        leavingScreen = await _processLightningAddressPayment(satsAmount);
       }
     } catch (e) {
-      _showErrorSnackBar('${AppLocalizations.of(context)!.send_error_prefix}$e');
+      if (mounted) {
+        _showErrorSnackBar(
+          '${AppLocalizations.of(context).send_error_prefix}$e',
+        );
+      }
     } finally {
-      setState(() {
-        _isProcessingPayment = false;
-      });
+      if (mounted && !leavingScreen) {
+        setState(() {
+          _isProcessingPayment = false;
+        });
+      }
     }
   }
 
@@ -384,7 +393,7 @@ class _AmountScreenState extends State<AmountScreen> {
     }
   }
 
-  Future<void> _processLNURLPayment(int satsAmount) async {
+  Future<bool> _processLNURLPayment(int satsAmount) async {
     try {
       print('[AMOUNT_SCREEN] Processing LNURL payment: ${widget.destination}');
       print('[AMOUNT_SCREEN] Amount: $satsAmount sats');
@@ -394,17 +403,17 @@ class _AmountScreenState extends State<AmountScreen> {
       final walletProvider = context.read<WalletProvider>();
       
       if (authProvider.sessionData == null) {
-        throw Exception(AppLocalizations.of(context)!.invalid_session_error);
+        throw Exception(AppLocalizations.of(context).invalid_session_error);
       }
       
       if (walletProvider.primaryWallet == null) {
-        throw Exception(AppLocalizations.of(context)!.no_wallet_error);
+        throw Exception(AppLocalizations.of(context).no_wallet_error);
       }
       
       final session = authProvider.sessionData!;
       final wallet = walletProvider.primaryWallet!;
       
-      _showSuccessSnackBar(AppLocalizations.of(context)!.send_title);
+      _showSuccessSnackBar(AppLocalizations.of(context).send_title);
       
       // Send payment directly to LNURL using LNBits
       final paymentResult = await _invoiceService.sendPaymentToLNURL(
@@ -414,6 +423,8 @@ class _AmountScreenState extends State<AmountScreen> {
         amountSats: satsAmount,
         comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
       );
+
+      if (!mounted) return false;
       
       // Only the status is logged; the response carries payment secrets.
       print(
@@ -422,14 +433,14 @@ class _AmountScreenState extends State<AmountScreen> {
       );
       
       // Check payment status from response to provide appropriate user feedback
-      final paymentStatus = paymentResult['status']?.toString()?.toLowerCase() ?? 'unknown';
+      final paymentStatus = paymentResult['status']?.toString().toLowerCase() ?? 'unknown';
       final isPending = paymentStatus == 'pending';
       final isSuccess = paymentStatus == 'complete' || paymentStatus == 'settled' || paymentStatus == 'paid';
 
       if (isPending) {
-        _showPendingSnackBar(AppLocalizations.of(context)!.pending_label);
+        _showPendingSnackBar(AppLocalizations.of(context).pending_label);
       } else if (isSuccess) {
-        _showSuccessSnackBar(AppLocalizations.of(context)!.payment_success);
+        _showSuccessSnackBar(AppLocalizations.of(context).payment_success);
       } else {
         _showSuccessSnackBar('Pago LNURL enviado! Estado: $paymentStatus');
       }
@@ -437,13 +448,14 @@ class _AmountScreenState extends State<AmountScreen> {
       // Wait for user to see success message before navigation
       await Future.delayed(const Duration(seconds: 2));
       
-      if (mounted) {
-        // Navigate back to home, skipping send screen
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
+      if (!mounted) return false;
+      // Navigate back to home, skipping send screen
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      return true;
       
     } catch (e) {
       print('[AMOUNT_SCREEN] Error processing LNURL: $e');
+      if (!mounted) return false;
       
       // Show specific error message to user based on error type
       String errorMessage = 'Error procesando pago LNURL';
@@ -463,10 +475,11 @@ class _AmountScreenState extends State<AmountScreen> {
       }
       
       _showErrorSnackBar(errorMessage);
+      return false;
     }
   }
 
-  Future<void> _processLightningAddressPayment(int satsAmount) async {
+  Future<bool> _processLightningAddressPayment(int satsAmount) async {
     try {
       print('[AMOUNT_SCREEN] Processing Lightning Address payment: ${widget.destination}');
       print('[AMOUNT_SCREEN] Amount: $satsAmount sats');
@@ -476,17 +489,17 @@ class _AmountScreenState extends State<AmountScreen> {
       final walletProvider = context.read<WalletProvider>();
       
       if (authProvider.sessionData == null) {
-        throw Exception(AppLocalizations.of(context)!.invalid_session_error);
+        throw Exception(AppLocalizations.of(context).invalid_session_error);
       }
       
       if (walletProvider.primaryWallet == null) {
-        throw Exception(AppLocalizations.of(context)!.no_wallet_error);
+        throw Exception(AppLocalizations.of(context).no_wallet_error);
       }
       
       final session = authProvider.sessionData!;
       final wallet = walletProvider.primaryWallet!;
       
-      _showSuccessSnackBar(AppLocalizations.of(context)!.send_title);
+      _showSuccessSnackBar(AppLocalizations.of(context).send_title);
       
       // Send payment directly to Lightning Address using LNBits
       final paymentResult = await _invoiceService.sendPaymentToLightningAddress(
@@ -496,6 +509,8 @@ class _AmountScreenState extends State<AmountScreen> {
         amountSats: satsAmount,
         comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
       );
+
+      if (!mounted) return false;
       
       // Only the status is logged; the response carries payment secrets.
       print(
@@ -504,14 +519,14 @@ class _AmountScreenState extends State<AmountScreen> {
       );
       
       // Check payment status from response to provide appropriate user feedback
-      final paymentStatus = paymentResult['status']?.toString()?.toLowerCase() ?? 'unknown';
+      final paymentStatus = paymentResult['status']?.toString().toLowerCase() ?? 'unknown';
       final isPending = paymentStatus == 'pending';
       final isSuccess = paymentStatus == 'complete' || paymentStatus == 'settled' || paymentStatus == 'paid';
 
       if (isPending) {
-        _showPendingSnackBar(AppLocalizations.of(context)!.pending_label);
+        _showPendingSnackBar(AppLocalizations.of(context).pending_label);
       } else if (isSuccess) {
-        _showSuccessSnackBar(AppLocalizations.of(context)!.payment_success);
+        _showSuccessSnackBar(AppLocalizations.of(context).payment_success);
       } else {
         _showSuccessSnackBar('Pago Lightning Address enviado! Estado: $paymentStatus');
       }
@@ -519,13 +534,14 @@ class _AmountScreenState extends State<AmountScreen> {
       // Wait for user to see success message before navigation
       await Future.delayed(const Duration(seconds: 2));
       
-      if (mounted) {
-        // Navigate back to home, skipping send screen
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
+      if (!mounted) return false;
+      // Navigate back to home, skipping send screen
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      return true;
       
     } catch (e) {
       print('[AMOUNT_SCREEN] Error processing Lightning Address: $e');
+      if (!mounted) return false;
       
       // Show specific error message to user based on error type
       String errorMessage = 'Error procesando pago';
@@ -545,6 +561,7 @@ class _AmountScreenState extends State<AmountScreen> {
       }
       
       _showErrorSnackBar(errorMessage);
+      return false;
     }
   }
 
@@ -966,7 +983,6 @@ class _AmountScreenState extends State<AmountScreen> {
                               isLoading: _isProcessingPayment,
                               isDisabled: (double.tryParse(_amount) ?? 0) <= 0,
                               useButtonFallback: !isMobile,
-                              height: 64,
                               onConfirm: _processPayment,
                             )
                           else
@@ -982,6 +998,12 @@ class _AmountScreenState extends State<AmountScreen> {
                                       ? t.accentSolid
                                       : t.surface,
                                   foregroundColor: t.accentForeground,
+                                  disabledBackgroundColor: _isProcessingPayment
+                                      ? t.accentSolid
+                                      : t.surface,
+                                  disabledForegroundColor: _isProcessingPayment
+                                      ? t.accentForeground
+                                      : t.textPrimary.withValues(alpha: 0.4),
                                   elevation: (double.tryParse(_amount) ?? 0) > 0 ? 8 : 0,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(16),
