@@ -597,6 +597,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get payment_result_done_button => 'Fertig';
 
   @override
+  String get payment_result_receipt_caption => 'Zahlungsbeleg';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Unbekannter Fehler ($code)';
   }
@@ -1231,4 +1234,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get slide_to_pay => 'Zum Bezahlen wischen';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Senden: $amount';
+  }
 }

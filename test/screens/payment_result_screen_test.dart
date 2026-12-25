@@ -4,25 +4,67 @@ import 'package:lachispa/l10n/generated/app_localizations.dart';
 import 'package:lachispa/screens/payment_result_screen.dart';
 import 'package:lachispa/theme/themes.dart';
 
-Widget _wrap(Widget child, {ThemeData? theme}) {
+Widget _wrap(Widget child, {ThemeData? theme, bool disableAnimations = false}) {
   return MaterialApp(
     locale: const Locale('en'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     theme: theme ?? chispaTheme(),
+    builder: (context, app) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(disableAnimations: disableAnimations),
+      child: app!,
+    ),
     home: child,
   );
 }
 
+const _sparksKey = ValueKey('payment-result-sparks');
+const _receiptKey = ValueKey('payment-result-receipt');
+const _bandKey = ValueKey('payment-result-band');
+
+Color _bandColor(WidgetTester tester) {
+  final band = tester.widget<Container>(find.byKey(_bandKey));
+  return (band.decoration! as BoxDecoration).color!;
+}
+
 void main() {
-  testWidgets('completed state shows celebratory check, sparks, summary, and Done CTA', (tester) async {
+  group('PaymentResultStatus.fromLnbits', () {
+    test('celebrates only explicit success values', () {
+      for (final status in ['success', 'complete', 'settled', 'paid', 'SUCCESS']) {
+        expect(
+          PaymentResultStatus.fromLnbits(status),
+          PaymentResultStatus.completed,
+          reason: status,
+        );
+      }
+    });
+
+    test('treats pending, missing and unrecognized values as pending', () {
+      for (final status in ['pending', null, 'unknown', '', 42]) {
+        expect(
+          PaymentResultStatus.fromLnbits(status),
+          PaymentResultStatus.pending,
+          reason: '$status',
+        );
+      }
+    });
+
+    test('reports failed as no result to show', () {
+      expect(PaymentResultStatus.fromLnbits('failed'), isNull);
+      expect(PaymentResultStatus.fromLnbits('FAILED'), isNull);
+    });
+  });
+
+  testWidgets('completed state shows green band, sparks and a printed receipt',
+      (tester) async {
     var donePressed = false;
     await tester.pumpWidget(
       _wrap(
         PaymentResultScreen(
           status: PaymentResultStatus.completed,
-          amountSats: 2500,
-          fiatEquivalent: '≈ 2.10 USD',
+          amountSats: 21000,
+          fiatEquivalent: '12.60 USD',
           description: 'Coffee at LaChispa',
           destination: '03abcdef1234567890abcdef1234567890',
           feeMsat: -2000,
@@ -32,29 +74,28 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
 
-    // Post-frame callback starts the bounded spark burst
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-
+    expect(_bandColor(tester), chispaTokens.statusHealthy);
     expect(find.text('Payment sent!'), findsOneWidget);
     expect(find.text('Your Lightning payment is complete.'), findsOneWidget);
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-    expect(find.byKey(const ValueKey('payment-result-sparks')), findsOneWidget);
-    expect(find.text('2500 sats'), findsOneWidget);
-    expect(find.text('≈ 2.10 USD'), findsOneWidget);
+    expect(find.byKey(_sparksKey), findsOneWidget);
+    expect(find.byKey(_receiptKey), findsOneWidget);
+    expect(find.text('PAYMENT RECEIPT'), findsOneWidget);
+    expect(find.text('21,000 sats'), findsOneWidget);
+    expect(find.text('12.60 USD'), findsOneWidget);
     expect(find.text('Coffee at LaChispa'), findsOneWidget);
+    expect(find.text('03abcdef1234...34567890'), findsOneWidget);
     expect(find.text('2 sats'), findsOneWidget);
+    expect(find.text('21/12/2026 · 10:30'), findsOneWidget);
 
     await tester.tap(find.text('Done'));
     await tester.pump();
     expect(donePressed, isTrue);
-
-    // Bounded celebration stops cleanly with no pending timers
-    await tester.pumpAndSettle(const Duration(seconds: 3));
   });
 
-  testWidgets('completed state preserves millisatoshi precision for fractional fees', (tester) async {
+  testWidgets('keeps millisatoshi precision for fractional fees',
+      (tester) async {
     await tester.pumpWidget(
       _wrap(
         PaymentResultScreen(
@@ -67,14 +108,33 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
 
-    await tester.pump();
     expect(find.text('1.234 sats'), findsOneWidget);
-
-    await tester.pumpAndSettle(const Duration(seconds: 3));
   });
 
-  testWidgets('completed state on Pizza Day renders pizza particles', (tester) async {
+  testWidgets('omits optional rows that were not provided', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        PaymentResultScreen(
+          status: PaymentResultStatus.completed,
+          amountSats: 1000,
+          description: '   ',
+          timestamp: DateTime(2026, 12, 21, 10, 30),
+          isPizzaDay: false,
+          onDone: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Description'), findsNothing);
+    expect(find.text('Destination'), findsNothing);
+    expect(find.text('Fee'), findsNothing);
+    expect(find.text('Date & time'), findsOneWidget);
+  });
+
+  testWidgets('completed state renders on Pizza Day', (tester) async {
     await tester.pumpWidget(
       _wrap(
         PaymentResultScreen(
@@ -87,20 +147,18 @@ void main() {
         theme: pizzaDayTheme(),
       ),
     );
-
+    // Mid-burst frame: the pizza particles are being painted.
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(tester.takeException(), isNull);
 
-    expect(
-      find.byKey(const ValueKey('payment-result-pizza-sparks')),
-      findsOneWidget,
-    );
-    expect(find.byKey(const ValueKey('payment-result-sparks')), findsNothing);
-
-    await tester.pumpAndSettle(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(_bandColor(tester), pizzaDayTokens.statusHealthy);
+    expect(find.byKey(_sparksKey), findsOneWidget);
   });
 
-  testWidgets('pending state shows sober warning badge without sparks', (tester) async {
+  testWidgets('pending state is amber, without sparks or receipt caption',
+      (tester) async {
     var donePressed = false;
     await tester.pumpWidget(
       _wrap(
@@ -113,10 +171,9 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
 
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-
+    expect(_bandColor(tester), chispaTokens.statusWarning);
     expect(find.text('Payment pending'), findsOneWidget);
     expect(
       find.text(
@@ -125,15 +182,61 @@ void main() {
       findsOneWidget,
     );
     expect(find.byIcon(Icons.schedule_rounded), findsOneWidget);
-    expect(find.byKey(const ValueKey('payment-result-sparks')), findsNothing);
-    expect(
-      find.byKey(const ValueKey('payment-result-pizza-sparks')),
-      findsNothing,
-    );
-    expect(find.text('5000 sats'), findsOneWidget);
+    expect(find.byKey(_sparksKey), findsNothing);
+    expect(find.text('PAYMENT RECEIPT'), findsNothing);
+    expect(find.text('5,000 sats'), findsOneWidget);
 
     await tester.tap(find.text('Done'));
     await tester.pump();
     expect(donePressed, isTrue);
+  });
+
+  testWidgets('shows the receipt already printed when animations are disabled',
+      (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        PaymentResultScreen(
+          status: PaymentResultStatus.completed,
+          amountSats: 1000,
+          timestamp: DateTime(2026, 12, 21, 10, 30),
+          isPizzaDay: false,
+          onDone: () {},
+        ),
+        disableAnimations: true,
+      ),
+    );
+    // A single frame, no time elapsed.
+    await tester.pump();
+
+    expect(tester.hasRunningAnimations, isFalse);
+    final receiptTop = tester.getTopLeft(find.byKey(_receiptKey)).dy;
+    final bandBottom = tester.getBottomLeft(find.byKey(_bandKey)).dy;
+    expect(receiptTop, greaterThanOrEqualTo(bandBottom));
+  });
+
+  testWidgets('fits a small phone without overflowing', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _wrap(
+        PaymentResultScreen(
+          status: PaymentResultStatus.completed,
+          amountSats: 2100000000,
+          fiatEquivalent: '1,260,000.00 USD',
+          description:
+              'A very long description that wraps onto several lines of the receipt',
+          destination: 'someone-with-a-long-name@lachispa.me',
+          feeMsat: -123456,
+          timestamp: DateTime(2026, 12, 21, 10, 30),
+          isPizzaDay: false,
+          onDone: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
   });
 }

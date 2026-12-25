@@ -154,6 +154,7 @@
   "payment_result_fee_label": "Комиссия",
   "payment_result_time_label": "Дата и время",
   "payment_result_done_button": "Готово",
+  "payment_result_receipt_caption": "Квитанция об оплате",
   "payment_error_unknown": "Неизвестная ошибка ({code})",
   
   "confirm_payment_title": "Подтвердить платеж",
@@ -424,5 +425,6 @@
   "voucher_example_amount_hint": "Напр.: {amount}",
   "voucher_amount_range_values": "От {min} до {max} сатоши",
   "continue_button": "Продолжить",
-  "slide_to_pay": "Проведите для оплаты"
+  "slide_to_pay": "Проведите для оплаты",
+  "send_amount_button": "Отправить {amount}"
 }

@@ -585,6 +585,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get payment_result_done_button => 'Готово';
 
   @override
+  String get payment_result_receipt_caption => 'Квитанция об оплате';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Неизвестная ошибка ($code)';
   }
@@ -1204,4 +1207,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get slide_to_pay => 'Проведите для оплаты';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Отправить $amount';
+  }
 }

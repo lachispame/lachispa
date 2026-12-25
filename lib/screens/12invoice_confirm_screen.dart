@@ -125,41 +125,37 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
         '${paymentResult['status'] ?? 'unknown'}',
       );
 
-      // Update balance after payment is completed
-      await walletProvider.refreshPrimaryBalance(
-        serverUrl: session.serverUrl,
-      );
-
-      // The screen was left during the payment; the balance is already
-      // refreshed and there is nothing left to show here.
+      // The screen was left during the payment; there is nothing to show.
       if (!mounted) return;
 
-      // Check payment status from response and navigate to dedicated result screen
-      final paymentStatus =
-          paymentResult['status']?.toString().toLowerCase() ?? 'unknown';
-      final isPending = paymentStatus == 'pending';
-      final rawFee = paymentResult['fee'];
-      final feeMsat = rawFee is num ? rawFee.toInt() : null;
-      final paidAmountSats =
-          widget.overrideAmountSats ?? widget.decodedInvoice.amountSats;
-
-      if (mounted) {
-        leavingScreen = true;
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => PaymentResultScreen(
-              status: isPending
-                  ? PaymentResultStatus.pending
-                  : PaymentResultStatus.completed,
-              amountSats: paidAmountSats,
-              description: widget.decodedInvoice.description,
-              destination: widget.decodedInvoice.destination,
-              feeMsat: feeMsat,
-              timestamp: DateTime.now(),
-            ),
-          ),
-        );
+      final status = PaymentResultStatus.fromLnbits(paymentResult['status']);
+      if (status == null) {
+        _showErrorSnackBar(AppLocalizations.of(context)!.payment_error_server);
+        return;
       }
+
+      // Refresh in the background: the receipt must not wait for the network.
+      unawaited(
+        walletProvider
+            .refreshPrimaryBalance(serverUrl: session.serverUrl)
+            .catchError((Object _) {}),
+      );
+
+      final rawFee = paymentResult['fee'];
+      leavingScreen = true;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => PaymentResultScreen(
+            status: status,
+            amountSats:
+                widget.overrideAmountSats ?? widget.decodedInvoice.amountSats,
+            description: widget.decodedInvoice.description,
+            destination: widget.decodedInvoice.destination,
+            feeMsat: rawFee is num ? rawFee.toInt() : null,
+            timestamp: DateTime.now(),
+          ),
+        ),
+      );
 
     } catch (e) {
       print('[INVOICE_CONFIRM] Error sending payment: $e');
@@ -330,15 +326,19 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
                                   Center(
                                     child: Column(
                                       children: [
-                                        Text(
-                                          _displayAmount,
-                                          style: TextStyle(
-                                            fontSize: isMobile ? 36 : 48,
-                                            fontWeight: FontWeight.w700,
-                                            fontFeatures: const [FontFeature.tabularFigures()],
-                                            color: t.textPrimary,
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            _displayAmount,
+                                            maxLines: 1,
+                                            style: TextStyle(
+                                              fontSize: isMobile ? 36 : 48,
+                                              fontWeight: FontWeight.w700,
+                                              fontFeatures: const [FontFeature.tabularFigures()],
+                                              color: t.textPrimary,
+                                            ),
+                                            textAlign: TextAlign.center,
                                           ),
-                                          textAlign: TextAlign.center,
                                         ),
                                       ],
                                     ),

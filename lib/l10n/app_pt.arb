@@ -154,6 +154,7 @@
   "payment_result_fee_label": "Taxa",
   "payment_result_time_label": "Data e hora",
   "payment_result_done_button": "Concluído",
+  "payment_result_receipt_caption": "Comprovante de pagamento",
   "payment_error_unknown": "Erro desconhecido ({code})",
   
   "confirm_payment_title": "Confirmar Pagamento",
@@ -424,5 +425,6 @@
   "voucher_example_amount_hint": "Ex: {amount}",
   "voucher_amount_range_values": "De {min} a {max} sats",
   "continue_button": "Continuar",
-  "slide_to_pay": "Deslize para pagar"
+  "slide_to_pay": "Deslize para pagar",
+  "send_amount_button": "Enviar {amount}"
 }

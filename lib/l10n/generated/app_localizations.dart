@@ -1188,6 +1188,12 @@ abstract class AppLocalizations {
   /// **'Listo'**
   String get payment_result_done_button;
 
+  /// No description provided for @payment_result_receipt_caption.
+  ///
+  /// In es, this message translates to:
+  /// **'Comprobante de pago'**
+  String get payment_result_receipt_caption;
+
   /// No description provided for @payment_error_unknown.
   ///
   /// In es, this message translates to:
@@ -2267,6 +2273,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Desliza para pagar'**
   String get slide_to_pay;
+
+  /// Etiqueta del botón de envío con el monto en la pantalla de monto
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar {amount}'**
+  String send_amount_button(String amount);
 }
 
 class _AppLocalizationsDelegate

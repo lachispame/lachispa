@@ -1,21 +1,49 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 
+import '../core/utils/sats_formatter.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../providers/theme_provider.dart';
 import '../theme/app_tokens.dart';
-import 'deposit_spark_controller.dart';
 
-enum PaymentResultStatus { completed, pending }
+enum PaymentResultStatus {
+  completed,
+  pending;
 
-/// Dedicated confirmation screen shown after sending a Lightning payment.
+  /// Maps the `status` field of an LNbits payment response.
+  ///
+  /// Only an explicit success value celebrates. LNbits 1.x reports `success`
+  /// (`PaymentState`, verified against v1.7.1); `complete`, `settled` and
+  /// `paid` are kept for older servers. `failed` returns `null` so the caller
+  /// reports an error, and anything unrecognized is treated as still pending
+  /// rather than claimed as paid.
+  static PaymentResultStatus? fromLnbits(Object? rawStatus) {
+    final status = rawStatus?.toString().trim().toLowerCase();
+    switch (status) {
+      case 'success':
+      case 'complete':
+      case 'completed':
+      case 'settled':
+      case 'paid':
+        return PaymentResultStatus.completed;
+      case 'failed':
+        return null;
+      default:
+        return PaymentResultStatus.pending;
+    }
+  }
+}
+
+/// Receipt-style confirmation shown after sending a Lightning payment.
 ///
-/// Displays a celebratory state with a bounded particle burst (sparks or
-/// Pizza Day 🍕 particles) for [PaymentResultStatus.completed], or a calm
-/// warning state without particles for [PaymentResultStatus.pending].
+/// A status band drops from the top (success green with a drawn check and a
+/// short spark burst, or calm warning amber with a clock for pending
+/// payments) and a paper receipt with the payment details prints out from
+/// under it.
 class PaymentResultScreen extends StatefulWidget {
   const PaymentResultScreen({
     super.key,
@@ -45,18 +73,29 @@ class PaymentResultScreen extends StatefulWidget {
 }
 
 class _PaymentResultScreenState extends State<PaymentResultScreen>
-    with TickerProviderStateMixin {
-  late final AnimationController _badgeController;
-  late final Animation<double> _badgeScale;
-  late final Ticker _sparkTicker;
-  final DepositSparkController _sparkController = DepositSparkController(
-    maxDuration: const Duration(milliseconds: 2200),
-  );
+    with SingleTickerProviderStateMixin {
+  // The receipt is paper in every theme; not a themable surface.
+  static const Color _paper = Color(0xFFFAF8F2);
+  static const Color _paperInk = Color(0xFF16181D);
+  static const Color _paperInkMuted = Color(0xFF5E6168);
+  static const Color _paperRule = Color(0xFFB9B6AD);
 
-  bool _showSparks = false;
+  // Fractions of the entrance timeline at which the receipt "prints" a tick.
+  static const List<double> _printTicks = [0.48, 0.60, 0.72];
+
+  late final AnimationController _controller;
+  late final Animation<Offset> _bandSlide;
+  late final Animation<double> _badgeScale;
+  late final Animation<double> _checkDraw;
+  late final Animation<double> _titleFade;
+  late final Animation<double> _sparkProgress;
+  late final Animation<Offset> _receiptSlide;
+  late final Animation<double> _doneFade;
+  late final List<_Spark> _sparks;
+
   bool _isPizzaDay = false;
-  bool _celebrationStarted = false;
-  Duration _lastSparkElapsed = Duration.zero;
+  bool _started = false;
+  int _nextPrintTick = 0;
 
   bool get _isCompleted => widget.status == PaymentResultStatus.completed;
 
@@ -64,50 +103,78 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
   void initState() {
     super.initState();
 
-    _badgeController = AnimationController(
+    _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 520),
+      duration: const Duration(milliseconds: 2100),
     );
-    _badgeScale = CurvedAnimation(
-      parent: _badgeController,
-      curve: Curves.easeOutBack,
-    );
-    _sparkTicker = createTicker(_onSparkTick);
 
-    _badgeController.forward();
+    Animation<double> interval(double begin, double end, Curve curve) {
+      return CurvedAnimation(
+        parent: _controller,
+        curve: Interval(begin, end, curve: curve),
+      );
+    }
+
+    _bandSlide = Tween<Offset>(begin: const Offset(0, -1), end: Offset.zero)
+        .animate(interval(0.0, 0.22, Curves.easeOutCubic));
+    _badgeScale = interval(0.17, 0.38, Curves.easeOutBack);
+    _checkDraw = interval(0.26, 0.43, Curves.easeOut);
+    _titleFade = interval(0.28, 0.45, Curves.easeOut);
+    _sparkProgress = interval(0.30, 0.75, Curves.linear);
+    _receiptSlide = Tween<Offset>(begin: const Offset(0, -1), end: Offset.zero)
+        .animate(interval(0.38, 0.86, Curves.easeOutCubic));
+    _doneFade = interval(0.80, 1.0, Curves.easeOut);
+
+    _sparks = _buildSparks();
+    _controller.addListener(_onTick);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+
+    _isPizzaDay = widget.isPizzaDay ?? _detectPizzaDay(context);
 
     if (_isCompleted) {
       HapticFeedback.heavyImpact();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _startCelebration();
-        }
-      });
     } else {
       HapticFeedback.mediumImpact();
     }
+
+    // With "remove animations" enabled the receipt is shown already printed.
+    if (MediaQuery.of(context).disableAnimations) {
+      _nextPrintTick = _printTicks.length;
+      _controller.value = 1.0;
+    } else {
+      _controller.forward();
+    }
   }
 
-  void _startCelebration() {
-    if (_celebrationStarted || !_isCompleted || !mounted) return;
-    _celebrationStarted = true;
-
-    _isPizzaDay = widget.isPizzaDay ?? _detectPizzaDay(context);
-    final size = MediaQuery.of(context).size;
-
-    _sparkController.start(
-      screenSize: size,
-      isPizzaDay: _isPizzaDay,
-      onTimeout: _stopSparks,
-    );
-
-    if (!_sparkTicker.isActive) {
-      _lastSparkElapsed = Duration.zero;
-      _sparkTicker.start();
+  void _onTick() {
+    if (!_isCompleted) return;
+    while (_nextPrintTick < _printTicks.length &&
+        _controller.value >= _printTicks[_nextPrintTick]) {
+      _nextPrintTick++;
+      HapticFeedback.selectionClick();
     }
+  }
 
-    setState(() {
-      _showSparks = true;
+  List<_Spark> _buildSparks() {
+    final random = math.Random(7);
+    const count = 26;
+    return List<_Spark>.generate(count, (i) {
+      final angle =
+          (i / count) * 2 * math.pi + (random.nextDouble() - 0.5) * 0.3;
+      return _Spark(
+        angle: angle,
+        distance: 78 + random.nextDouble() * 112,
+        delay: random.nextDouble() * 0.18,
+        size: 2.4 + random.nextDouble() * 2.0,
+        isStreak: i.isEven,
+        colorIndex: i % 4,
+      );
     });
   }
 
@@ -120,28 +187,7 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
     }
   }
 
-  void _onSparkTick(Duration elapsed) {
-    final dt = elapsed - _lastSparkElapsed;
-    _lastSparkElapsed = elapsed;
-    if (!_sparkController.tick(dt)) {
-      _stopSparks();
-    }
-  }
-
-  void _stopSparks() {
-    if (_sparkTicker.isActive) {
-      _sparkTicker.stop();
-    }
-    _sparkController.stop();
-    if (mounted && _showSparks) {
-      setState(() {
-        _showSparks = false;
-      });
-    }
-  }
-
   void _handleDone() {
-    _stopSparks();
     if (widget.onDone != null) {
       widget.onDone!();
       return;
@@ -151,17 +197,14 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
 
   @override
   void dispose() {
-    _sparkTicker.dispose();
-    _sparkController.dispose();
-    _badgeController.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
   String _formatFee(int feeMsat) {
     final absMsat = feeMsat.abs();
-    if (absMsat == 0) return '0 sats';
     if (absMsat % 1000 == 0) {
-      return '${absMsat ~/ 1000} sats';
+      return SatsFormatter.formatWithUnit(absMsat ~/ 1000);
     }
     return '${(absMsat / 1000).toStringAsFixed(3)} sats';
   }
@@ -175,24 +218,21 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
     return '${value.substring(0, 12)}...${value.substring(value.length - 8)}';
   }
 
+  /// Dark ink or white, whichever reads better on [background].
+  Color _inkOn(Color background) {
+    return background.computeLuminance() > 0.2
+        ? Color.lerp(background, Colors.black, 0.8)!
+        : Colors.white;
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final l = AppLocalizations.of(context);
-    final effectiveTimestamp = widget.timestamp ?? DateTime.now();
+    final media = MediaQuery.of(context);
 
-    final badgeColor = _isCompleted ? t.statusHealthy : t.statusWarning;
-    final title = _isCompleted
-        ? l.payment_result_completed_title
-        : l.payment_result_pending_title;
-    final subtitle = _isCompleted
-        ? l.payment_result_completed_subtitle
-        : l.payment_result_pending_subtitle;
-
-    final hasDescription =
-        widget.description != null && widget.description!.trim().isNotEmpty;
-    final hasDestination =
-        widget.destination != null && widget.destination!.trim().isNotEmpty;
+    final bandColor = _isCompleted ? t.statusHealthy : t.statusWarning;
+    final bandInk = _inkOn(bandColor);
 
     return PopScope(
       canPop: false,
@@ -206,259 +246,45 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
           width: double.infinity,
           height: double.infinity,
           decoration: BoxDecoration(gradient: t.backgroundGradient),
-          child: Stack(
+          child: Column(
             children: [
-              SafeArea(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final isMobile = constraints.maxWidth < 768;
-                    return Center(
+              SlideTransition(
+                position: _bandSlide,
+                child: _buildBand(l, media, bandColor, bandInk, t),
+              ),
+              Expanded(
+                // The clip starts at the band's lower edge, so the receipt
+                // appears to print out of it.
+                child: ClipRect(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                    child: Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 480),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: isMobile ? 24.0 : 32.0,
-                            vertical: 24.0,
-                          ),
-                          child: Column(
-                            children: [
-                              Expanded(
-                                child: SingleChildScrollView(
-                                  child: Column(
-                                    children: [
-                                      SizedBox(height: isMobile ? 28 : 40),
-
-                                      // Animated status badge
-                                      ScaleTransition(
-                                        scale: _badgeScale,
-                                        child: Container(
-                                          width: 96,
-                                          height: 96,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: badgeColor,
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: badgeColor
-                                                    .withValues(alpha: 0.35),
-                                                blurRadius: 24,
-                                                spreadRadius: 4,
-                                              ),
-                                            ],
-                                          ),
-                                          child: Icon(
-                                            _isCompleted
-                                                ? Icons.check_rounded
-                                                : Icons.schedule_rounded,
-                                            color: Colors.white,
-                                            size: 52,
-                                          ),
-                                        ),
-                                      ),
-
-                                      const SizedBox(height: 24),
-
-                                      Text(
-                                        title,
-                                        style: TextStyle(
-                                          fontSize: isMobile ? 28 : 32,
-                                          fontWeight: FontWeight.w700,
-                                          color: t.textPrimary,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-
-                                      const SizedBox(height: 8),
-
-                                      Text(
-                                        subtitle,
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          color: t.textSecondary,
-                                          height: 1.4,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-
-                                      const SizedBox(height: 28),
-
-                                      // Summary card
-                                      Container(
-                                        width: double.infinity,
-                                        padding: const EdgeInsets.all(24),
-                                        decoration: BoxDecoration(
-                                          color: t.surface,
-                                          borderRadius:
-                                              BorderRadius.circular(16),
-                                          border: Border.all(
-                                            color: t.outline,
-                                            width: 1,
-                                          ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black
-                                                  .withValues(alpha: 0.1),
-                                              blurRadius: 20,
-                                              offset: const Offset(0, 8),
-                                            ),
-                                          ],
-                                        ),
-                                        child: Column(
-                                          children: [
-                                            Text(
-                                              '${widget.amountSats} sats',
-                                              style: TextStyle(
-                                                fontSize: 32,
-                                                fontWeight: FontWeight.w700,
-                                                color: t.textPrimary,
-                                                fontFeatures: const [
-                                                  FontFeature.tabularFigures(),
-                                                ],
-                                              ),
-                                              textAlign: TextAlign.center,
-                                            ),
-                                            if (widget.fiatEquivalent != null &&
-                                                widget.fiatEquivalent!
-                                                    .isNotEmpty) ...[
-                                              const SizedBox(height: 6),
-                                              Text(
-                                                widget.fiatEquivalent!,
-                                                style: TextStyle(
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.w500,
-                                                  color: t.textSecondary,
-                                                ),
-                                                textAlign: TextAlign.center,
-                                              ),
-                                            ],
-                                            const SizedBox(height: 20),
-                                            Divider(
-                                              color: t.outline,
-                                              height: 1,
-                                            ),
-                                            const SizedBox(height: 16),
-                                            if (hasDescription) ...[
-                                              _buildSummaryRow(
-                                                t,
-                                                l.description_label,
-                                                widget.description!.trim(),
-                                              ),
-                                              const SizedBox(height: 12),
-                                            ],
-                                            if (hasDestination) ...[
-                                              _buildSummaryRow(
-                                                t,
-                                                l.payment_result_destination_label,
-                                                _truncateDestination(
-                                                  widget.destination!.trim(),
-                                                ),
-                                              ),
-                                              const SizedBox(height: 12),
-                                            ],
-                                            if (widget.feeMsat != null) ...[
-                                              _buildSummaryRow(
-                                                t,
-                                                l.payment_result_fee_label,
-                                                _formatFee(widget.feeMsat!),
-                                              ),
-                                              const SizedBox(height: 12),
-                                            ],
-                                            _buildSummaryRow(
-                                              t,
-                                              l.payment_result_time_label,
-                                              _formatTimestamp(
-                                                effectiveTimestamp,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-
-                              const SizedBox(height: 20),
-
-                              // Explicit Done CTA
-                              SizedBox(
-                                width: double.infinity,
-                                height: 56,
-                                child: ElevatedButton(
-                                  onPressed: _handleDone,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: t.accentSolid,
-                                    foregroundColor: t.accentForeground,
-                                    elevation: 6,
-                                    shadowColor: t.ctaShadow,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    l.payment_result_done_button,
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                      color: t.accentForeground,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: SlideTransition(
+                          position: _receiptSlide,
+                          child: _buildReceipt(l, t),
                         ),
                       ),
-                    );
-                  },
+                    ),
+                  ),
                 ),
               ),
-
-              // Bounded celebratory particle burst (completed payments only)
-              if (_showSparks && !_isPizzaDay)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      key: const ValueKey('payment-result-sparks'),
-                      painter: _ResultSparkPainter(
-                        _sparkController.particles,
-                        primaryColor: t.accentBright,
-                        secondaryColor: t.accentSolid,
-                        repaint: _sparkController,
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: FadeTransition(
+                        opacity: _doneFade,
+                        child: _buildDoneButton(l, t),
                       ),
-                      size: Size.infinite,
-                      willChange: true,
                     ),
                   ),
                 ),
-              if (_showSparks && _isPizzaDay)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: AnimatedBuilder(
-                      key: const ValueKey('payment-result-pizza-sparks'),
-                      animation: _sparkController,
-                      builder: (context, _) {
-                        return Stack(
-                          children: _sparkController.pizzaParticles
-                              .map(
-                                (p) => Positioned(
-                                  left: p.x - p.size / 2,
-                                  top: p.y - p.size / 2,
-                                  child: Opacity(
-                                    opacity: p.opacity.clamp(0.0, 1.0),
-                                    child: Text(
-                                      '🍕',
-                                      style: TextStyle(fontSize: p.size),
-                                    ),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                        );
-                      },
-                    ),
-                  ),
-                ),
+              ),
             ],
           ),
         ),
@@ -466,75 +292,494 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
     );
   }
 
-  Widget _buildSummaryRow(AppTokens t, String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          flex: 2,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: t.textSecondary,
-            ),
+  Widget _buildBand(
+    AppLocalizations l,
+    MediaQueryData media,
+    Color bandColor,
+    Color bandInk,
+    AppTokens t,
+  ) {
+    final title = _isCompleted
+        ? l.payment_result_completed_title
+        : l.payment_result_pending_title;
+    final subtitle = _isCompleted
+        ? l.payment_result_completed_subtitle
+        : l.payment_result_pending_subtitle;
+
+    return Container(
+      key: const ValueKey('payment-result-band'),
+      width: double.infinity,
+      constraints: BoxConstraints(minHeight: media.size.height * 0.36),
+      decoration: BoxDecoration(
+        color: bandColor,
+        // Darker lip: the slot the receipt comes out of.
+        border: Border(
+          bottom: BorderSide(
+            color: Color.lerp(bandColor, Colors.black, 0.45)!,
+            width: 6,
           ),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          flex: 3,
-          child: Text(
-            value,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: t.textPrimary,
+      ),
+      padding: EdgeInsets.fromLTRB(24, media.padding.top + 20, 24, 20),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 88,
+            height: 88,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (_isCompleted)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        key: const ValueKey('payment-result-sparks'),
+                        painter: _SparkBurstPainter(
+                          sparks: _sparks,
+                          progress: _sparkProgress,
+                          colors: [
+                            bandInk,
+                            Colors.white,
+                            t.accentBright,
+                            bandColor,
+                          ],
+                          isPizzaDay: _isPizzaDay,
+                        ),
+                      ),
+                    ),
+                  ),
+                ScaleTransition(
+                  scale: _badgeScale,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: bandInk, width: 5),
+                    ),
+                    child: _isCompleted
+                        ? CustomPaint(
+                            size: Size.infinite,
+                            painter: _CheckPainter(
+                              progress: _checkDraw,
+                              color: bandInk,
+                            ),
+                          )
+                        : Center(
+                            child: Icon(
+                              Icons.schedule_rounded,
+                              color: bandInk,
+                              size: 48,
+                            ),
+                          ),
+                  ),
+                ),
+              ],
             ),
-            textAlign: TextAlign.right,
+          ),
+          const SizedBox(height: 16),
+          FadeTransition(
+            opacity: _titleFade,
+            child: Column(
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: bandInk,
+                    height: 1.15,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: bandInk,
+                    height: 1.35,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReceipt(AppLocalizations l, AppTokens t) {
+    final hasFiat =
+        widget.fiatEquivalent != null && widget.fiatEquivalent!.isNotEmpty;
+    final description = widget.description?.trim() ?? '';
+    final destination = widget.destination?.trim() ?? '';
+    final timestamp = widget.timestamp ?? DateTime.now();
+
+    return PhysicalShape(
+      key: const ValueKey('payment-result-receipt'),
+      clipper: const _ReceiptClipper(),
+      color: _paper,
+      elevation: 8,
+      shadowColor: Colors.black,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 22, 22, 30),
+        child: Column(
+          children: [
+            if (_isCompleted) ...[
+              Text(
+                l.payment_result_receipt_caption.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.6,
+                  color: _paperInkMuted,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 10),
+            ],
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                SatsFormatter.formatWithUnit(widget.amountSats),
+                style: const TextStyle(
+                  fontSize: 40,
+                  fontWeight: FontWeight.w800,
+                  color: _paperInk,
+                  letterSpacing: -0.5,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            if (hasFiat) ...[
+              const SizedBox(height: 4),
+              Text(
+                widget.fiatEquivalent!,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: _paperInkMuted,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+            const SizedBox(height: 18),
+            const SizedBox(
+              width: double.infinity,
+              height: 2,
+              child: CustomPaint(
+                painter: _DashPainter(color: _paperRule, dash: 7, gap: 5),
+              ),
+            ),
+            const SizedBox(height: 16),
+            if (description.isNotEmpty)
+              _buildReceiptRow(l.description_label, description),
+            if (destination.isNotEmpty)
+              _buildReceiptRow(
+                l.payment_result_destination_label,
+                _truncateDestination(destination),
+              ),
+            if (widget.feeMsat != null)
+              _buildReceiptRow(
+                l.payment_result_fee_label,
+                _formatFee(widget.feeMsat!),
+              ),
+            _buildReceiptRow(
+              l.payment_result_time_label,
+              _formatTimestamp(timestamp),
+              isLast: true,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReceiptRow(String label, String value, {bool isLast = false}) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: isLast ? 0 : 12),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * 0.44 - 16,
+                ),
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: _paperInkMuted,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+              // Dotted leader between label and value, like a printed ticket.
+              const Expanded(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(6, 13, 6, 0),
+                  child: SizedBox(
+                    height: 2,
+                    child: CustomPaint(
+                      painter: _DashPainter(color: _paperRule, dash: 2, gap: 4),
+                    ),
+                  ),
+                ),
+              ),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * 0.56,
+                ),
+                child: Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: _paperInk,
+                    height: 1.3,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                  textAlign: TextAlign.right,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildDoneButton(AppLocalizations l, AppTokens t) {
+    return SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: ElevatedButton(
+        onPressed: _handleDone,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: t.accentSolid,
+          foregroundColor: t.accentForeground,
+          elevation: 6,
+          shadowColor: t.ctaShadow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
-      ],
+        child: Text(
+          l.payment_result_done_button,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: t.accentForeground,
+          ),
+        ),
+      ),
     );
   }
 }
 
-class _ResultSparkPainter extends CustomPainter {
-  _ResultSparkPainter(
-    this.particles, {
-    required this.primaryColor,
-    required this.secondaryColor,
-    super.repaint,
+class _Spark {
+  const _Spark({
+    required this.angle,
+    required this.distance,
+    required this.delay,
+    required this.size,
+    required this.isStreak,
+    required this.colorIndex,
   });
 
-  final List<SparkParticle> particles;
-  final Color primaryColor;
-  final Color secondaryColor;
+  final double angle;
+  final double distance;
+  final double delay;
+  final double size;
+  final bool isStreak;
+  final int colorIndex;
+}
+
+/// One-shot burst of sparks flying radially out of the check badge. Paints
+/// outside its own bounds on purpose; it is sized to the badge so its centre
+/// is the burst origin.
+class _SparkBurstPainter extends CustomPainter {
+  _SparkBurstPainter({
+    required this.sparks,
+    required this.progress,
+    required this.colors,
+    required this.isPizzaDay,
+  }) : super(repaint: progress);
+
+  final List<_Spark> sparks;
+  final Animation<double> progress;
+  final List<Color> colors;
+  final bool isPizzaDay;
 
   @override
   void paint(Canvas canvas, Size size) {
-    for (final particle in particles) {
-      final alpha = particle.opacity;
+    final value = progress.value;
+    if (value <= 0 || value >= 1) return;
+
+    final center = size.center(Offset.zero);
+    for (var i = 0; i < sparks.length; i++) {
+      final spark = sparks[i];
+      // Pizza Day flies fewer, larger particles.
+      if (isPizzaDay && i % 3 != 0) continue;
+
+      final local = ((value - spark.delay) / (1 - spark.delay)).clamp(0.0, 1.0);
+      if (local <= 0) continue;
+
+      final eased = Curves.easeOutCubic.transform(local);
+      final alpha = local < 0.55 ? 1.0 : 1.0 - (local - 0.55) / 0.45;
       if (alpha <= 0) continue;
 
-      final center = Offset(particle.x, particle.y);
-      final scaledSize = particle.size;
+      final direction = Offset(math.cos(spark.angle), math.sin(spark.angle));
+      final travel = spark.distance * (0.3 + 0.7 * eased);
+      final position = center + direction * travel;
 
-      final outerGlow = Paint()
-        ..color = primaryColor.withValues(alpha: alpha * 0.35)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0);
-      canvas.drawCircle(center, scaledSize * 2, outerGlow);
+      if (isPizzaDay) {
+        _paintPizza(canvas, position, spark.size * 7, alpha);
+        continue;
+      }
 
-      final innerGlow = Paint()
-        ..color = secondaryColor.withValues(alpha: alpha * 0.75)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5);
-      canvas.drawCircle(center, scaledSize * 1.4, innerGlow);
+      final paint = Paint()
+        ..color = colors[spark.colorIndex % colors.length]
+            .withValues(alpha: alpha)
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = spark.size;
 
-      final core = Paint()..color = primaryColor.withValues(alpha: alpha * 0.9);
-      canvas.drawCircle(center, scaledSize, core);
+      if (spark.isStreak) {
+        final tail = position - direction * (spark.size * 4.5 * (1 - local * 0.6));
+        canvas.drawLine(tail, position, paint);
+      } else {
+        canvas.drawCircle(position, spark.size, paint);
+      }
+    }
+  }
+
+  void _paintPizza(Canvas canvas, Offset position, double size, double alpha) {
+    final painter = TextPainter(
+      text: TextSpan(text: '🍕', style: TextStyle(fontSize: size)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final origin = position - Offset(painter.width / 2, painter.height / 2);
+    canvas.saveLayer(
+      origin & painter.size,
+      Paint()..color = Colors.white.withValues(alpha: alpha),
+    );
+    painter.paint(canvas, origin);
+    canvas.restore();
+    painter.dispose();
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparkBurstPainter oldDelegate) {
+    return oldDelegate.isPizzaDay != isPizzaDay ||
+        oldDelegate.colors.length != colors.length ||
+        oldDelegate.colors.first != colors.first;
+  }
+}
+
+/// Check mark drawn stroke by stroke.
+class _CheckPainter extends CustomPainter {
+  _CheckPainter({required this.progress, required this.color})
+      : super(repaint: progress);
+
+  final Animation<double> progress;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final value = progress.value;
+    if (value <= 0) return;
+
+    final path = Path()
+      ..moveTo(size.width * 0.27, size.height * 0.53)
+      ..lineTo(size.width * 0.43, size.height * 0.68)
+      ..lineTo(size.width * 0.73, size.height * 0.36);
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.085
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    for (final metric in path.computeMetrics()) {
+      canvas.drawPath(metric.extractPath(0, metric.length * value), paint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _ResultSparkPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _CheckPainter oldDelegate) {
+    return oldDelegate.color != color;
+  }
+}
+
+/// Horizontal dashed or dotted rule.
+class _DashPainter extends CustomPainter {
+  const _DashPainter({
+    required this.color,
+    required this.dash,
+    required this.gap,
+  });
+
+  final Color color;
+  final double dash;
+  final double gap;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = size.height
+      ..strokeCap = StrokeCap.round;
+    final y = size.height / 2;
+    for (var x = 0.0; x < size.width; x += dash + gap) {
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(math.min(x + dash, size.width), y),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashPainter oldDelegate) {
+    return oldDelegate.color != color ||
+        oldDelegate.dash != dash ||
+        oldDelegate.gap != gap;
+  }
+}
+
+/// Receipt outline: straight top (it comes out of the band) and a torn
+/// zigzag bottom edge.
+class _ReceiptClipper extends CustomClipper<Path> {
+  const _ReceiptClipper();
+
+  static const double _toothWidth = 16;
+  static const double _toothHeight = 9;
+
+  @override
+  Path getClip(Size size) {
+    final teeth = math.max(1, (size.width / _toothWidth).round());
+    final step = size.width / teeth;
+    final baseline = size.height - _toothHeight;
+
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, baseline);
+    for (var i = 0; i < teeth; i++) {
+      final right = size.width - i * step;
+      path
+        ..lineTo(right - step / 2, size.height)
+        ..lineTo(right - step, baseline);
+    }
+    return path..close();
+  }
+
+  @override
+  bool shouldReclip(covariant _ReceiptClipper oldClipper) => false;
 }
