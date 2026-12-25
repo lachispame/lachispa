@@ -14,13 +14,13 @@ import '../providers/currency_settings_provider.dart';
 import '../models/ln_address.dart';
 import '../services/invoice_service.dart';
 import '../services/yadio_service.dart';
-import '../services/transaction_detector.dart';
 import '../services/nfc_charge_service.dart';
 import '../models/lightning_invoice.dart';
 import '../models/wallet_info.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
 import '7ln_address_screen.dart';
+import 'payment_received_screen.dart';
 import 'voucher_scan_screen.dart';
 
 class ReceiveScreen extends StatefulWidget {
@@ -37,9 +37,12 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
   List<String> _currencies = ['sats'];
 
   LightningInvoice? _generatedInvoice;
+  // What the paid confirmation shows for the invoice on screen, captured
+  // when it was generated.
+  String? _generatedInvoiceFiat;
+  String? _generatedInvoiceNote;
   final InvoiceService _invoiceService = InvoiceService();
   final YadioService _yadioService = YadioService();
-  final TransactionDetector _transactionDetector = TransactionDetector();
   bool _isGeneratingInvoice = false;
   bool _isCheckingInvoiceStatus = false;
 
@@ -1359,8 +1362,13 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
       );
 
       if (!mounted) return;
+      final note = _noteController.text.trim();
       setState(() {
         _generatedInvoice = invoice;
+        _generatedInvoiceNote = note.isEmpty ? null : note;
+        _generatedInvoiceFiat = _selectedCurrency != 'sats'
+            ? '${amount.toStringAsFixed(amount.truncateToDouble() == amount ? 0 : 2)} $_selectedCurrency'
+            : null;
         _isGeneratingInvoice = false;
       });
 
@@ -1414,33 +1422,22 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
           _invoicePaymentTimeoutTimer = null;
 
           if (mounted) {
-            _transactionDetector.triggerEventSpark('invoice_paid');
-            Navigator.of(context).popUntil((route) => route.isFirst);
+            // Refresh in the background: the confirmation must not wait for
+            // the network.
+            unawaited(
+              context
+                  .read<WalletProvider>()
+                  .refreshPrimaryBalance(serverUrl: serverUrl)
+                  .catchError((Object _) {}),
+            );
 
-            Future.delayed(const Duration(milliseconds: 800), () {
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Row(
-                      children: [
-                        Icon(Icons.check_circle, color: context.tokens.textPrimary, size: 20),
-                        const SizedBox(width: 12),
-                        Text(
-                          '${AppLocalizations.of(context)!.received_label}! ${SatsFormatter.formatWithUnit(invoice.amountSats)}',
-                          style: const TextStyle(fontWeight: FontWeight.w500),
-                        ),
-                      ],
-                    ),
-                    backgroundColor: context.tokens.statusHealthy,
-                    behavior: SnackBarBehavior.floating,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    duration: const Duration(seconds: 3),
-                  ),
-                );
-              }
-            });
+            PaymentReceivedScreen.show(
+              Navigator.of(context),
+              amountSats: invoice.amountSats,
+              fiatEquivalent: _generatedInvoiceFiat,
+              description: _generatedInvoiceNote,
+              timestamp: DateTime.now(),
+            );
           }
         }
       } catch (_) {

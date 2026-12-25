@@ -210,6 +210,7 @@
   "payment_result_fee_label": "Comisión",
   "payment_result_time_label": "Fecha y hora",
   "payment_result_done_button": "Listo",
+  "payment_received_title": "¡Pago recibido!",
   "payment_result_receipt_caption": "Comprobante de pago",
   "payment_error_unknown": "Error desconocido ({code})",
   

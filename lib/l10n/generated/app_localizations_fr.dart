@@ -604,6 +604,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get payment_result_done_button => 'Terminé';
 
   @override
+  String get payment_received_title => 'Paiement reçu !';
+
+  @override
   String get payment_result_receipt_caption => 'Reçu de paiement';
 
   @override

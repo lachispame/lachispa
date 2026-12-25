@@ -156,6 +156,7 @@
   "payment_result_fee_label": "Gebühr",
   "payment_result_time_label": "Datum & Uhrzeit",
   "payment_result_done_button": "Fertig",
+  "payment_received_title": "Zahlung erhalten!",
   "payment_result_receipt_caption": "Zahlungsbeleg",
   "payment_error_unknown": "Unbekannter Fehler ({code})",
   

@@ -592,6 +592,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get payment_result_done_button => 'Готово';
 
   @override
+  String get payment_received_title => 'Платёж получен!';
+
+  @override
   String get payment_result_receipt_caption => 'Квитанция об оплате';
 
   @override

@@ -156,6 +156,7 @@
   "payment_result_fee_label": "Taxa",
   "payment_result_time_label": "Data e hora",
   "payment_result_done_button": "Concluído",
+  "payment_received_title": "Pagamento recebido!",
   "payment_result_receipt_caption": "Comprovante de pagamento",
   "payment_error_unknown": "Erro desconhecido ({code})",
   

@@ -604,6 +604,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get payment_result_done_button => 'Fatto';
 
   @override
+  String get payment_received_title => 'Pagamento ricevuto!';
+
+  @override
   String get payment_result_receipt_caption => 'Ricevuta di pagamento';
 
   @override
