@@ -50,6 +50,18 @@ ApiError? _preferApiError(ApiError? current, ApiError candidate) {
   return current;
 }
 
+/// State of an outgoing payment as reported by LNbits.
+class PaymentStatusSnapshot {
+  const PaymentStatusSnapshot({required this.status, this.feeMsat});
+
+  /// `success`, `pending` or `failed`.
+  final String status;
+
+  /// Fee in millisatoshis (negative for outgoing payments). While the payment
+  /// is pending this is the fee reserve, not the final fee.
+  final int? feeMsat;
+}
+
 class InvoiceService {
   static const _androidTimeout = Duration(seconds: 30);
   static const _defaultTimeout = Duration(seconds: 20);
@@ -434,6 +446,57 @@ class InvoiceService {
       if (e is ApiError) rethrow;
       throw Exception('Unexpected error: $e');
     }
+  }
+
+  /// Reads the current state of a payment made from this wallet.
+  ///
+  /// `GET /api/v1/payments/{payment_hash}` (LNbits 1.6.x and 1.7.1). The
+  /// invoice key is enough: the server returns `details` for either key of
+  /// the owning wallet. A successful payment answers `{"paid": true, ...}`
+  /// without a top-level `status`, so `paid` is checked first.
+  ///
+  /// The response carries the preimage once paid, so its body is never
+  /// logged. Throws on transport or HTTP errors; the caller decides whether
+  /// to retry.
+  Future<PaymentStatusSnapshot> getPaymentStatus({
+    required String serverUrl,
+    required String apiKey,
+    required String paymentHash,
+  }) async {
+    var baseUrl = serverUrl;
+    if (!baseUrl.startsWith('http')) {
+      baseUrl = 'https://$baseUrl';
+    }
+
+    final response = await _dio.get(
+      '$baseUrl/api/v1/payments/$paymentHash',
+      options: Options(headers: {'X-API-KEY': apiKey}),
+    );
+
+    final data = response.data;
+    if (data is! Map) {
+      throw const FormatException('Unexpected payment status response');
+    }
+
+    final details = data['details'];
+    final rawFee = details is Map ? details['fee'] : null;
+    final rawStatus =
+        data['status'] ?? (details is Map ? details['status'] : null);
+
+    final String status;
+    if (data['paid'] == true) {
+      status = 'success';
+    } else if (rawStatus?.toString().toLowerCase() == 'failed') {
+      status = 'failed';
+    } else {
+      status = 'pending';
+    }
+
+    _debugLog('[INVOICE_SERVICE] Payment status: $status');
+    return PaymentStatusSnapshot(
+      status: status,
+      feeMsat: rawFee is num ? rawFee.toInt() : null,
+    );
   }
 
   /// Checks invoice status

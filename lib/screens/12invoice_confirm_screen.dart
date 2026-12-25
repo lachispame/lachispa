@@ -10,6 +10,8 @@ import '../providers/wallet_provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/slide_to_pay.dart';
+import 'payment_result_screen.dart';
+import 'payment_status_poller.dart';
 
 class InvoiceConfirmScreen extends StatefulWidget {
   final DecodedInvoice decodedInvoice;
@@ -124,35 +126,46 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
         '${paymentResult['status'] ?? 'unknown'}',
       );
 
-      // Update balance after payment is completed
-      await walletProvider.refreshPrimaryBalance(
-        serverUrl: session.serverUrl,
-      );
-
-      // The screen was left during the payment; the balance is already
-      // refreshed and there is nothing left to show here.
+      // The screen was left during the payment; there is nothing to show.
       if (!mounted) return;
 
-      // Check payment status from response to provide appropriate feedback
-      final paymentStatus = paymentResult['status']?.toString()?.toLowerCase() ?? 'unknown';
-      final isPending = paymentStatus == 'pending';
-      final isSuccess = paymentStatus == 'complete' || paymentStatus == 'settled' || paymentStatus == 'paid';
-
-      if (isPending) {
-        _showPendingSnackBar(AppLocalizations.of(context)!.pending_label);
-      } else if (isSuccess) {
-        _showSuccessSnackBar(AppLocalizations.of(context)!.payment_success);
-      } else {
-        _showSuccessSnackBar(AppLocalizations.of(context)!.payment_sent_status(paymentStatus));
+      final status = PaymentResultStatus.fromLnbits(paymentResult['status']);
+      if (status == PaymentResultStatus.failed) {
+        _showErrorSnackBar(AppLocalizations.of(context)!.payment_error_server);
+        return;
       }
 
-      // Return to previous screen after brief delay for user feedback
-      await Future.delayed(const Duration(seconds: 2));
+      // Refresh in the background: the receipt must not wait for the network.
+      unawaited(
+        walletProvider
+            .refreshPrimaryBalance(serverUrl: session.serverUrl)
+            .catchError((Object _) {}),
+      );
 
-      if (mounted) {
-        leavingScreen = true;
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
+      final rawFee = paymentResult['fee'];
+      leavingScreen = true;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => PaymentResultScreen(
+            status: status,
+            amountSats:
+                widget.overrideAmountSats ?? widget.decodedInvoice.amountSats,
+            description: widget.decodedInvoice.description,
+            destination: widget.decodedInvoice.destination,
+            feeMsat: rawFee is num ? rawFee.toInt() : null,
+            timestamp: DateTime.now(),
+            pollStatus: status == PaymentResultStatus.pending
+                ? buildPaymentStatusPoller(
+                    invoiceService: _invoiceService,
+                    walletProvider: walletProvider,
+                    serverUrl: session.serverUrl,
+                    wallet: wallet,
+                    paymentHash: paymentResult['payment_hash'],
+                  )
+                : null,
+          ),
+        ),
+      );
 
     } catch (e) {
       print('[INVOICE_CONFIRM] Error sending payment: $e');
@@ -169,42 +182,6 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
         });
       }
     }
-  }
-
-  void _showSuccessSnackBar(String message) {
-    final t = context.tokens;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            // White content on saturated status background; not a themable surface.
-            const Icon(Icons.check_circle, color: Colors.white),
-            const SizedBox(width: 8),
-            Expanded(child: Text(message)),
-          ],
-        ),
-        backgroundColor: t.statusHealthy.withValues(alpha: 0.9),
-        duration: const Duration(seconds: 3),
-      ),
-    );
-  }
-
-  void _showPendingSnackBar(String message) {
-    final t = context.tokens;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            // White content on saturated status background; not a themable surface.
-            const Icon(Icons.schedule, color: Colors.white),
-            const SizedBox(width: 8),
-            Expanded(child: Text(message)),
-          ],
-        ),
-        backgroundColor: t.statusWarning.withValues(alpha: 0.9),
-        duration: const Duration(seconds: 4),
-      ),
-    );
   }
 
   String _localizePaymentError(PaymentError e) {

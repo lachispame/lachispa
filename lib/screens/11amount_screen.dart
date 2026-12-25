@@ -5,6 +5,7 @@ import 'dart:async';
 import '../services/yadio_service.dart';
 import '../services/invoice_service.dart';
 import '../models/decoded_invoice.dart';
+import '../models/wallet_info.dart';
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../providers/currency_settings_provider.dart';
@@ -12,6 +13,8 @@ import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/slide_to_pay.dart';
 import '12invoice_confirm_screen.dart';
+import 'payment_result_screen.dart';
+import 'payment_status_poller.dart';
 
 class AmountScreen extends StatefulWidget {
   final String destination;
@@ -442,7 +445,12 @@ class _AmountScreenState extends State<AmountScreen> {
       final session = authProvider.sessionData!;
       final wallet = walletProvider.primaryWallet!;
       
-      _showSuccessSnackBar(AppLocalizations.of(context).send_title);
+      // Snapshot what the receipt will show before the request goes out.
+      final commentText = _commentController.text.trim();
+      final comment = commentText.isEmpty ? null : commentText;
+      final fiatEquivalent = _selectedCurrency == 'sats'
+          ? null
+          : '$_amount $_selectedCurrency';
       
       // Send payment directly to LNURL using LNBits
       final paymentResult = await _invoiceService.sendPaymentToLNURL(
@@ -450,7 +458,7 @@ class _AmountScreenState extends State<AmountScreen> {
         adminKey: wallet.adminKey,
         lnurl: widget.destination,
         amountSats: satsAmount,
-        comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
+        comment: comment,
       );
 
       if (!mounted) return false;
@@ -461,26 +469,15 @@ class _AmountScreenState extends State<AmountScreen> {
         '${paymentResult['status'] ?? 'unknown'}',
       );
       
-      // Check payment status from response to provide appropriate user feedback
-      final paymentStatus = paymentResult['status']?.toString().toLowerCase() ?? 'unknown';
-      final isPending = paymentStatus == 'pending';
-      final isSuccess = paymentStatus == 'complete' || paymentStatus == 'settled' || paymentStatus == 'paid';
-
-      if (isPending) {
-        _showPendingSnackBar(AppLocalizations.of(context).pending_label);
-      } else if (isSuccess) {
-        _showSuccessSnackBar(AppLocalizations.of(context).payment_success);
-      } else {
-        _showSuccessSnackBar('Pago LNURL enviado! Estado: $paymentStatus');
-      }
-      
-      // Wait for user to see success message before navigation
-      await Future.delayed(const Duration(seconds: 2));
-      
-      if (!mounted) return false;
-      // Navigate back to home, skipping send screen
-      Navigator.of(context).popUntil((route) => route.isFirst);
-      return true;
+      return _showPaymentResult(
+        paymentResult,
+        satsAmount,
+        walletProvider: walletProvider,
+        wallet: wallet,
+        serverUrl: session.serverUrl,
+        comment: comment,
+        fiatEquivalent: fiatEquivalent,
+      );
       
     } catch (e) {
       print('[AMOUNT_SCREEN] Error processing LNURL: $e');
@@ -528,7 +525,12 @@ class _AmountScreenState extends State<AmountScreen> {
       final session = authProvider.sessionData!;
       final wallet = walletProvider.primaryWallet!;
       
-      _showSuccessSnackBar(AppLocalizations.of(context).send_title);
+      // Snapshot what the receipt will show before the request goes out.
+      final commentText = _commentController.text.trim();
+      final comment = commentText.isEmpty ? null : commentText;
+      final fiatEquivalent = _selectedCurrency == 'sats'
+          ? null
+          : '$_amount $_selectedCurrency';
       
       // Send payment directly to Lightning Address using LNBits
       final paymentResult = await _invoiceService.sendPaymentToLightningAddress(
@@ -536,7 +538,7 @@ class _AmountScreenState extends State<AmountScreen> {
         adminKey: wallet.adminKey,
         lightningAddress: widget.destination,
         amountSats: satsAmount,
-        comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
+        comment: comment,
       );
 
       if (!mounted) return false;
@@ -547,26 +549,15 @@ class _AmountScreenState extends State<AmountScreen> {
         '${paymentResult['status'] ?? 'unknown'}',
       );
       
-      // Check payment status from response to provide appropriate user feedback
-      final paymentStatus = paymentResult['status']?.toString().toLowerCase() ?? 'unknown';
-      final isPending = paymentStatus == 'pending';
-      final isSuccess = paymentStatus == 'complete' || paymentStatus == 'settled' || paymentStatus == 'paid';
-
-      if (isPending) {
-        _showPendingSnackBar(AppLocalizations.of(context).pending_label);
-      } else if (isSuccess) {
-        _showSuccessSnackBar(AppLocalizations.of(context).payment_success);
-      } else {
-        _showSuccessSnackBar('Pago Lightning Address enviado! Estado: $paymentStatus');
-      }
-      
-      // Wait for user to see success message before navigation
-      await Future.delayed(const Duration(seconds: 2));
-      
-      if (!mounted) return false;
-      // Navigate back to home, skipping send screen
-      Navigator.of(context).popUntil((route) => route.isFirst);
-      return true;
+      return _showPaymentResult(
+        paymentResult,
+        satsAmount,
+        walletProvider: walletProvider,
+        wallet: wallet,
+        serverUrl: session.serverUrl,
+        comment: comment,
+        fiatEquivalent: fiatEquivalent,
+      );
       
     } catch (e) {
       print('[AMOUNT_SCREEN] Error processing Lightning Address: $e');
@@ -594,40 +585,54 @@ class _AmountScreenState extends State<AmountScreen> {
     }
   }
 
-  void _showSuccessSnackBar(String message) {
-    final t = context.tokens;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            // White content on saturated status background; not a themable surface.
-            const Icon(Icons.check_circle, color: Colors.white),
-            const SizedBox(width: 8),
-            Text(message),
-          ],
-        ),
-        backgroundColor: t.statusHealthy.withValues(alpha: 0.9),
-        duration: const Duration(seconds: 3),
-      ),
-    );
-  }
+  /// Replaces this screen with the payment receipt. Returns `true` when the
+  /// screen is being left, `false` when the payment was reported as failed.
+  bool _showPaymentResult(
+    Map<String, dynamic> paymentResult,
+    int satsAmount, {
+    required WalletProvider walletProvider,
+    required WalletInfo wallet,
+    required String serverUrl,
+    String? comment,
+    String? fiatEquivalent,
+  }) {
+    final status = PaymentResultStatus.fromLnbits(paymentResult['status']);
+    if (status == PaymentResultStatus.failed) {
+      _showErrorSnackBar(AppLocalizations.of(context).payment_error_server);
+      return false;
+    }
 
-  void _showPendingSnackBar(String message) {
-    final t = context.tokens;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            // White content on saturated status background; not a themable surface.
-            const Icon(Icons.schedule, color: Colors.white),
-            const SizedBox(width: 8),
-            Text(message),
-          ],
+    // Refresh in the background: the receipt must not wait for the network.
+    unawaited(
+      walletProvider
+          .refreshPrimaryBalance(serverUrl: serverUrl)
+          .catchError((Object _) {}),
+    );
+
+    final rawFee = paymentResult['fee'];
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => PaymentResultScreen(
+          status: status,
+          amountSats: satsAmount,
+          fiatEquivalent: fiatEquivalent,
+          description: comment,
+          destination: widget.destination,
+          feeMsat: rawFee is num ? rawFee.toInt() : null,
+          timestamp: DateTime.now(),
+          pollStatus: status == PaymentResultStatus.pending
+              ? buildPaymentStatusPoller(
+                  invoiceService: _invoiceService,
+                  walletProvider: walletProvider,
+                  serverUrl: serverUrl,
+                  wallet: wallet,
+                  paymentHash: paymentResult['payment_hash'],
+                )
+              : null,
         ),
-        backgroundColor: t.statusWarning.withValues(alpha: 0.9),
-        duration: const Duration(seconds: 4),
       ),
     );
+    return true;
   }
 
   void _showErrorSnackBar(String message) {
