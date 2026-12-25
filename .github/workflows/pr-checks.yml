@@ -138,3 +138,32 @@ jobs:
 
       - name: Build web
         run: flutter build web --release
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: test/web/smoke/package-lock.json
+
+      - name: Install smoke test dependencies
+        working-directory: test/web/smoke
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('test/web/smoke/package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        working-directory: test/web/smoke
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install chromium
+          fi
+          npx playwright install-deps chromium
+
+      - name: Run web smoke test
+        run: node test/web/smoke/smoke.mjs build/web
