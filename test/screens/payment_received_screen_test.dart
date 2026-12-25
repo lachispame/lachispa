@@ -199,8 +199,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Payment received!'), findsOneWidget);
-      expect(find.text('nfc sheet'), findsNothing);
-      expect(find.text('receive'), findsNothing);
+      // Offstage routes included: removed, not merely covered.
+      expect(find.text('nfc sheet', skipOffstage: false), findsNothing);
+      expect(find.text('receive', skipOffstage: false), findsNothing);
 
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();

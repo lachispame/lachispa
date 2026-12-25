@@ -24,7 +24,10 @@ import 'payment_received_screen.dart';
 import 'voucher_scan_screen.dart';
 
 class ReceiveScreen extends StatefulWidget {
-  const ReceiveScreen({super.key});
+  const ReceiveScreen({super.key, this.invoiceService});
+
+  /// Overrides the invoice service; used by tests.
+  final InvoiceService? invoiceService;
 
   @override
   State<ReceiveScreen> createState() => _ReceiveScreenState();
@@ -37,11 +40,8 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
   List<String> _currencies = ['sats'];
 
   LightningInvoice? _generatedInvoice;
-  // What the paid confirmation shows for the invoice on screen, captured
-  // when it was generated.
-  String? _generatedInvoiceFiat;
-  String? _generatedInvoiceNote;
-  final InvoiceService _invoiceService = InvoiceService();
+  late final InvoiceService _invoiceService =
+      widget.invoiceService ?? InvoiceService();
   final YadioService _yadioService = YadioService();
   bool _isGeneratingInvoice = false;
   bool _isCheckingInvoiceStatus = false;
@@ -127,7 +127,9 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
   void dispose() {
     _amountController.dispose();
     _noteController.dispose();
-    _invoiceService.dispose();
+    if (widget.invoiceService == null) {
+      _invoiceService.dispose();
+    }
     _yadioService.dispose();
     _invoicePaymentTimer?.cancel();
     _invoicePaymentTimeoutTimer?.cancel();
@@ -1316,6 +1318,14 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
       return;
     }
 
+    // Snapshot the form before any await: the NFC entry point can reopen the
+    // amount modal, which clears the note and resets the currency.
+    final note = _noteController.text.trim();
+    final currency = _selectedCurrency;
+    final fiatEquivalent = currency != 'sats'
+        ? '${amount.toStringAsFixed(amount.truncateToDouble() == amount ? 0 : 2)} $currency'
+        : null;
+
     Navigator.pop(modalContext);
 
     setState(() {
@@ -1333,7 +1343,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
         throw Exception(AppLocalizations.of(context)!.no_wallet_error);
       }
 
-      final amountInSats = await _getAmountInSats(amount, _selectedCurrency);
+      final amountInSats = await _getAmountInSats(amount, currency);
 
       if (amountInSats < 1) {
         throw Exception('Monto convertido muy pequeño (mínimo 1 sat)');
@@ -1343,32 +1353,22 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
         throw Exception('Monto muy grande. Máximo: 21M BTC');
       }
 
-      String? finalMemo;
-      if (_noteController.text.trim().isNotEmpty) {
-        finalMemo = _noteController.text.trim();
-      } else if (_selectedCurrency != 'sats') {
-        finalMemo = '${amount.toStringAsFixed(amount.truncateToDouble() == amount ? 0 : 2)} $_selectedCurrency';
-      }
+      final finalMemo = note.isNotEmpty ? note : fiatEquivalent;
 
       final invoice = await _invoiceService.createInvoice(
         serverUrl: serverUrl,
         adminKey: wallet.inKey,
         amount: amountInSats,
         memo: finalMemo,
-        comment: _noteController.text.trim().isNotEmpty ? _noteController.text.trim() : null,
-        originalFiatCurrency: _selectedCurrency != 'sats' ? _selectedCurrency : null,
-        originalFiatAmount: _selectedCurrency != 'sats' ? amount : null,
-        originalFiatRate: _selectedCurrency != 'sats' ? (amountInSats / amount) : null,
+        comment: note.isNotEmpty ? note : null,
+        originalFiatCurrency: currency != 'sats' ? currency : null,
+        originalFiatAmount: currency != 'sats' ? amount : null,
+        originalFiatRate: currency != 'sats' ? (amountInSats / amount) : null,
       );
 
       if (!mounted) return;
-      final note = _noteController.text.trim();
       setState(() {
         _generatedInvoice = invoice;
-        _generatedInvoiceNote = note.isEmpty ? null : note;
-        _generatedInvoiceFiat = _selectedCurrency != 'sats'
-            ? '${amount.toStringAsFixed(amount.truncateToDouble() == amount ? 0 : 2)} $_selectedCurrency'
-            : null;
         _isGeneratingInvoice = false;
       });
 
@@ -1378,7 +1378,13 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
         backgroundColor: context.tokens.statusHealthy,
       );
 
-      _startInvoicePaymentMonitoring(invoice, wallet, serverUrl);
+      _startInvoicePaymentMonitoring(
+        invoice,
+        wallet,
+        serverUrl,
+        fiatEquivalent: fiatEquivalent,
+        note: note.isEmpty ? null : note,
+      );
 
       if (autoStartNfcAfterGenerate && _nfcAvailable) {
         _openNfcChargeSheet(invoice.paymentRequest);
@@ -1396,7 +1402,13 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
     }
   }
 
-  void _startInvoicePaymentMonitoring(LightningInvoice invoice, WalletInfo wallet, String serverUrl) {
+  void _startInvoicePaymentMonitoring(
+    LightningInvoice invoice,
+    WalletInfo wallet,
+    String serverUrl, {
+    String? fiatEquivalent,
+    String? note,
+  }) {
     _invoicePaymentTimer?.cancel();
     _invoicePaymentTimeoutTimer?.cancel();
 
@@ -1416,6 +1428,10 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
           paymentHash: invoice.paymentHash,
         );
 
+        // The request outlives a cancelled timer: ignore the answer if this
+        // invoice is no longer the one on screen.
+        if (!mounted || !identical(_generatedInvoice, invoice)) return;
+
         if (isPaid) {
           timer.cancel();
           _invoicePaymentTimeoutTimer?.cancel();
@@ -1434,8 +1450,8 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
             PaymentReceivedScreen.show(
               Navigator.of(context),
               amountSats: invoice.amountSats,
-              fiatEquivalent: _generatedInvoiceFiat,
-              description: _generatedInvoiceNote,
+              fiatEquivalent: fiatEquivalent,
+              description: note,
               timestamp: DateTime.now(),
             );
           }
