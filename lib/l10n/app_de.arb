@@ -150,6 +150,8 @@
   "payment_result_completed_subtitle": "Deine Lightning-Zahlung wurde abgeschlossen.",
   "payment_result_pending_title": "Zahlung ausstehend",
   "payment_result_pending_subtitle": "Deine Zahlung wird noch verarbeitet. Du kannst den Status im Verlauf prüfen.",
+  "payment_result_failed_title": "Zahlung fehlgeschlagen",
+  "payment_result_failed_subtitle": "Die Zahlung wurde nicht abgeschlossen. Prüfe den Verlauf, bevor du es erneut versuchst.",
   "payment_result_destination_label": "Ziel",
   "payment_result_fee_label": "Gebühr",
   "payment_result_time_label": "Datum & Uhrzeit",

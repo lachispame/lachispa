@@ -573,6 +573,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Ваш платёж ещё обрабатывается. Вы можете проверить его статус в Истории.';
 
   @override
+  String get payment_result_failed_title => 'Платёж не выполнен';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'Платёж не прошёл. Проверьте историю, прежде чем повторять.';
+
+  @override
   String get payment_result_destination_label => 'Получатель';
 
   @override

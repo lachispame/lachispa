@@ -31,9 +31,30 @@ const _sparksKey = ValueKey('payment-result-sparks');
 const _receiptKey = ValueKey('payment-result-receipt');
 const _bandKey = ValueKey('payment-result-band');
 
+const _detailsKey = ValueKey('payment-result-details');
+
 Color _bandColor(WidgetTester tester) {
-  final band = tester.widget<Container>(find.byKey(_bandKey));
+  final band = tester.widget<AnimatedContainer>(find.byKey(_bandKey));
   return (band.decoration! as BoxDecoration).color!;
+}
+
+PaymentResultScreen _pendingScreen({
+  PaymentStatusPoller? pollStatus,
+  int maxPolls = 40,
+}) {
+  return PaymentResultScreen(
+    status: PaymentResultStatus.pending,
+    amountSats: 5000,
+    description: 'Pending invoice',
+    destination: 'maria@lachispa.me',
+    feeMsat: -50000, // fee reserve reported while pending
+    timestamp: DateTime(2026, 12, 21, 11, 0),
+    isPizzaDay: false,
+    onDone: () {},
+    pollStatus: pollStatus,
+    pollInterval: const Duration(seconds: 3),
+    maxPolls: maxPolls,
+  );
 }
 
 void main() {
@@ -58,9 +79,15 @@ void main() {
       }
     });
 
-    test('reports failed as no result to show', () {
-      expect(PaymentResultStatus.fromLnbits('failed'), isNull);
-      expect(PaymentResultStatus.fromLnbits('FAILED'), isNull);
+    test('maps failed to the failed state', () {
+      expect(
+        PaymentResultStatus.fromLnbits('failed'),
+        PaymentResultStatus.failed,
+      );
+      expect(
+        PaymentResultStatus.fromLnbits('FAILED'),
+        PaymentResultStatus.failed,
+      );
     });
   });
 
@@ -166,20 +193,9 @@ void main() {
     expect(find.byKey(_sparksKey), findsOneWidget);
   });
 
-  testWidgets('pending state is amber, without sparks or receipt caption',
+  testWidgets('pending state is an amber card without receipt, sparks or fee',
       (tester) async {
-    var donePressed = false;
-    await tester.pumpWidget(
-      _wrap(
-        PaymentResultScreen(
-          status: PaymentResultStatus.pending,
-          amountSats: 5000,
-          description: 'Pending invoice',
-          timestamp: DateTime(2026, 12, 21, 11, 0),
-          onDone: () => donePressed = true,
-        ),
-      ),
-    );
+    await tester.pumpWidget(_wrap(_pendingScreen()));
     await tester.pumpAndSettle();
 
     expect(_bandColor(tester), chispaTokens.statusWarning);
@@ -192,12 +208,183 @@ void main() {
     );
     expect(find.byIcon(Icons.schedule_rounded), findsOneWidget);
     expect(find.byKey(_sparksKey), findsNothing);
+    expect(find.byKey(_receiptKey), findsNothing);
+    expect(find.byKey(_detailsKey), findsOneWidget);
     expect(find.text('PAYMENT RECEIPT'), findsNothing);
     expect(find.text('5,000 sats'), findsOneWidget);
+    expect(find.text('maria@lachispa.me'), findsOneWidget);
+    // The pending fee is only the reserve, so it is not shown.
+    expect(find.text('Fee'), findsNothing);
+    expect(find.text('50 sats'), findsNothing);
+  });
 
-    await tester.tap(find.text('Done'));
-    await tester.pump();
-    expect(donePressed, isTrue);
+  testWidgets('failed state shows the error band and no receipt',
+      (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        PaymentResultScreen(
+          status: PaymentResultStatus.failed,
+          amountSats: 5000,
+          timestamp: DateTime(2026, 12, 21, 11, 0),
+          isPizzaDay: false,
+          onDone: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_bandColor(tester), chispaTokens.statusUnhealthy);
+    expect(find.text('Payment failed'), findsOneWidget);
+    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    expect(find.byKey(_receiptKey), findsNothing);
+    expect(find.byKey(_sparksKey), findsNothing);
+  });
+
+  group('automatic confirmation', () {
+    testWidgets('turns a pending payment into a printed receipt when it settles',
+        (tester) async {
+      final answers = [
+        const PaymentStatusUpdate(PaymentResultStatus.pending),
+        const PaymentStatusUpdate(PaymentResultStatus.completed, feeMsat: -3000),
+      ];
+      var calls = 0;
+      await tester.pumpWidget(
+        _wrap(_pendingScreen(pollStatus: () async => answers[calls++])),
+      );
+      await tester.pumpAndSettle();
+      expect(calls, 0);
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(calls, 1);
+      expect(find.text('Payment pending'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump();
+      // Done never disappears while the result replays.
+      expect(find.text('Done').hitTestable(), findsOneWidget);
+      await tester.pumpAndSettle();
+
+      expect(calls, 2);
+      expect(_bandColor(tester), _paidGreen);
+      expect(find.text('Payment sent!'), findsOneWidget);
+      expect(find.byKey(_receiptKey), findsOneWidget);
+      expect(find.byKey(_detailsKey), findsNothing);
+      expect(find.text('PAYMENT RECEIPT'), findsOneWidget);
+      // The final fee replaces the reserve.
+      expect(find.text('3 sats'), findsOneWidget);
+
+      // Final: no more checks.
+      await tester.pump(const Duration(seconds: 10));
+      expect(calls, 2);
+    });
+
+    testWidgets('turns a pending payment into the failed state', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          _pendingScreen(
+            pollStatus: () async =>
+                const PaymentStatusUpdate(PaymentResultStatus.failed),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+
+      expect(_bandColor(tester), chispaTokens.statusUnhealthy);
+      expect(find.text('Payment failed'), findsOneWidget);
+      expect(find.byKey(_receiptKey), findsNothing);
+    });
+
+    testWidgets('keeps the pending state when a check throws', (tester) async {
+      var calls = 0;
+      await tester.pumpWidget(
+        _wrap(
+          _pendingScreen(
+            pollStatus: () async {
+              calls++;
+              throw Exception('timeout');
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+
+      expect(calls, 2);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Payment pending'), findsOneWidget);
+    });
+
+    testWidgets('stops checking after maxPolls', (tester) async {
+      var calls = 0;
+      await tester.pumpWidget(
+        _wrap(
+          _pendingScreen(
+            maxPolls: 2,
+            pollStatus: () async {
+              calls++;
+              return const PaymentStatusUpdate(PaymentResultStatus.pending);
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(seconds: 3));
+      }
+
+      expect(calls, 2);
+      expect(find.text('Payment pending'), findsOneWidget);
+    });
+
+    testWidgets('stops checking when the screen is closed', (tester) async {
+      var calls = 0;
+      await tester.pumpWidget(
+        _wrap(
+          _pendingScreen(
+            pollStatus: () async {
+              calls++;
+              return const PaymentStatusUpdate(PaymentResultStatus.pending);
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+      expect(calls, 1);
+
+      await tester.pumpWidget(_wrap(const SizedBox()));
+      await tester.pump(const Duration(seconds: 10));
+      expect(calls, 1);
+    });
+
+    testWidgets('does not check a payment that is already final',
+        (tester) async {
+      var calls = 0;
+      await tester.pumpWidget(
+        _wrap(
+          PaymentResultScreen(
+            status: PaymentResultStatus.completed,
+            amountSats: 1000,
+            timestamp: DateTime(2026, 12, 21, 10, 30),
+            isPizzaDay: false,
+            onDone: () {},
+            pollStatus: () async {
+              calls++;
+              return const PaymentStatusUpdate(PaymentResultStatus.completed);
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 10));
+
+      expect(calls, 0);
+    });
   });
 
   testWidgets('shows the receipt already printed when animations are disabled',

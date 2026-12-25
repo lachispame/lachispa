@@ -150,6 +150,8 @@
   "payment_result_completed_subtitle": "Votre paiement Lightning est terminé.",
   "payment_result_pending_title": "Paiement en attente",
   "payment_result_pending_subtitle": "Votre paiement est toujours en cours. Vous pouvez vérifier son statut dans l'Historique.",
+  "payment_result_failed_title": "Paiement échoué",
+  "payment_result_failed_subtitle": "Le paiement n'a pas abouti. Consultez l'historique avant de réessayer.",
   "payment_result_destination_label": "Destination",
   "payment_result_fee_label": "Frais",
   "payment_result_time_label": "Date et heure",

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -12,16 +13,16 @@ import '../theme/app_tokens.dart';
 
 enum PaymentResultStatus {
   completed,
-  pending;
+  pending,
+  failed;
 
   /// Maps the `status` field of an LNbits payment response.
   ///
   /// Only an explicit success value celebrates. LNbits 1.x reports `success`
   /// (`PaymentState`, verified against v1.7.1); `complete`, `settled` and
-  /// `paid` are kept for older servers. `failed` returns `null` so the caller
-  /// reports an error, and anything unrecognized is treated as still pending
-  /// rather than claimed as paid.
-  static PaymentResultStatus? fromLnbits(Object? rawStatus) {
+  /// `paid` are kept for older servers. Anything unrecognized is treated as
+  /// still pending rather than claimed as paid.
+  static PaymentResultStatus fromLnbits(Object? rawStatus) {
     final status = rawStatus?.toString().trim().toLowerCase();
     switch (status) {
       case 'success':
@@ -31,12 +32,26 @@ enum PaymentResultStatus {
       case 'paid':
         return PaymentResultStatus.completed;
       case 'failed':
-        return null;
+        return PaymentResultStatus.failed;
       default:
         return PaymentResultStatus.pending;
     }
   }
 }
+
+/// Outcome of one status check of a pending payment.
+class PaymentStatusUpdate {
+  const PaymentStatusUpdate(this.status, {this.feeMsat});
+
+  final PaymentResultStatus status;
+
+  /// Final fee in millisatoshis; only meaningful once [status] is completed.
+  final int? feeMsat;
+}
+
+/// Asks the backend for the current state of the payment on screen. It may
+/// throw; a failed check is ignored and retried on the next tick.
+typedef PaymentStatusPoller = Future<PaymentStatusUpdate> Function();
 
 /// Receipt-style confirmation shown after sending a Lightning payment.
 ///
@@ -44,6 +59,11 @@ enum PaymentResultStatus {
 /// short spark burst, or calm warning amber with a clock for pending
 /// payments) and a paper receipt with the payment details prints out from
 /// under it.
+///
+/// A pending payment shows its details on a plain card instead of a receipt,
+/// so it cannot be mistaken for proof of payment. When [pollStatus] is given
+/// the screen keeps checking and turns into the completed (or failed) state
+/// by itself once the payment settles.
 class PaymentResultScreen extends StatefulWidget {
   const PaymentResultScreen({
     super.key,
@@ -56,6 +76,9 @@ class PaymentResultScreen extends StatefulWidget {
     this.timestamp,
     this.isPizzaDay,
     this.onDone,
+    this.pollStatus,
+    this.pollInterval = const Duration(seconds: 3),
+    this.maxPolls = 40,
   });
 
   final PaymentResultStatus status;
@@ -67,6 +90,12 @@ class PaymentResultScreen extends StatefulWidget {
   final DateTime? timestamp;
   final bool? isPizzaDay;
   final VoidCallback? onDone;
+
+  /// Checked every [pollInterval] while the payment is pending, at most
+  /// [maxPolls] times. Not used for a payment that is already final.
+  final PaymentStatusPoller? pollStatus;
+  final Duration pollInterval;
+  final int maxPolls;
 
   @override
   State<PaymentResultScreen> createState() => _PaymentResultScreenState();
@@ -97,11 +126,19 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
   late final Animation<double> _doneFade;
   late final List<_Spark> _sparks;
 
+  late PaymentResultStatus _status = widget.status;
+  late int? _feeMsat = widget.feeMsat;
+
   bool _isPizzaDay = false;
   bool _started = false;
+  bool _entranceDone = false;
   int _nextPrintTick = 0;
 
-  bool get _isCompleted => widget.status == PaymentResultStatus.completed;
+  Timer? _pollTimer;
+  bool _pollInFlight = false;
+  int _pollCount = 0;
+
+  bool get _isCompleted => _status == PaymentResultStatus.completed;
 
   @override
   void initState() {
@@ -131,6 +168,12 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
 
     _sparks = _buildSparks();
     _controller.addListener(_onTick);
+    _controller.addStatusListener((status) {
+      // Once Done has appeared it stays, even if the result replays.
+      if (status == AnimationStatus.completed && !_entranceDone && mounted) {
+        setState(() => _entranceDone = true);
+      }
+    });
   }
 
   @override
@@ -150,10 +193,64 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
     // With "remove animations" enabled the receipt is shown already printed.
     if (MediaQuery.of(context).disableAnimations) {
       _nextPrintTick = _printTicks.length;
+      _entranceDone = true;
       _controller.value = 1.0;
     } else {
       _controller.forward();
     }
+
+    if (_status == PaymentResultStatus.pending && widget.pollStatus != null) {
+      _pollTimer = Timer.periodic(widget.pollInterval, (_) => _poll());
+    }
+  }
+
+  Future<void> _poll() async {
+    if (_pollInFlight) return;
+    _pollInFlight = true;
+    _pollCount++;
+
+    PaymentStatusUpdate? update;
+    try {
+      update = await widget.pollStatus!();
+    } catch (_) {
+      // Timeouts and server errors say nothing about the payment; try again.
+    } finally {
+      _pollInFlight = false;
+    }
+    if (!mounted || _status != PaymentResultStatus.pending) return;
+
+    if (update == null || update.status == PaymentResultStatus.pending) {
+      if (_pollCount >= widget.maxPolls) {
+        _pollTimer?.cancel();
+      }
+      return;
+    }
+
+    _pollTimer?.cancel();
+    _resolve(update);
+  }
+
+  /// Turns the pending screen into its final state.
+  void _resolve(PaymentStatusUpdate update) {
+    setState(() {
+      _status = update.status;
+      if (update.feeMsat != null) {
+        _feeMsat = update.feeMsat;
+      }
+    });
+
+    if (!_isCompleted) {
+      HapticFeedback.mediumImpact();
+      return;
+    }
+
+    HapticFeedback.heavyImpact();
+    if (MediaQuery.of(context).disableAnimations) return;
+
+    // Replay from the badge: the band is already in place, so the check is
+    // drawn, the sparks fly and the receipt prints.
+    _nextPrintTick = 0;
+    _controller.forward(from: 0.17);
   }
 
   void _onTick() {
@@ -201,6 +298,7 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
 
   @override
   void dispose() {
+    _pollTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -235,7 +333,11 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
     final l = AppLocalizations.of(context);
     final media = MediaQuery.of(context);
 
-    final bandColor = _isCompleted ? _paidGreen : t.statusWarning;
+    final bandColor = switch (_status) {
+      PaymentResultStatus.completed => _paidGreen,
+      PaymentResultStatus.pending => t.statusWarning,
+      PaymentResultStatus.failed => t.statusUnhealthy,
+    };
     final bandInk = _inkOn(bandColor);
 
     return PopScope(
@@ -272,7 +374,9 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
                               constraints: const BoxConstraints(maxWidth: 420),
                               child: SlideTransition(
                                 position: _receiptSlide,
-                                child: _buildReceipt(l, t),
+                                child: _isCompleted
+                                    ? _buildReceipt(l)
+                                    : _buildDetailsCard(l, t),
                               ),
                             ),
                           ),
@@ -290,7 +394,8 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 480),
                       child: FadeTransition(
-                        opacity: _doneFade,
+                        opacity:
+                            _entranceDone ? kAlwaysCompleteAnimation : _doneFade,
                         child: _buildDoneButton(l, t),
                       ),
                     ),
@@ -311,15 +416,24 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
     Color bandInk,
     AppTokens t,
   ) {
-    final title = _isCompleted
-        ? l.payment_result_completed_title
-        : l.payment_result_pending_title;
-    final subtitle = _isCompleted
-        ? l.payment_result_completed_subtitle
-        : l.payment_result_pending_subtitle;
+    final (title, subtitle) = switch (_status) {
+      PaymentResultStatus.completed => (
+          l.payment_result_completed_title,
+          l.payment_result_completed_subtitle,
+        ),
+      PaymentResultStatus.pending => (
+          l.payment_result_pending_title,
+          l.payment_result_pending_subtitle,
+        ),
+      PaymentResultStatus.failed => (
+          l.payment_result_failed_title,
+          l.payment_result_failed_subtitle,
+        ),
+    };
 
-    return Container(
+    return AnimatedContainer(
       key: const ValueKey('payment-result-band'),
+      duration: const Duration(milliseconds: 300),
       width: double.infinity,
       constraints: BoxConstraints(minHeight: media.size.height * 0.36),
       decoration: BoxDecoration(
@@ -378,7 +492,9 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
                           )
                         : Center(
                             child: Icon(
-                              Icons.schedule_rounded,
+                              _status == PaymentResultStatus.failed
+                                  ? Icons.close_rounded
+                                  : Icons.schedule_rounded,
                               color: bandInk,
                               size: 48,
                             ),
@@ -422,7 +538,7 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
     );
   }
 
-  Widget _buildReceipt(AppLocalizations l, AppTokens t) {
+  Widget _buildReceipt(AppLocalizations l) {
     final hasFiat =
         widget.fiatEquivalent != null && widget.fiatEquivalent!.isNotEmpty;
     final description = widget.description?.trim() ?? '';
@@ -439,19 +555,17 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
         padding: const EdgeInsets.fromLTRB(22, 22, 22, 30),
         child: Column(
           children: [
-            if (_isCompleted) ...[
-              Text(
-                l.payment_result_receipt_caption.toUpperCase(),
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.6,
-                  color: _paperInkMuted,
-                ),
-                textAlign: TextAlign.center,
+            Text(
+              l.payment_result_receipt_caption.toUpperCase(),
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.6,
+                color: _paperInkMuted,
               ),
-              const SizedBox(height: 10),
-            ],
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 10),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
@@ -487,18 +601,15 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
             ),
             const SizedBox(height: 16),
             if (description.isNotEmpty)
-              _buildReceiptRow(l.description_label, description),
+              _buildRow(l.description_label, description),
             if (destination.isNotEmpty)
-              _buildReceiptRow(
+              _buildRow(
                 l.payment_result_destination_label,
                 _truncateDestination(destination),
               ),
-            if (widget.feeMsat != null)
-              _buildReceiptRow(
-                l.payment_result_fee_label,
-                _formatFee(widget.feeMsat!),
-              ),
-            _buildReceiptRow(
+            if (_feeMsat != null)
+              _buildRow(l.payment_result_fee_label, _formatFee(_feeMsat!)),
+            _buildRow(
               l.payment_result_time_label,
               _formatTimestamp(timestamp),
               isLast: true,
@@ -509,7 +620,95 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
     );
   }
 
-  Widget _buildReceiptRow(String label, String value, {bool isLast = false}) {
+  /// Details of a payment that is not (or not yet) paid: a plain themed card,
+  /// deliberately not a receipt. The fee is left out because until the
+  /// payment settles LNbits only reports the fee reserve.
+  Widget _buildDetailsCard(AppLocalizations l, AppTokens t) {
+    final hasFiat =
+        widget.fiatEquivalent != null && widget.fiatEquivalent!.isNotEmpty;
+    final description = widget.description?.trim() ?? '';
+    final destination = widget.destination?.trim() ?? '';
+    final timestamp = widget.timestamp ?? DateTime.now();
+
+    Widget row(String label, String value, {bool isLast = false}) {
+      return _buildRow(
+        label,
+        value,
+        isLast: isLast,
+        labelColor: t.textSecondary,
+        valueColor: t.textPrimary,
+        leaderColor: null,
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Container(
+        key: const ValueKey('payment-result-details'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: t.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: t.outline),
+        ),
+        child: Column(
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                SatsFormatter.formatWithUnit(widget.amountSats),
+                style: TextStyle(
+                  fontSize: 34,
+                  fontWeight: FontWeight.w800,
+                  color: t.textPrimary,
+                  letterSpacing: -0.5,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            if (hasFiat) ...[
+              const SizedBox(height: 4),
+              Text(
+                widget.fiatEquivalent!,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: t.textSecondary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+            const SizedBox(height: 16),
+            Divider(color: t.outline, height: 1),
+            const SizedBox(height: 16),
+            if (description.isNotEmpty) row(l.description_label, description),
+            if (destination.isNotEmpty)
+              row(
+                l.payment_result_destination_label,
+                _truncateDestination(destination),
+              ),
+            row(
+              l.payment_result_time_label,
+              _formatTimestamp(timestamp),
+              isLast: true,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Label and value on one line. With [leaderColor] a dotted leader joins
+  /// them, like a printed ticket.
+  Widget _buildRow(
+    String label,
+    String value, {
+    bool isLast = false,
+    Color labelColor = _paperInkMuted,
+    Color valueColor = _paperInk,
+    Color? leaderColor = _paperRule,
+  }) {
     return Padding(
       padding: EdgeInsets.only(bottom: isLast ? 0 : 12),
       child: LayoutBuilder(
@@ -523,23 +722,28 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
                 ),
                 child: Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: _paperInkMuted,
+                    color: labelColor,
                     height: 1.3,
                   ),
                 ),
               ),
-              // Dotted leader between label and value, like a printed ticket.
-              const Expanded(
+              Expanded(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(6, 13, 6, 0),
+                  padding: const EdgeInsets.fromLTRB(6, 13, 6, 0),
                   child: SizedBox(
                     height: 2,
-                    child: CustomPaint(
-                      painter: _DashPainter(color: _paperRule, dash: 2, gap: 4),
-                    ),
+                    child: leaderColor == null
+                        ? null
+                        : CustomPaint(
+                            painter: _DashPainter(
+                              color: leaderColor,
+                              dash: 2,
+                              gap: 4,
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -549,12 +753,12 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
                 ),
                 child: Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: _paperInk,
+                    color: valueColor,
                     height: 1.3,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                   textAlign: TextAlign.right,
                 ),

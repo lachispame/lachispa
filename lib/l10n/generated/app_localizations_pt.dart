@@ -576,6 +576,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'O seu pagamento ainda está em curso. Pode verificar o estado no Histórico.';
 
   @override
+  String get payment_result_failed_title => 'Pagamento falhou';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'O pagamento não foi concluído. Verifique o histórico antes de tentar novamente.';
+
+  @override
   String get payment_result_destination_label => 'Destino';
 
   @override

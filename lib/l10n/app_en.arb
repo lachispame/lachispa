@@ -209,6 +209,8 @@
   "payment_result_completed_subtitle": "Your Lightning payment is complete.",
   "payment_result_pending_title": "Payment pending",
   "payment_result_pending_subtitle": "Your payment is still in flight. You can check its status in History.",
+  "payment_result_failed_title": "Payment failed",
+  "payment_result_failed_subtitle": "The payment did not go through. Check History before retrying.",
   "payment_result_destination_label": "Destination",
   "payment_result_fee_label": "Fee",
   "payment_result_time_label": "Date & time",

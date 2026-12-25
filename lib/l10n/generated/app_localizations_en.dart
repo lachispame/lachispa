@@ -571,6 +571,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your payment is still in flight. You can check its status in History.';
 
   @override
+  String get payment_result_failed_title => 'Payment failed';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'The payment did not go through. Check History before retrying.';
+
+  @override
   String get payment_result_destination_label => 'Destination';
 
   @override

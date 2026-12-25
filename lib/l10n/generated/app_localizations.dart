@@ -1164,6 +1164,18 @@ abstract class AppLocalizations {
   /// **'Tu pago sigue en proceso. Puedes consultar su estado en el Historial.'**
   String get payment_result_pending_subtitle;
 
+  /// No description provided for @payment_result_failed_title.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago fallido'**
+  String get payment_result_failed_title;
+
+  /// No description provided for @payment_result_failed_subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'El pago no se completó. Revisa el Historial antes de reintentar.'**
+  String get payment_result_failed_subtitle;
+
   /// No description provided for @payment_result_destination_label.
   ///
   /// In es, this message translates to:

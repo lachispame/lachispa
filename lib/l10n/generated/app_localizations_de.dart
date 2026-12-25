@@ -585,6 +585,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Deine Zahlung wird noch verarbeitet. Du kannst den Status im Verlauf prüfen.';
 
   @override
+  String get payment_result_failed_title => 'Zahlung fehlgeschlagen';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'Die Zahlung wurde nicht abgeschlossen. Prüfe den Verlauf, bevor du es erneut versuchst.';
+
+  @override
   String get payment_result_destination_label => 'Ziel';
 
   @override

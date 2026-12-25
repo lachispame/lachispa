@@ -585,6 +585,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Il tuo pagamento è ancora in corso. Puoi verificarne lo stato nella Cronologia.';
 
   @override
+  String get payment_result_failed_title => 'Pagamento non riuscito';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'Il pagamento non è andato a buon fine. Controlla la cronologia prima di riprovare.';
+
+  @override
   String get payment_result_destination_label => 'Destinazione';
 
   @override

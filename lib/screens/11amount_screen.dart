@@ -5,6 +5,7 @@ import 'dart:async';
 import '../services/yadio_service.dart';
 import '../services/invoice_service.dart';
 import '../models/decoded_invoice.dart';
+import '../models/wallet_info.dart';
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../providers/currency_settings_provider.dart';
@@ -13,6 +14,7 @@ import '../theme/app_tokens.dart';
 import '../widgets/slide_to_pay.dart';
 import '12invoice_confirm_screen.dart';
 import 'payment_result_screen.dart';
+import 'payment_status_poller.dart';
 
 class AmountScreen extends StatefulWidget {
   final String destination;
@@ -471,6 +473,7 @@ class _AmountScreenState extends State<AmountScreen> {
         paymentResult,
         satsAmount,
         walletProvider: walletProvider,
+        wallet: wallet,
         serverUrl: session.serverUrl,
         comment: comment,
         fiatEquivalent: fiatEquivalent,
@@ -550,6 +553,7 @@ class _AmountScreenState extends State<AmountScreen> {
         paymentResult,
         satsAmount,
         walletProvider: walletProvider,
+        wallet: wallet,
         serverUrl: session.serverUrl,
         comment: comment,
         fiatEquivalent: fiatEquivalent,
@@ -587,12 +591,13 @@ class _AmountScreenState extends State<AmountScreen> {
     Map<String, dynamic> paymentResult,
     int satsAmount, {
     required WalletProvider walletProvider,
+    required WalletInfo wallet,
     required String serverUrl,
     String? comment,
     String? fiatEquivalent,
   }) {
     final status = PaymentResultStatus.fromLnbits(paymentResult['status']);
-    if (status == null) {
+    if (status == PaymentResultStatus.failed) {
       _showErrorSnackBar(AppLocalizations.of(context).payment_error_server);
       return false;
     }
@@ -615,6 +620,15 @@ class _AmountScreenState extends State<AmountScreen> {
           destination: widget.destination,
           feeMsat: rawFee is num ? rawFee.toInt() : null,
           timestamp: DateTime.now(),
+          pollStatus: status == PaymentResultStatus.pending
+              ? buildPaymentStatusPoller(
+                  invoiceService: _invoiceService,
+                  walletProvider: walletProvider,
+                  serverUrl: serverUrl,
+                  wallet: wallet,
+                  paymentHash: paymentResult['payment_hash'],
+                )
+              : null,
         ),
       ),
     );

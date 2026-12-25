@@ -11,6 +11,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/slide_to_pay.dart';
 import 'payment_result_screen.dart';
+import 'payment_status_poller.dart';
 
 class InvoiceConfirmScreen extends StatefulWidget {
   final DecodedInvoice decodedInvoice;
@@ -129,7 +130,7 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
       if (!mounted) return;
 
       final status = PaymentResultStatus.fromLnbits(paymentResult['status']);
-      if (status == null) {
+      if (status == PaymentResultStatus.failed) {
         _showErrorSnackBar(AppLocalizations.of(context)!.payment_error_server);
         return;
       }
@@ -153,6 +154,15 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
             destination: widget.decodedInvoice.destination,
             feeMsat: rawFee is num ? rawFee.toInt() : null,
             timestamp: DateTime.now(),
+            pollStatus: status == PaymentResultStatus.pending
+                ? buildPaymentStatusPoller(
+                    invoiceService: _invoiceService,
+                    walletProvider: walletProvider,
+                    serverUrl: session.serverUrl,
+                    wallet: wallet,
+                    paymentHash: paymentResult['payment_hash'],
+                  )
+                : null,
           ),
         ),
       );

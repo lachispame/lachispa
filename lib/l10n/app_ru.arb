@@ -150,6 +150,8 @@
   "payment_result_completed_subtitle": "Ваш платёж Lightning выполнен.",
   "payment_result_pending_title": "Платёж в обработке",
   "payment_result_pending_subtitle": "Ваш платёж ещё обрабатывается. Вы можете проверить его статус в Истории.",
+  "payment_result_failed_title": "Платёж не выполнен",
+  "payment_result_failed_subtitle": "Платёж не прошёл. Проверьте историю, прежде чем повторять.",
   "payment_result_destination_label": "Получатель",
   "payment_result_fee_label": "Комиссия",
   "payment_result_time_label": "Дата и время",
