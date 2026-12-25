@@ -431,6 +431,7 @@
   "voucher_example_amount_hint": "e.g. {amount}",
   "voucher_amount_range_values": "From {min} to {max} sats",
   "continue_button": "Continue",
+  "slide_to_pay": "Slide to pay",
   "nfc_mode_title": "Choose NFC mode",
   "nfc_mode_hce": "Emulate card (HCE)",
   "nfc_mode_hce_subtitle": "Tap another phone running a Lightning wallet to pay",

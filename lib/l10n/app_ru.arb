@@ -416,6 +416,7 @@
   "voucher_example_amount_hint": "Напр.: {amount}",
   "voucher_amount_range_values": "От {min} до {max} сатоши",
   "continue_button": "Продолжить",
+  "slide_to_pay": "Проведите для оплаты",
   "nfc_mode_title": "Выберите режим NFC",
   "nfc_mode_hce": "Эмулировать карту (HCE)",
   "nfc_mode_hce_subtitle": "Поднесите другой телефон с Lightning-кошельком для оплаты",

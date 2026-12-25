@@ -416,6 +416,7 @@
   "voucher_example_amount_hint": "Ex. : {amount}",
   "voucher_amount_range_values": "De {min} à {max} sats",
   "continue_button": "Continuer",
+  "slide_to_pay": "Glisser pour payer",
   "nfc_mode_title": "Choisir le mode NFC",
   "nfc_mode_hce": "Émuler une carte (HCE)",
   "nfc_mode_hce_subtitle": "Approchez un autre téléphone avec un portefeuille Lightning",

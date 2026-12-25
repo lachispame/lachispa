@@ -466,6 +466,7 @@
     }
   },
   "continue_button": "Continuar",
+  "slide_to_pay": "Desliza para pagar",
   "nfc_mode_title": "Elegir modo NFC",
   "nfc_mode_hce": "Emular tarjeta (HCE)",
   "nfc_mode_hce_subtitle": "Acerca otro teléfono con billetera Lightning para pagar",

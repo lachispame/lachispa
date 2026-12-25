@@ -416,6 +416,7 @@
   "voucher_example_amount_hint": "z. B. {amount}",
   "voucher_amount_range_values": "Von {min} bis {max} Sats",
   "continue_button": "Weiter",
+  "slide_to_pay": "Zum Bezahlen wischen",
   "nfc_mode_title": "NFC-Modus wählen",
   "nfc_mode_hce": "Karte emulieren (HCE)",
   "nfc_mode_hce_subtitle": "Anderes Telefon mit Lightning-Wallet zum Bezahlen antippen",
