@@ -466,6 +466,7 @@
     }
   },
   "continue_button": "Continuar",
+  "slide_to_pay": "Desliza para pagar",
   "invoice_key_qr_title": "QR de Clave de Facturación",
   "invoice_key_qr_description": "Usa este código QR con LaChispaPOS u otras apps Lightning para recibir pagos sin exponer tu clave de administrador.",
   "invoice_key_qr_subtitle": "Mostrar QR para otras apps",

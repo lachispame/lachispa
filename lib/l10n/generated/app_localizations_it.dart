@@ -1205,6 +1205,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get continue_button => 'Continua';
 
   @override
+  String get slide_to_pay => 'Scorri per pagare';
+
+  @override
   String get invoice_key_qr_title => 'QR Chiave fattura';
 
   @override

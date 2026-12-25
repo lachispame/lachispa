@@ -431,6 +431,7 @@
   "voucher_example_amount_hint": "e.g. {amount}",
   "voucher_amount_range_values": "From {min} to {max} sats",
   "continue_button": "Continue",
+  "slide_to_pay": "Slide to pay",
   "invoice_key_qr_title": "Invoice Key QR",
   "invoice_key_qr_description": "Use this QR code with LaChispaPOS or other Lightning apps to receive payments without exposing your admin key.",
   "invoice_key_qr_subtitle": "Show QR for other apps",

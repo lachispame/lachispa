@@ -416,6 +416,7 @@
   "voucher_example_amount_hint": "Es: {amount}",
   "voucher_amount_range_values": "Da {min} a {max} sats",
   "continue_button": "Continua",
+  "slide_to_pay": "Scorri per pagare",
   "invoice_key_qr_title": "QR Chiave fattura",
   "invoice_key_qr_description": "Usa questo codice QR con LaChispaPOS o altre app Lightning per ricevere pagamenti senza esporre la tua chiave amministratore.",
   "invoice_key_qr_subtitle": "Mostra QR per altre app",
