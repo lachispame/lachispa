@@ -359,15 +359,19 @@ class _InvoiceConfirmScreenState extends State<InvoiceConfirmScreen> {
                                   Center(
                                     child: Column(
                                       children: [
-                                        Text(
-                                          _displayAmount,
-                                          style: TextStyle(
-                                            fontSize: isMobile ? 36 : 48,
-                                            fontWeight: FontWeight.w700,
-                                            fontFeatures: const [FontFeature.tabularFigures()],
-                                            color: t.textPrimary,
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            _displayAmount,
+                                            maxLines: 1,
+                                            style: TextStyle(
+                                              fontSize: isMobile ? 36 : 48,
+                                              fontWeight: FontWeight.w700,
+                                              fontFeatures: const [FontFeature.tabularFigures()],
+                                              color: t.textPrimary,
+                                            ),
+                                            textAlign: TextAlign.center,
                                           ),
-                                          textAlign: TextAlign.center,
                                         ),
                                       ],
                                     ),

@@ -124,8 +124,19 @@ class _AmountScreenState extends State<AmountScreen> {
     }
   }
 
+  static const int _maxIntegerDigits = 16;
+  static const int _maxDecimalDigits = 8;
+
   void _onNumberPressed(String number) {
     if (_isProcessingPayment) return;
+    final dotIndex = _amount.indexOf('.');
+    if (dotIndex != -1) {
+      final decimalDigits = _amount.length - dotIndex - 1;
+      if (decimalDigits >= _maxDecimalDigits) return;
+    } else if (_amount != '0' && _amount.length >= _maxIntegerDigits) {
+      return;
+    }
+
     setState(() {
       if (_amount == '0') {
         _amount = number;
@@ -168,12 +179,23 @@ class _AmountScreenState extends State<AmountScreen> {
 
   void _onZerosPressed(String zeros) {
     if (_isProcessingPayment) return;
+    if (_amount == '0') return;
+
+    final dotIndex = _amount.indexOf('.');
+    final int remaining;
+    if (dotIndex != -1) {
+      final decimalDigits = _amount.length - dotIndex - 1;
+      remaining = _maxDecimalDigits - decimalDigits;
+    } else {
+      remaining = _maxIntegerDigits - _amount.length;
+    }
+    if (remaining <= 0) return;
+
+    final toAppend =
+        zeros.length <= remaining ? zeros : zeros.substring(0, remaining);
+
     setState(() {
-      if (_amount == '0') {
-        _amount = zeros.substring(1); // Remove first zero
-      } else {
-        _amount += zeros;
-      }
+      _amount += toAppend;
     });
     _updateConversion();
   }
@@ -807,15 +829,19 @@ class _AmountScreenState extends State<AmountScreen> {
                             child: Column(
                               children: [
                                 if (_selectedCurrency == 'sats')
-                                  Text(
-                                    _formatDisplayAmount(),
-                                    style: TextStyle(
-                                      fontSize: isMobile ? 38 : 48,
-                                      fontWeight: FontWeight.w700,
-                                      fontFeatures: const [FontFeature.tabularFigures()],
-                                      color: t.textPrimary,
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      _formatDisplayAmount(),
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        fontSize: isMobile ? 38 : 48,
+                                        fontWeight: FontWeight.w700,
+                                        fontFeatures: const [FontFeature.tabularFigures()],
+                                        color: t.textPrimary,
+                                      ),
+                                      textAlign: TextAlign.center,
                                     ),
-                                    textAlign: TextAlign.center,
                                   )
                                 else
                                   // Display fiat amount with sats conversion side by side
@@ -823,13 +849,17 @@ class _AmountScreenState extends State<AmountScreen> {
                                     alignment: WrapAlignment.center,
                                     crossAxisAlignment: WrapCrossAlignment.center,
                                     children: [
-                                      Text(
-                                        _formatDisplayAmount(),
-                                        style: TextStyle(
-                                          fontSize: isMobile ? 38 : 48,
-                                          fontWeight: FontWeight.w700,
-                                          fontFeatures: const [FontFeature.tabularFigures()],
-                                          color: t.textPrimary,
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          _formatDisplayAmount(),
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            fontSize: isMobile ? 38 : 48,
+                                            fontWeight: FontWeight.w700,
+                                            fontFeatures: const [FontFeature.tabularFigures()],
+                                            color: t.textPrimary,
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(width: 12),
