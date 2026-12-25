@@ -262,7 +262,7 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
                       // receipt appears to print out of it.
                       ClipRect(
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 48),
                           child: Center(
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 420),
