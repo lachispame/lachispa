@@ -1178,4 +1178,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get slide_to_pay => 'Проведите для оплаты';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Отправить $amount';
+  }
 }

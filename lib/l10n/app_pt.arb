@@ -416,5 +416,6 @@
   "voucher_example_amount_hint": "Ex: {amount}",
   "voucher_amount_range_values": "De {min} a {max} sats",
   "continue_button": "Continuar",
-  "slide_to_pay": "Deslize para pagar"
+  "slide_to_pay": "Deslize para pagar",
+  "send_amount_button": "Enviar {amount}"
 }

@@ -1206,4 +1206,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get slide_to_pay => 'Scorri per pagare';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Invia $amount';
+  }
 }

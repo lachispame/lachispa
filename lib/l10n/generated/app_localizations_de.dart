@@ -1205,4 +1205,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get slide_to_pay => 'Zum Bezahlen wischen';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Senden: $amount';
+  }
 }

@@ -2219,6 +2219,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Desliza para pagar'**
   String get slide_to_pay;
+
+  /// Etiqueta del botón de envío con el monto en la pantalla de monto
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar {amount}'**
+  String send_amount_button(String amount);
 }
 
 class _AppLocalizationsDelegate
