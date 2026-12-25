@@ -237,10 +237,18 @@ void main() {
         expect(tester.widget<SlideToPay>(slideFinder).isLoading, isTrue);
         expect(currencyProvider.conversionCalls, 1);
 
-        // Pressing C during conversion must NOT unlock and allow a second send.
+        // Pressing C, digits, or currency toggle during conversion must NOT
+        // unlock, edit the confirmed amount, or switch currency.
         await tester.tap(find.text('C'));
         await tester.pump();
+        await tester.tap(find.text('2'));
+        await tester.pump();
+        await tester.tap(find.text('USD'));
+        await tester.pump();
         expect(tester.widget<SlideToPay>(slideFinder).isLoading, isTrue);
+        expect(find.text('USD'), findsOneWidget);
+        expect(find.text('CUP'), findsNothing);
+        expect(find.text('12'), findsNothing);
 
         // Complete conversion with huge rate -> 0 sats -> invalid_amount_error
         // and control unlocks cleanly via finally.

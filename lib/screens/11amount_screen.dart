@@ -125,6 +125,7 @@ class _AmountScreenState extends State<AmountScreen> {
   }
 
   void _onNumberPressed(String number) {
+    if (_isProcessingPayment) return;
     setState(() {
       if (_amount == '0') {
         _amount = number;
@@ -136,6 +137,7 @@ class _AmountScreenState extends State<AmountScreen> {
   }
 
   void _onDecimalPressed() {
+    if (_isProcessingPayment) return;
     if (!_amount.contains('.')) {
       setState(() {
         _amount += '.';
@@ -145,6 +147,7 @@ class _AmountScreenState extends State<AmountScreen> {
   }
 
   void _onClearPressed() {
+    if (_isProcessingPayment) return;
     setState(() {
       _amount = '0';
       _cachedSatsAmount = 0;
@@ -152,6 +155,7 @@ class _AmountScreenState extends State<AmountScreen> {
   }
 
   void _onDeletePressed() {
+    if (_isProcessingPayment) return;
     setState(() {
       if (_amount.length > 1) {
         _amount = _amount.substring(0, _amount.length - 1);
@@ -163,6 +167,7 @@ class _AmountScreenState extends State<AmountScreen> {
   }
 
   void _onZerosPressed(String zeros) {
+    if (_isProcessingPayment) return;
     setState(() {
       if (_amount == '0') {
         _amount = zeros.substring(1); // Remove first zero
@@ -174,6 +179,7 @@ class _AmountScreenState extends State<AmountScreen> {
   }
 
   void _toggleCurrency() {
+    if (_isProcessingPayment) return;
     // Get fresh currency list from provider
     final currencyProvider = context.read<CurrencySettingsProvider>();
     final availableCurrencies = currencyProvider.displaySequence;
@@ -198,10 +204,11 @@ class _AmountScreenState extends State<AmountScreen> {
 
   Future<int> _getAmountInSats() async {
     final amount = double.tryParse(_amount) ?? 0.0;
+    final currency = _selectedCurrency;
     
-    print('[AMOUNT_SCREEN] Converting $amount $_selectedCurrency to sats');
+    print('[AMOUNT_SCREEN] Converting $amount $currency to sats');
     
-    if (_selectedCurrency == 'sats') {
+    if (currency == 'sats') {
       return amount.round();
     }
     
@@ -214,9 +221,9 @@ class _AmountScreenState extends State<AmountScreen> {
       
       // Step 1: Get rate by converting 1 BTC (100M sats) to fiat
       const oneBtcInSats = 100000000; // 1 BTC = 100M sats
-      final oneBtcInFiat = await currencyProvider.convertSatsToFiat(oneBtcInSats, _selectedCurrency);
+      final oneBtcInFiat = await currencyProvider.convertSatsToFiat(oneBtcInSats, currency);
       
-      print('[AMOUNT_SCREEN] Rate check: $oneBtcInSats sats = $oneBtcInFiat $_selectedCurrency');
+      print('[AMOUNT_SCREEN] Rate check: $oneBtcInSats sats = $oneBtcInFiat $currency');
       
       // Step 2: Parse the result to get numeric rate
       final fiatString = oneBtcInFiat.replaceAll(RegExp(r'[^\d.]'), ''); // Remove non-numeric chars
@@ -226,7 +233,7 @@ class _AmountScreenState extends State<AmountScreen> {
         throw Exception('Invalid rate obtained: $oneBtcInFiat');
       }
       
-      print('[AMOUNT_SCREEN] Parsed rate: 1 BTC = $oneBtcRate $_selectedCurrency');
+      print('[AMOUNT_SCREEN] Parsed rate: 1 BTC = $oneBtcRate $currency');
       
       // Step 3: Calculate sats using inverse proportion
       // If 1 BTC = oneBtcRate fiat, then amount fiat = ? sats
@@ -234,7 +241,7 @@ class _AmountScreenState extends State<AmountScreen> {
       final btcAmount = amount / oneBtcRate;
       final satsAmount = (btcAmount * 100000000).round();
       
-      print('[AMOUNT_SCREEN] Conversion successful: $amount $_selectedCurrency = $satsAmount sats');
+      print('[AMOUNT_SCREEN] Conversion successful: $amount $currency = $satsAmount sats');
       print('[AMOUNT_SCREEN] Math: ($amount / $oneBtcRate) * 100000000 = $satsAmount');
       
       return satsAmount;
@@ -247,9 +254,9 @@ class _AmountScreenState extends State<AmountScreen> {
         print('[AMOUNT_SCREEN] Trying YadioService fallback');
         final sats = await _yadioService.convertToSats(
           amount: amount,
-          currency: _selectedCurrency,
+          currency: currency,
         );
-        print('[AMOUNT_SCREEN] YadioService conversion: $amount $_selectedCurrency = $sats sats');
+        print('[AMOUNT_SCREEN] YadioService conversion: $amount $currency = $sats sats');
         return sats;
       } catch (fallbackError) {
         print('[AMOUNT_SCREEN] All conversion methods failed: $fallbackError');
