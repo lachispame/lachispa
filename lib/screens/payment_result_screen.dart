@@ -74,6 +74,10 @@ class PaymentResultScreen extends StatefulWidget {
 
 class _PaymentResultScreenState extends State<PaymentResultScreen>
     with SingleTickerProviderStateMixin {
+  // "Paid" is the same green in every theme so it is recognized at a
+  // glance; not a themable surface.
+  static const Color _paidGreen = Color(0xFF4ADE80);
+
   // The receipt is paper in every theme; not a themable surface.
   static const Color _paper = Color(0xFFFAF8F2);
   static const Color _paperInk = Color(0xFF16181D);
@@ -231,7 +235,7 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
     final l = AppLocalizations.of(context);
     final media = MediaQuery.of(context);
 
-    final bandColor = _isCompleted ? t.statusHealthy : t.statusWarning;
+    final bandColor = _isCompleted ? _paidGreen : t.statusWarning;
     final bandInk = _inkOn(bandColor);
 
     return PopScope(

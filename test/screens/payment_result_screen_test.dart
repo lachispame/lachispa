@@ -26,6 +26,7 @@ Widget _wrap(
   );
 }
 
+const _paidGreen = Color(0xFF4ADE80);
 const _sparksKey = ValueKey('payment-result-sparks');
 const _receiptKey = ValueKey('payment-result-receipt');
 const _bandKey = ValueKey('payment-result-band');
@@ -83,7 +84,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(_bandColor(tester), chispaTokens.statusHealthy);
+    expect(_bandColor(tester), _paidGreen);
     expect(find.text('Payment sent!'), findsOneWidget);
     expect(find.text('Your Lightning payment is complete.'), findsOneWidget);
     expect(find.byKey(_sparksKey), findsOneWidget);
@@ -160,7 +161,8 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.pumpAndSettle();
-    expect(_bandColor(tester), pizzaDayTokens.statusHealthy);
+    // The paid green is fixed; it does not follow the theme.
+    expect(_bandColor(tester), _paidGreen);
     expect(find.byKey(_sparksKey), findsOneWidget);
   });
 
