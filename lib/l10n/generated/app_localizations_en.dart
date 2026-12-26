@@ -1217,4 +1217,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String send_amount_button(String amount) {
     return 'Send $amount';
   }
+
+  @override
+  String get qr_from_gallery_button => 'Gallery';
+
+  @override
+  String get qr_decoding => 'Decoding QR…';
+
+  @override
+  String get qr_not_found_in_image => 'No QR code found in the selected image';
+
+  @override
+  String get error_loading_image => 'Error loading image';
 }
