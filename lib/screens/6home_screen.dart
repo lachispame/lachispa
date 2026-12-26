@@ -476,33 +476,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
 
   // Format secondary balance (sats) to show below when not in sats using new system
-  String? _formatSecondaryBalance(int balanceSats, CurrencySettingsProvider currencyProvider) {
+  //
+  // Takes the currency of the child being built rather than reading the active
+  // index, so a child that is fading out keeps the layout of its own currency.
+  String? _formatSecondaryBalance(int balanceSats, String currencyCode) {
     if (!_balanceVisible) return null;
-    
-    final displaySequence = currencyProvider.displaySequence;
-    if (displaySequence.isEmpty) return null;
-    
-    final currency = displaySequence[_currentCurrencyIndex % displaySequence.length];
-    
+
     // Only show sats below when we're in another currency
-    if (currency == 'sats') {
+    if (currencyCode == 'sats') {
       return null;
     }
-    
+
     return SatsFormatter.formatWithUnit(balanceSats);
   }
 
   /// Determines balance font size based on selected currency using new system
-  double _getBalanceFontSize(bool isMobile, CurrencySettingsProvider currencyProvider) {
-    final displaySequence = currencyProvider.displaySequence;
-    if (displaySequence.isEmpty) {
-      return isMobile ? 36 : 42; // Default to sats size
-    }
-    
-    final currency = displaySequence[_currentCurrencyIndex % displaySequence.length];
-    
+  double _getBalanceFontSize(bool isMobile, String currencyCode) {
     // For sats, use normal size
-    if (currency == 'sats') {
+    if (currencyCode == 'sats') {
       return isMobile ? 36 : 42;
     }
     
@@ -511,7 +502,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
 
   /// Build balance display widget (main + optional secondary balance)
-  Widget _buildBalanceDisplay(String mainBalance, String? secondaryBalance, bool isMobile, CurrencySettingsProvider currencyProvider) {
+  Widget _buildBalanceDisplay(String mainBalance, String? secondaryBalance, bool isMobile, String currencyCode) {
     return Column(
       children: [
         // Main balance
@@ -522,7 +513,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
             maxLines: 1,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: _getBalanceFontSize(isMobile, currencyProvider),
+              fontSize: _getBalanceFontSize(isMobile, currencyCode),
               fontWeight: FontWeight.bold,
               fontFeatures: const [FontFeature.tabularFigures()],
               color: context.read<ThemeProvider>().current == AppTheme.pizzaday
@@ -1265,14 +1256,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                         final mainBalance = walletProvider.isLoading
                                             ? (AppLocalizations.of(context)!.loading_text ?? 'Loading...')
                                             : '0 sats';
-                                        balanceContent = _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
+                                        balanceContent = _buildBalanceDisplay(mainBalance, null, isMobile, currencyCode);
                                       } else if (displaySequence.isEmpty || currencyCode == 'sats') {
                                         final mainBalance = _balanceVisible
                                             ? SatsFormatter.formatWithUnit(balance)
                                             : '••• sats';
-                                        balanceContent = _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
+                                        balanceContent = _buildBalanceDisplay(mainBalance, null, isMobile, currencyCode);
                                       } else if (!_balanceVisible) {
-                                        balanceContent = _buildBalanceDisplay('••• $currencyCode', null, isMobile, currencyProvider);
+                                        balanceContent = _buildBalanceDisplay('••• $currencyCode', null, isMobile, currencyCode);
                                       } else {
                                         // Fiat mode - use FutureBuilder for conversion with stable future
                                         balanceContent = FutureBuilder<String>(
@@ -1280,7 +1271,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                           builder: (context, snapshot) {
                                             String mainBalance;
 
-                                            if (snapshot.connectionState == ConnectionState.waiting) {
+                                            if (!_balanceVisible) {
+                                              // This child stays mounted while it fades out, so a
+                                              // conversion resolving then must not reveal the amount.
+                                              mainBalance = '••• $currencyCode';
+                                            } else if (snapshot.connectionState == ConnectionState.waiting) {
                                               // Still loading
                                               mainBalance = AppLocalizations.of(context)!.calculating_text ?? 'Calculando...';
                                             } else if (snapshot.hasError) {
@@ -1303,8 +1298,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                               mainBalance = SatsFormatter.formatWithUnit(balance);
                                             }
 
-                                            final secondaryBalance = _formatSecondaryBalance(balance, currencyProvider);
-                                            return _buildBalanceDisplay(mainBalance, secondaryBalance, isMobile, currencyProvider);
+                                            final secondaryBalance = _formatSecondaryBalance(balance, currencyCode);
+                                            return _buildBalanceDisplay(mainBalance, secondaryBalance, isMobile, currencyCode);
                                           },
                                         );
                                       }

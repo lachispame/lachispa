@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,6 +59,26 @@ class _FakeCurrencySettingsProvider extends CurrencySettingsProvider {
   Future<String> convertSatsToFiat(int sats, String targetCurrency) async {
     return '0.50';
   }
+}
+
+/// Keeps the fiat conversion pending until the test completes it.
+class _DelayedCurrencySettingsProvider extends _FakeCurrencySettingsProvider {
+  final Completer<String> conversion = Completer<String>();
+
+  @override
+  Future<String> convertSatsToFiat(int sats, String targetCurrency) {
+    return conversion.future;
+  }
+}
+
+/// Switches the home balance from sats to USD and lets the cross-fade finish.
+Future<void> _switchToUsd(WidgetTester tester) async {
+  await tester.tap(find.text('1,000 sats'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 350));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pump();
 }
 
 Future<WalletProvider> _createLoadedWalletProvider(
@@ -256,6 +278,130 @@ void main() {
       expect(find.byKey(const ValueKey('sats|true')), findsNothing);
       expect(find.byKey(const ValueKey('USD|true')), findsOneWidget);
       expect(find.text('USD 0.50'), findsOneWidget);
+      expect(find.text('1,000 sats'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    },
+  );
+
+  testWidgets(
+    'a conversion that resolves while the balance is being hidden stays hidden',
+    (tester) async {
+      final walletService = _FakeWalletService();
+      final walletProvider = await _createLoadedWalletProvider(walletService);
+      final currencyProvider = _DelayedCurrencySettingsProvider();
+
+      await tester.pumpWidget(
+        _buildHomeApp(
+          walletProvider: walletProvider,
+          currencyProvider: currencyProvider,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 1700));
+      await tester.pump();
+
+      await _switchToUsd(tester);
+      expect(find.byKey(const ValueKey('USD|true')), findsOneWidget);
+      expect(find.textContaining('0.50'), findsNothing);
+
+      // Hide the balance while the conversion is still pending.
+      await tester.tap(find.byIcon(Icons.visibility));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // The outgoing child is still mounted when the conversion resolves.
+      expect(find.byKey(const ValueKey('USD|true')), findsOneWidget);
+      currencyProvider.conversion.complete('0.50');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byKey(const ValueKey('USD|true')), findsOneWidget);
+      expect(find.textContaining('0.50'), findsNothing);
+      expect(find.textContaining('1,000'), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('USD|true')), findsNothing);
+      expect(find.text('••• USD'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    },
+  );
+
+  testWidgets(
+    'a conversion that resolves while switching away keeps the fiat layout on the outgoing child',
+    (tester) async {
+      final walletService = _FakeWalletService();
+      final walletProvider = await _createLoadedWalletProvider(walletService);
+      final currencyProvider = _DelayedCurrencySettingsProvider();
+
+      await tester.pumpWidget(
+        _buildHomeApp(
+          walletProvider: walletProvider,
+          currencyProvider: currencyProvider,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 1700));
+      await tester.pump();
+
+      final satsFontSize =
+          tester.widget<Text>(find.text('1,000 sats')).style!.fontSize!;
+
+      await _switchToUsd(tester);
+      expect(find.byKey(const ValueKey('USD|true')), findsOneWidget);
+
+      // Switch back to sats while the USD conversion is still pending.
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('USD|true')),
+              matching: find.byType(Text),
+            )
+            .first,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Both children are mounted mid cross-fade when the conversion resolves.
+      expect(find.byKey(const ValueKey('USD|true')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sats|true')), findsOneWidget);
+      currencyProvider.conversion.complete('0.50');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // The outgoing USD child keeps the fiat font size and its sats line.
+      final usdText = tester.widget<Text>(find.text('USD 0.50'));
+      expect(usdText.style!.fontSize!, lessThan(satsFontSize));
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('USD|true')),
+          matching: find.text('1,000 sats'),
+        ),
+        findsOneWidget,
+      );
+      // The incoming sats child is unaffected.
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(const ValueKey('sats|true')),
+                matching: find.text('1,000 sats'),
+              ),
+            )
+            .style!
+            .fontSize,
+        satsFontSize,
+      );
+
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('USD|true')), findsNothing);
       expect(find.text('1,000 sats'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
