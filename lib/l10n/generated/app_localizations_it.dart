@@ -1252,6 +1252,20 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get qr_from_gallery_button => 'Galleria';
+
+  @override
+  String get qr_decoding => 'Decodifica QR in corso…';
+
+  @override
+  String get qr_not_found_in_image =>
+      'Nessun codice QR trovato nell\'immagine selezionata';
+
+  @override
+  String get error_loading_image =>
+      'Errore durante il caricamento dell\'immagine';
+
+  @override
   String get history_today_header => 'Oggi';
 
   @override

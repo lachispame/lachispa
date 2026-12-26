@@ -1,6 +1,5 @@
 {
   "@@locale": "en",
-  
   "welcome_title": "Welcome to La Chispa!",
   "welcome_subtitle": "Lightning for everyone",
   "welcome_hero_prefix": "Pay with",
@@ -10,13 +9,11 @@
   "welcome_server_change": "Change",
   "get_started_button": "Get Started",
   "tap_to_start_hint": "As easy as lighting a spark",
-  
   "choose_option_title": "Connect with your favorite LNBits server",
   "create_new_wallet_title": "Create New Wallet",
   "create_new_wallet_subtitle": "Set up your own Lightning wallet",
   "use_existing_wallet_title": "Use Existing Wallet",
   "use_existing_wallet_subtitle": "Connect to a Lightning wallet",
-  
   "server_settings_title": "Current Server",
   "change_server_button": "Change Server",
   "server_url_label": "Server URL",
@@ -29,7 +26,6 @@
   "connect_button": "Connect",
   "connecting_button": "CONNECTING...",
   "connection_error_prefix": "Connection error: ",
-  
   "login_title": "Login",
   "username_label": "Username",
   "password_label": "Password",
@@ -40,7 +36,6 @@
   "no_account_question": "Don't have an account? ",
   "register_link": "Sign up",
   "login_error_prefix": "Login error: ",
-  
   "create_account_title": "Create Account",
   "signup_username_label": "Username",
   "signup_password_label": "Password",
@@ -54,7 +49,6 @@
   "login_link": "Login",
   "passwords_mismatch_error": "Passwords don't match",
   "account_creation_error_prefix": "Error creating account: ",
-  
   "wallet_title": "Wallet",
   "balance_label": "Balance",
   "receive_button": "Receive",
@@ -62,7 +56,6 @@
   "history_button": "History",
   "settings_button": "Settings",
   "loading_text": "Loading...",
-  
   "history_title": "History",
   "loading_transactions_text": "Loading transactions...",
   "no_transactions_text": "No transactions",
@@ -72,7 +65,6 @@
   "pending_label": "Pending",
   "failed_label": "Failed",
   "loading_transactions_error_prefix": "Error loading transactions: ",
-
   "create_lnaddress_label": "or create a:",
   "lightning_address_title": "Lightning Address",
   "loading_address_text": "Loading address...",
@@ -82,7 +74,6 @@
   "copy_button": "Copy",
   "address_copied_message": "Address copied to clipboard",
   "loading_address_error_prefix": "Error loading Lightning address: ",
-  
   "settings_title": "About",
   "lightning_address_option": "Lightning Address",
   "lightning_address_description": "View your Lightning address",
@@ -92,7 +83,6 @@
   "confirm_logout_message": "Are you sure you want to logout?",
   "cancel_button": "Cancel",
   "logout_confirm_button": "Logout",
-  
   "receive_title": "Receive",
   "amount_sats_label": "Request Amount",
   "amount_label": "Amount",
@@ -107,12 +97,10 @@
   "generating_button": "GENERATING...",
   "invoice_generated_message": "Invoice generated successfully",
   "invoice_generation_error_prefix": "Error generating invoice: ",
-  
   "send_title": "Send",
   "paste_invoice_placeholder": "Paste invoice, LNURL or address",
   "paste_button": "Paste",
   "scan_button": "Scan",
-  
   "voucher_scan_title": "Scan Voucher",
   "voucher_scan_instructions": "Point your camera at the LNURL-withdraw voucher QR code",
   "voucher_scan_subtitle": "The app will automatically detect the voucher and allow you to claim it",
@@ -123,7 +111,6 @@
   "voucher_manual_input_hint": "Paste the LNURL-withdraw voucher code:",
   "voucher_manual_input_placeholder": "lnurl1...",
   "process_button": "Process",
-  
   "voucher_detected_title": "Voucher Detected",
   "voucher_fixed_amount": "Fixed amount:",
   "voucher_amount_range": "Available range:",
@@ -131,25 +118,31 @@
   "voucher_min_max_hint": "Min: {min} sats • Max: {max} sats",
   "@voucher_min_max_hint": {
     "placeholders": {
-      "min": {"type": "int"},
-      "max": {"type": "int"}
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
     }
   },
   "voucher_claim_button": "Claim Voucher",
   "voucher_amount_invalid": "Invalid amount. Must be between {min} and {max} sats",
   "@voucher_amount_invalid": {
     "placeholders": {
-      "min": {"type": "int"},
-      "max": {"type": "int"}
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
     }
   },
-  
   "voucher_claimed_title": "Voucher claimed!",
   "voucher_claimed_subtitle": "The funds will appear in your wallet shortly.",
   "voucher_invalid_code": "Invalid code",
   "voucher_not_valid_lnurl": "The scanned code is not a valid LNURL-withdraw voucher.",
   "voucher_processing_error": "Error processing voucher",
-  
   "voucher_already_claimed": "Voucher already claimed",
   "voucher_already_claimed_desc": "This voucher has already been used and cannot be claimed again.",
   "voucher_expired": "Voucher expired",
@@ -173,7 +166,6 @@
   "no_active_session_error": "No active session",
   "no_primary_wallet_error": "No primary wallet available",
   "invoice_decoding_error_prefix": "Error decoding invoice: ",
-  
   "send_to_title": "Send to",
   "clear_button": "C",
   "decimal_button": ".",
@@ -200,7 +192,9 @@
   "payment_error_lnurl_generic": "LNURL error: {detail}",
   "@payment_error_lnurl_generic": {
     "placeholders": {
-      "detail": { "type": "Object" }
+      "detail": {
+        "type": "Object"
+      }
     }
   },
   "payment_error_auth": "Authentication error. Check your credentials.",
@@ -220,10 +214,11 @@
   "payment_error_unknown": "Unknown error ({code})",
   "@payment_error_unknown": {
     "placeholders": {
-      "code": { "type": "Object" }
+      "code": {
+        "type": "Object"
+      }
     }
   },
-  
   "confirm_payment_title": "Confirm Payment",
   "invoice_description_label": "Description",
   "no_description_text": "No description",
@@ -243,7 +238,9 @@
   "payment_sent_status": "Payment sent - Status: {status}",
   "@payment_sent_status": {
     "placeholders": {
-      "status": { "type": "Object" }
+      "status": {
+        "type": "Object"
+      }
     }
   },
   "confirm_no_session_error": "No active session",
@@ -252,11 +249,9 @@
   "payment_completed_success": "Payment completed successfully",
   "payment_sent_status_prefix": "Payment sent - Status: ",
   "payment_sending_error_prefix": "Error sending payment: ",
-  
   "language_selector_title": "Language",
   "language_selector_description": "Change application language",
   "select_language": "Select language",
-
   "theme_selector_title": "Theme",
   "theme_selector_description": "Change application appearance",
   "select_theme": "Select theme",
@@ -264,10 +259,8 @@
   "theme_light": "Light",
   "theme_dark": "Dark",
   "theme_pizzaday": "Pizza Day",
-
   "copy_invoice_button": "Copy invoice",
   "invoice_copied_message": "Invoice copied to clipboard",
-
   "no_wallet_error": "No primary wallet available",
   "invalid_session_error": "No active session",
   "send_error_prefix": "Error processing send: ",
@@ -277,14 +270,10 @@
   "processing_text": "processing",
   "paste_input_hint": "Paste invoice, LNURL or address",
   "conversion_rate_error": "Error loading exchange rates",
-  
   "instant_payments_feature": "Instant payments",
   "favorite_server_feature": "With your favorite server",
-  
   "receive_info_text": "• Share your Lightning Address to receive payments of any amount\n\n• QR code automatically resolves to LNURL for maximum compatibility\n\n• Payments are received directly in this wallet",
-  
   "payment_description_example": "Ex: Payment for services",
-  
   "remember_password_label": "Remember password",
   "server_prefix": "Server: ",
   "login_subtitle": "Enter your credentials to access your wallet",
@@ -303,7 +292,6 @@
   "password_will_be_remembered": "Password will be remembered after login",
   "password_saved_successfully": "Password saved successfully",
   "password_save_failed": "Could not save password",
-  
   "about_app_subtitle": "Lightning Wallet",
   "about_app_description": "A mobile application to manage Bitcoin through Lightning Network using LNBits as backend.",
   "about_app_sister": "Sister of ElCaju. Powered by Cuba Bitcoin.",
@@ -334,7 +322,6 @@
   "create_new_wallet_help": "Create new wallet",
   "create_wallet_short_description": "To create a new wallet, access your LNBits panel from the browser and use the \"Create wallet\" option.",
   "create_wallet_detailed_instructions": "To create a new wallet:\n\n1. Open your web browser\n2. Access your LNBits server\n3. Log in with your account\n4. Look for the \"Create wallet\" button\n5. Assign a name to your new wallet\n6. Return to LaChispa and refresh your wallets\n\nThe new wallet will appear automatically in your list.",
-
   "fixed_float_loading": "Loading Fixed Float...",
   "fixed_float_description": "Exchange cryptocurrencies with\nfixed rates and no registration",
   "fixed_float_webview_error": "WebView not available on this platform.\nWill open in external browser.",
@@ -349,29 +336,24 @@
   },
   "fixed_float_external_browser": "Will open Fixed Float in external browser",
   "fixed_float_within_app": "Opens Fixed Float within the app",
-
   "add_note_optional": "Add a note (optional)",
-
   "currency_settings_title": "Currency Selection",
   "currency_settings_subtitle": "Select your preferred currencies",
   "available_currencies": "Available Currencies",
-  "selected_currencies": "Selected Currencies", 
+  "selected_currencies": "Selected Currencies",
   "select_currencies_hint": "Select currencies from the list above",
   "preview_title": "Preview",
   "tap_to_cycle": "Tap to cycle currencies",
   "calculating_text": "Calculating...",
   "settings_screen_title": "Settings",
   "about_title": "About",
-  
   "currency_validation_info": "When selecting a currency, it will be verified if it's available on this server",
   "checking_currency_availability": "Checking {currency} availability...",
   "currency_added_successfully": "{currency} added successfully",
   "currency_not_available_on_server": "{currencyName} ({currency}) is not available on this server",
   "error_checking_currency": "Error checking {currency}: {error}",
-  
   "deep_link_login_required_title": "Login Required",
   "deep_link_login_required_message": "You must log in to your LaChispa account to process this payment.",
-
   "clear_invoice_button": "Clear invoice",
   "invoice_cleared_message": "Invoice cleared",
   "invoice_monitoring_timeout_message": "Monitoring stopped. Generate a new invoice.",
@@ -445,6 +427,10 @@
   "continue_button": "Continue",
   "slide_to_pay": "Slide to pay",
   "send_amount_button": "Send {amount}",
+  "qr_from_gallery_button": "Gallery",
+  "qr_decoding": "Decoding QR…",
+  "qr_not_found_in_image": "No QR code found in the selected image",
+  "error_loading_image": "Error loading image",
   "history_today_header": "Today",
   "history_yesterday_header": "Yesterday"
 }
