@@ -142,6 +142,29 @@ that triggers stale-key recovery; the client never calls it.
 
 - `POST /api/v1/payments` accepts `bolt11` (normalized to `payment_request`) and
   persists `extra`.
+- Amountless BOLT11 invoices are rejected by `POST /api/v1/payments` with
+  `Amountless invoices not supported.` in both LNbits `1.6.x` and `1.7.1`.
+  `CreateInvoice.amount` is only forwarded to `pay_offer` for BOLT12 offers;
+  `pay_invoice` receives no amount for BOLT11. The client therefore rejects an
+  amountless BOLT11 locally after decoding (`amount == BigInt.zero`) with
+  `amountless_invoice_error` and does not enter the amount/confirmation flow.
+  Positive sub-satoshi invoices are not treated as amountless.
+- `GET /api/v1/payments/{payment_hash}` (`api_payment`, same response shape in
+  `v1.6.2` and `v1.7.1`) accepts either wallet key in `X-API-KEY`; the client sends the
+  invoice key. For the owning wallet it answers:
+  - paid: `{"paid": true, "preimage": ..., "details": Payment}` (no top-level
+    `status`);
+  - failed: `{"paid": false, "status": "failed", "details": Payment}`;
+  - pending: `{"paid": false, "status": "pending", "preimage": null,
+    "details": Payment}`, or `{"paid": false, "details": Payment}` when the
+    funding-source check raised.
+
+  `details.fee` is in millisatoshis and negative for outgoing payments. While a
+  payment is pending it holds the fee reserve (`-abs(fee_reserve_total_msat)`),
+  not the final fee, so the client does not show it until the payment
+  succeeds. The body contains the preimage and is never logged. The payment
+  result screen polls this endpoint to turn a pending result into a completed
+  or failed one.
 - There is **no** documented `DELETE` for payments in 1.7.1. Clearing an invoice
   from the history screen is a local presentation concern.
 - `PATCH /api/v1/payments/{hash}/extra` requires a successful payment and wallet

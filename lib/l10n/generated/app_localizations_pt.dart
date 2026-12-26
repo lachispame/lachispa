@@ -562,6 +562,45 @@ class AppLocalizationsPt extends AppLocalizations {
       'Erro do servidor Lightning. Tente de novo.';
 
   @override
+  String get payment_result_completed_title => 'Pagamento enviado!';
+
+  @override
+  String get payment_result_completed_subtitle =>
+      'O seu pagamento Lightning foi concluído.';
+
+  @override
+  String get payment_result_pending_title => 'Pagamento pendente';
+
+  @override
+  String get payment_result_pending_subtitle =>
+      'O seu pagamento ainda está em curso. Pode verificar o estado no Histórico.';
+
+  @override
+  String get payment_result_failed_title => 'Pagamento falhou';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'O pagamento não foi concluído. Verifique o histórico antes de tentar novamente.';
+
+  @override
+  String get payment_result_destination_label => 'Destino';
+
+  @override
+  String get payment_result_fee_label => 'Taxa';
+
+  @override
+  String get payment_result_time_label => 'Data e hora';
+
+  @override
+  String get payment_result_done_button => 'Concluído';
+
+  @override
+  String get payment_received_title => 'Pagamento recebido!';
+
+  @override
+  String get payment_result_receipt_caption => 'Comprovante de pagamento';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Erro desconhecido ($code)';
   }
@@ -1191,6 +1230,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get slide_to_pay => 'Deslize para pagar';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Enviar $amount';
+  }
 
   @override
   String get clear_pending_invoice => 'Ocultar do histórico';
