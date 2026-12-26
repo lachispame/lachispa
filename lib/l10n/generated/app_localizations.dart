@@ -1140,6 +1140,78 @@ abstract class AppLocalizations {
   /// **'Error del servidor Lightning. Intenta de nuevo.'**
   String get payment_error_server;
 
+  /// No description provided for @payment_result_completed_title.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Pago enviado!'**
+  String get payment_result_completed_title;
+
+  /// No description provided for @payment_result_completed_subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu pago Lightning se ha completado.'**
+  String get payment_result_completed_subtitle;
+
+  /// No description provided for @payment_result_pending_title.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago pendiente'**
+  String get payment_result_pending_title;
+
+  /// No description provided for @payment_result_pending_subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu pago sigue en proceso. Puedes consultar su estado en el Historial.'**
+  String get payment_result_pending_subtitle;
+
+  /// No description provided for @payment_result_failed_title.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago fallido'**
+  String get payment_result_failed_title;
+
+  /// No description provided for @payment_result_failed_subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'El pago no se completó. Revisa el Historial antes de reintentar.'**
+  String get payment_result_failed_subtitle;
+
+  /// No description provided for @payment_result_destination_label.
+  ///
+  /// In es, this message translates to:
+  /// **'Destino'**
+  String get payment_result_destination_label;
+
+  /// No description provided for @payment_result_fee_label.
+  ///
+  /// In es, this message translates to:
+  /// **'Comisión'**
+  String get payment_result_fee_label;
+
+  /// No description provided for @payment_result_time_label.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha y hora'**
+  String get payment_result_time_label;
+
+  /// No description provided for @payment_result_done_button.
+  ///
+  /// In es, this message translates to:
+  /// **'Listo'**
+  String get payment_result_done_button;
+
+  /// No description provided for @payment_received_title.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Pago recibido!'**
+  String get payment_received_title;
+
+  /// No description provided for @payment_result_receipt_caption.
+  ///
+  /// In es, this message translates to:
+  /// **'Comprobante de pago'**
+  String get payment_result_receipt_caption;
+
   /// No description provided for @payment_error_unknown.
   ///
   /// In es, this message translates to:
@@ -2219,6 +2291,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Desliza para pagar'**
   String get slide_to_pay;
+
+  /// Etiqueta del botón de envío con el monto en la pantalla de monto
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar {amount}'**
+  String send_amount_button(String amount);
 
   /// No description provided for @invoice_key_qr_title.
   ///
