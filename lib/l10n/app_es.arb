@@ -470,6 +470,10 @@
       }
     }
   },
+  "qr_from_gallery_button": "Galería",
+  "qr_decoding": "Decodificando QR…",
+  "qr_not_found_in_image": "No se encontró ningún código QR en la imagen seleccionada",
+  "error_loading_image": "Error al cargar la imagen",
   "recent_activity_title": "Actividad reciente",
   "@recent_activity_title": {
     "description": "Title of the recent activity preview section on Home"
