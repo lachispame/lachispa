@@ -562,6 +562,45 @@ class AppLocalizationsEs extends AppLocalizations {
       'Error del servidor Lightning. Intenta de nuevo.';
 
   @override
+  String get payment_result_completed_title => '¡Pago enviado!';
+
+  @override
+  String get payment_result_completed_subtitle =>
+      'Tu pago Lightning se ha completado.';
+
+  @override
+  String get payment_result_pending_title => 'Pago pendiente';
+
+  @override
+  String get payment_result_pending_subtitle =>
+      'Tu pago sigue en proceso. Puedes consultar su estado en el Historial.';
+
+  @override
+  String get payment_result_failed_title => 'Pago fallido';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'El pago no se completó. Revisa el Historial antes de reintentar.';
+
+  @override
+  String get payment_result_destination_label => 'Destino';
+
+  @override
+  String get payment_result_fee_label => 'Comisión';
+
+  @override
+  String get payment_result_time_label => 'Fecha y hora';
+
+  @override
+  String get payment_result_done_button => 'Listo';
+
+  @override
+  String get payment_received_title => '¡Pago recibido!';
+
+  @override
+  String get payment_result_receipt_caption => 'Comprobante de pago';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Error desconocido ($code)';
   }
@@ -1192,6 +1231,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get slide_to_pay => 'Desliza para pagar';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Enviar $amount';
+  }
 
   @override
   String get nfc_mode_title => 'Elegir modo NFC';

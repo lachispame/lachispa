@@ -13,6 +13,7 @@ class TransactionInfo {
   final String? invoice;
   final int? fee;
   final String? description;
+  final String? comment;
   
   // Fiat currency information from LNBits extra field
   final String? fiatCurrency;     // Wallet default currency (USD)
@@ -38,6 +39,7 @@ class TransactionInfo {
     this.invoice,
     this.fee,
     this.description,
+    this.comment,
     this.fiatCurrency,
     this.fiatAmount,
     this.fiatRate,
@@ -50,6 +52,11 @@ class TransactionInfo {
 
   int get amountSats => amount ~/ 1000;
   String get amountFormatted => '${amountSats.abs()} sats';
+
+  /// Preferred user-facing memo: prioritizes LNURL-pay comment (extra.comment)
+  /// when present, falling back to the payment's memo.
+  String get displayMemo =>
+      (comment != null && comment!.isNotEmpty) ? comment! : memo;
   
   String get displayAmount {
     final satsAmount = type == TransactionType.incoming ? '+$amountFormatted' : '-$amountFormatted';
@@ -107,7 +114,7 @@ class TransactionInfo {
         status = TransactionStatus.failed;
       }
 
-      // Extract fiat information from extra field
+      // Extract fiat information and LNURL comment from extra field
       String? fiatCurrency;
       double? fiatAmount;
       double? fiatRate;
@@ -116,6 +123,7 @@ class TransactionInfo {
       double? originalFiatAmount;
       double? originalFiatRate;
       double? originalBtcRate;
+      String? comment;
       
       if (json['extra'] is Map<String, dynamic>) {
         final extra = json['extra'] as Map<String, dynamic>;
@@ -131,6 +139,11 @@ class TransactionInfo {
         originalFiatAmount = extra['fiat_amount']?.toDouble();
         originalFiatRate = extra['fiat_rate']?.toDouble();
         originalBtcRate = extra['btc_rate']?.toDouble();
+
+        final rawComment = extra['comment']?.toString().trim();
+        if (rawComment != null && rawComment.isNotEmpty) {
+          comment = rawComment;
+        }
       }
       
       // FALLBACK: Parse original fiat info from memo if LNBits doesn't provide it
@@ -165,6 +178,7 @@ class TransactionInfo {
         invoice: json['bolt11']?.toString(),
         fee: json['fee']?.toInt(),
         description: json['description']?.toString(),
+        comment: comment,
         fiatCurrency: fiatCurrency,
         fiatAmount: fiatAmount,
         fiatRate: fiatRate,
@@ -193,6 +207,7 @@ class TransactionInfo {
       'bolt11': invoice,
       'fee': fee,
       'description': description,
+      'comment': comment,
       'fiat_currency': fiatCurrency,
       'fiat_amount': fiatAmount,
       'fiat_rate': fiatRate,
