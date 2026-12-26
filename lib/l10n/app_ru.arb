@@ -409,5 +409,14 @@
   "qr_from_gallery_button": "Галерея",
   "qr_decoding": "Декодирование QR…",
   "qr_not_found_in_image": "QR-код не найден в выбранном изображении",
-  "error_loading_image": "Ошибка загрузки изображения"
+  "error_loading_image": "Ошибка загрузки изображения",
+  "history_then_label": "Тогда",
+  "history_now_label": "Сейчас",
+  "history_date_label": "Дата",
+  "history_description_label": "Описание",
+  "history_hash_label": "Хэш",
+  "history_fee_label": "Комиссия",
+  "history_original_rate_label": "Оригинальный курс",
+  "history_wallet_amount_label": "Сумма в кошельке",
+  "history_wallet_rate_label": "Курс кошелька"
 }

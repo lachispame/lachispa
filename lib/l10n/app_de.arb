@@ -409,5 +409,14 @@
   "qr_from_gallery_button": "Galerie",
   "qr_decoding": "QR wird decodiert…",
   "qr_not_found_in_image": "Kein QR-Code im ausgewählten Bild gefunden",
-  "error_loading_image": "Fehler beim Laden des Bildes"
+  "error_loading_image": "Fehler beim Laden des Bildes",
+  "history_then_label": "Damals",
+  "history_now_label": "Jetzt",
+  "history_date_label": "Datum",
+  "history_description_label": "Beschreibung",
+  "history_hash_label": "Hash",
+  "history_fee_label": "Gebühr",
+  "history_original_rate_label": "Originalkurs",
+  "history_wallet_amount_label": "Wallet-Betrag",
+  "history_wallet_rate_label": "Wallet-Kurs"
 }

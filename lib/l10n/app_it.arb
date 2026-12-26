@@ -409,5 +409,14 @@
   "qr_from_gallery_button": "Galleria",
   "qr_decoding": "Decodifica QR in corso…",
   "qr_not_found_in_image": "Nessun codice QR trovato nell'immagine selezionata",
-  "error_loading_image": "Errore durante il caricamento dell'immagine"
+  "error_loading_image": "Errore durante il caricamento dell'immagine",
+  "history_then_label": "Allora",
+  "history_now_label": "Ora",
+  "history_date_label": "Data",
+  "history_description_label": "Descrizione",
+  "history_hash_label": "Hash",
+  "history_fee_label": "Commissione",
+  "history_original_rate_label": "Tasso originale",
+  "history_wallet_amount_label": "Importo nel portafoglio",
+  "history_wallet_rate_label": "Tasso del portafoglio"
 }

@@ -1264,4 +1264,31 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get error_loading_image => 'Erreur lors du chargement de l\'image';
+
+  @override
+  String get history_then_label => 'Avant';
+
+  @override
+  String get history_now_label => 'Maintenant';
+
+  @override
+  String get history_date_label => 'Date';
+
+  @override
+  String get history_description_label => 'Description';
+
+  @override
+  String get history_hash_label => 'Hash';
+
+  @override
+  String get history_fee_label => 'Frais';
+
+  @override
+  String get history_original_rate_label => 'Taux d\'origine';
+
+  @override
+  String get history_wallet_amount_label => 'Montant du portefeuille';
+
+  @override
+  String get history_wallet_rate_label => 'Taux du portefeuille';
 }
