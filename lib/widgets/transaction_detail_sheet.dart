@@ -188,9 +188,9 @@ Future<void> showTransactionDetailsSheet(
                   context,
                   t,
                   AppLocalizations.of(context).description_label,
-                  transaction.memo.isEmpty
+                  transaction.displayMemo.isEmpty
                       ? AppLocalizations.of(context).no_description_text
-                      : transaction.memo,
+                      : transaction.displayMemo,
                 ),
                 if (transaction.originalFiatAmount != null &&
                     transaction.originalFiatCurrency != null) ...[

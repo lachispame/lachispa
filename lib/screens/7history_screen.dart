@@ -582,7 +582,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      transaction.memo.isEmpty ? AppLocalizations.of(context)!.no_description_text : transaction.memo,
+                      transaction.displayMemo.isEmpty ? AppLocalizations.of(context)!.no_description_text : transaction.displayMemo,
                       style: TextStyle(
                         color: t.textPrimary,
                         fontSize: 16,

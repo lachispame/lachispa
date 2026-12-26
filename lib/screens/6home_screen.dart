@@ -656,29 +656,37 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       key: ValueKey('${_currentCurrencyIndex}_${DateTime.now().millisecondsSinceEpoch}'),
       children: [
         // Main balance
-        Text(
-          mainBalance,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: _getBalanceFontSize(isMobile, currencyProvider),
-            fontWeight: FontWeight.bold,
-            fontFeatures: const [FontFeature.tabularFigures()],
-            color: context.read<ThemeProvider>().current == AppTheme.pizzaday
-                ? context.tokens.accentSolid
-                : context.tokens.textPrimary,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            mainBalance,
+            maxLines: 1,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: _getBalanceFontSize(isMobile, currencyProvider),
+              fontWeight: FontWeight.bold,
+              fontFeatures: const [FontFeature.tabularFigures()],
+              color: context.read<ThemeProvider>().current == AppTheme.pizzaday
+                  ? context.tokens.accentSolid
+                  : context.tokens.textPrimary,
+            ),
           ),
         ),
         // Secondary balance (sats) when not in sats mode
         if (secondaryBalance != null) ...[
           const SizedBox(height: 4),
-          Text(
-            secondaryBalance,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: isMobile ? 16 : 18,
-              fontWeight: FontWeight.w500,
-              fontFeatures: const [FontFeature.tabularFigures()],
-              color: context.tokens.textPrimary.withValues(alpha: 0.7),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              secondaryBalance,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: isMobile ? 16 : 18,
+                fontWeight: FontWeight.w500,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: context.tokens.textPrimary.withValues(alpha: 0.7),
+              ),
             ),
           ),
         ],
@@ -1830,7 +1838,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   ) {
     final l = AppLocalizations.of(context);
     final iconColor = transactionColorFor(transaction, t);
-    final trimmedMemo = transaction.memo.trim();
+    final trimmedMemo = transaction.displayMemo.trim();
     final memo = trimmedMemo.isEmpty ? l.no_description_text : trimmedMemo;
 
     return InkWell(
