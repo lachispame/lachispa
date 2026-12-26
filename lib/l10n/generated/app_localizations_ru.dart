@@ -1235,4 +1235,17 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get error_loading_image => 'Ошибка загрузки изображения';
+
+  @override
+  String get clear_pending_invoice => 'Скрыть из истории';
+
+  @override
+  String get clear_pending_confirm_title => 'Скрыть ожидающий счёт?';
+
+  @override
+  String get clear_pending_confirm_message =>
+      'Этот ожидающий счёт будет скрыт из истории на этом устройстве. Он останется на сервере LNbits до истечения срока действия.';
+
+  @override
+  String get invoice_cleared_from_history => 'Счёт скрыт из истории';
 }

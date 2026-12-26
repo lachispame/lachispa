@@ -1262,4 +1262,17 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get error_loading_image => 'Fehler beim Laden des Bildes';
+
+  @override
+  String get clear_pending_invoice => 'Aus Verlauf ausblenden';
+
+  @override
+  String get clear_pending_confirm_title => 'Ausstehende Rechnung ausblenden?';
+
+  @override
+  String get clear_pending_confirm_message =>
+      'Diese ausstehende Rechnung wird auf diesem Gerät aus dem Verlauf ausgeblendet. Sie bleibt bis zum Ablauf auf dem LNbits-Server bestehen.';
+
+  @override
+  String get invoice_cleared_from_history => 'Rechnung im Verlauf ausgeblendet';
 }

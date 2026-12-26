@@ -409,5 +409,9 @@
   "qr_from_gallery_button": "Галерея",
   "qr_decoding": "Декодирование QR…",
   "qr_not_found_in_image": "QR-код не найден в выбранном изображении",
-  "error_loading_image": "Ошибка загрузки изображения"
+  "error_loading_image": "Ошибка загрузки изображения",
+  "clear_pending_invoice": "Скрыть из истории",
+  "clear_pending_confirm_title": "Скрыть ожидающий счёт?",
+  "clear_pending_confirm_message": "Этот ожидающий счёт будет скрыт из истории на этом устройстве. Он останется на сервере LNbits до истечения срока действия.",
+  "invoice_cleared_from_history": "Счёт скрыт из истории"
 }

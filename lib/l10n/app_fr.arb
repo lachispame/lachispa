@@ -409,5 +409,9 @@
   "qr_from_gallery_button": "Galerie",
   "qr_decoding": "Décodage du QR…",
   "qr_not_found_in_image": "Aucun code QR trouvé dans l'image sélectionnée",
-  "error_loading_image": "Erreur lors du chargement de l'image"
+  "error_loading_image": "Erreur lors du chargement de l'image",
+  "clear_pending_invoice": "Masquer de l'historique",
+  "clear_pending_confirm_title": "Masquer la facture en attente ?",
+  "clear_pending_confirm_message": "Cette facture en attente sera masquée de l'historique sur cet appareil. Elle restera sur le serveur LNbits jusqu'à son expiration.",
+  "invoice_cleared_from_history": "Facture masquée de l'historique"
 }

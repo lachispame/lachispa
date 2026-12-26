@@ -1229,4 +1229,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get error_loading_image => 'Error loading image';
+
+  @override
+  String get clear_pending_invoice => 'Hide from history';
+
+  @override
+  String get clear_pending_confirm_title => 'Hide pending invoice?';
+
+  @override
+  String get clear_pending_confirm_message =>
+      'This pending invoice will be hidden from history on this device. It will remain on the LNbits server until it expires.';
+
+  @override
+  String get invoice_cleared_from_history => 'Invoice hidden from history';
 }
