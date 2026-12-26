@@ -429,5 +429,19 @@
   "voucher_amount_range_values": "De {min} a {max} sats",
   "continue_button": "Continuar",
   "slide_to_pay": "Deslize para pagar",
-  "send_amount_button": "Enviar {amount}"
+  "send_amount_button": "Enviar {amount}",
+  "nfc_mode_title": "Escolher modo NFC",
+  "nfc_mode_hce": "Emular cartão (HCE)",
+  "nfc_mode_hce_subtitle": "Aproxime outro telemóvel com carteira Lightning para pagar",
+  "nfc_mode_boltcard": "Cobrar BoltCard",
+  "nfc_mode_boltcard_subtitle": "Aproxime um BoltCard físico para receber o pagamento",
+  "nfc_hce_emulating_message": "A emular NFC... Aproxime a outra carteira para pagar",
+  "nfc_hce_not_supported_message": "Este dispositivo não suporta emulação NFC (HCE)",
+  "nfc_disabled_message": "O NFC está desativado. Ative-o nas definições do dispositivo",
+  "nfc_hce_error_message": "Não foi possível iniciar a emulação NFC (HCE)",
+  "nfc_tag_not_compatible": "Etiqueta NFC incompatível",
+  "nfc_invalid_response": "Resposta inválida do cartão",
+  "nfc_not_boltcard": "Este cartão não é um BoltCard válido",
+  "nfc_incomplete_data": "Dados do cartão incompletos",
+  "nfc_network_error": "Erro de rede ao processar o pagamento NFC"
 }

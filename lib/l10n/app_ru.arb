@@ -429,5 +429,19 @@
   "voucher_amount_range_values": "От {min} до {max} сатоши",
   "continue_button": "Продолжить",
   "slide_to_pay": "Проведите для оплаты",
-  "send_amount_button": "Отправить {amount}"
+  "send_amount_button": "Отправить {amount}",
+  "nfc_mode_title": "Выберите режим NFC",
+  "nfc_mode_hce": "Эмулировать карту (HCE)",
+  "nfc_mode_hce_subtitle": "Поднесите другой телефон с Lightning-кошельком для оплаты",
+  "nfc_mode_boltcard": "Принять с BoltCard",
+  "nfc_mode_boltcard_subtitle": "Приложите физическую BoltCard для получения оплаты",
+  "nfc_hce_emulating_message": "Эмуляция NFC... Поднесите другой кошелёк для оплаты",
+  "nfc_hce_not_supported_message": "Это устройство не поддерживает эмуляцию NFC-карты (HCE)",
+  "nfc_disabled_message": "NFC отключён. Включите его в настройках устройства",
+  "nfc_hce_error_message": "Не удалось запустить эмуляцию NFC (HCE)",
+  "nfc_tag_not_compatible": "Несовместимая NFC-метка",
+  "nfc_invalid_response": "Некорректный ответ карты",
+  "nfc_not_boltcard": "Эта карта не является действительной BoltCard",
+  "nfc_incomplete_data": "Неполные данные на карте",
+  "nfc_network_error": "Сетевая ошибка при обработке NFC-платежа"
 }

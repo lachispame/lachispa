@@ -444,5 +444,19 @@
   "voucher_amount_range_values": "From {min} to {max} sats",
   "continue_button": "Continue",
   "slide_to_pay": "Slide to pay",
-  "send_amount_button": "Send {amount}"
+  "send_amount_button": "Send {amount}",
+  "nfc_mode_title": "Choose NFC mode",
+  "nfc_mode_hce": "Emulate card (HCE)",
+  "nfc_mode_hce_subtitle": "Tap another phone running a Lightning wallet to pay",
+  "nfc_mode_boltcard": "Charge BoltCard",
+  "nfc_mode_boltcard_subtitle": "Tap a physical BoltCard to collect payment",
+  "nfc_hce_emulating_message": "Emulating NFC... Tap the other wallet to pay",
+  "nfc_hce_not_supported_message": "This device does not support NFC card emulation (HCE)",
+  "nfc_disabled_message": "NFC is turned off. Enable it in device settings",
+  "nfc_hce_error_message": "Could not start NFC card emulation (HCE)",
+  "nfc_tag_not_compatible": "Incompatible NFC tag",
+  "nfc_invalid_response": "Invalid card response",
+  "nfc_not_boltcard": "This card is not a valid BoltCard",
+  "nfc_incomplete_data": "Incomplete card data",
+  "nfc_network_error": "Network error while processing NFC payment"
 }

@@ -1217,4 +1217,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String send_amount_button(String amount) {
     return 'Send $amount';
   }
+
+  @override
+  String get nfc_mode_title => 'Choose NFC mode';
+
+  @override
+  String get nfc_mode_hce => 'Emulate card (HCE)';
+
+  @override
+  String get nfc_mode_hce_subtitle =>
+      'Tap another phone running a Lightning wallet to pay';
+
+  @override
+  String get nfc_mode_boltcard => 'Charge BoltCard';
+
+  @override
+  String get nfc_mode_boltcard_subtitle =>
+      'Tap a physical BoltCard to collect payment';
+
+  @override
+  String get nfc_hce_emulating_message =>
+      'Emulating NFC... Tap the other wallet to pay';
+
+  @override
+  String get nfc_hce_not_supported_message =>
+      'This device does not support NFC card emulation (HCE)';
+
+  @override
+  String get nfc_disabled_message =>
+      'NFC is turned off. Enable it in device settings';
+
+  @override
+  String get nfc_hce_error_message =>
+      'Could not start NFC card emulation (HCE)';
+
+  @override
+  String get nfc_tag_not_compatible => 'Incompatible NFC tag';
+
+  @override
+  String get nfc_invalid_response => 'Invalid card response';
+
+  @override
+  String get nfc_not_boltcard => 'This card is not a valid BoltCard';
+
+  @override
+  String get nfc_incomplete_data => 'Incomplete card data';
+
+  @override
+  String get nfc_network_error => 'Network error while processing NFC payment';
 }

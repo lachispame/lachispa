@@ -1222,4 +1222,52 @@ class AppLocalizationsRu extends AppLocalizations {
   String send_amount_button(String amount) {
     return 'Отправить $amount';
   }
+
+  @override
+  String get nfc_mode_title => 'Выберите режим NFC';
+
+  @override
+  String get nfc_mode_hce => 'Эмулировать карту (HCE)';
+
+  @override
+  String get nfc_mode_hce_subtitle =>
+      'Поднесите другой телефон с Lightning-кошельком для оплаты';
+
+  @override
+  String get nfc_mode_boltcard => 'Принять с BoltCard';
+
+  @override
+  String get nfc_mode_boltcard_subtitle =>
+      'Приложите физическую BoltCard для получения оплаты';
+
+  @override
+  String get nfc_hce_emulating_message =>
+      'Эмуляция NFC... Поднесите другой кошелёк для оплаты';
+
+  @override
+  String get nfc_hce_not_supported_message =>
+      'Это устройство не поддерживает эмуляцию NFC-карты (HCE)';
+
+  @override
+  String get nfc_disabled_message =>
+      'NFC отключён. Включите его в настройках устройства';
+
+  @override
+  String get nfc_hce_error_message => 'Не удалось запустить эмуляцию NFC (HCE)';
+
+  @override
+  String get nfc_tag_not_compatible => 'Несовместимая NFC-метка';
+
+  @override
+  String get nfc_invalid_response => 'Некорректный ответ карты';
+
+  @override
+  String get nfc_not_boltcard =>
+      'Эта карта не является действительной BoltCard';
+
+  @override
+  String get nfc_incomplete_data => 'Неполные данные на карте';
+
+  @override
+  String get nfc_network_error => 'Сетевая ошибка при обработке NFC-платежа';
 }

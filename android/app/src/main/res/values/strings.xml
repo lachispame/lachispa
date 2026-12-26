@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">LaChispa</string>
+    <string name="hce_service_description">LaChispa NFC Receive</string>
+    <string name="hce_aid_group">LaChispa NDEF Payment</string>
+</resources>

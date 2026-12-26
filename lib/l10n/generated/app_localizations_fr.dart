@@ -1251,4 +1251,52 @@ class AppLocalizationsFr extends AppLocalizations {
   String send_amount_button(String amount) {
     return 'Envoyer $amount';
   }
+
+  @override
+  String get nfc_mode_title => 'Choisir le mode NFC';
+
+  @override
+  String get nfc_mode_hce => 'Émuler une carte (HCE)';
+
+  @override
+  String get nfc_mode_hce_subtitle =>
+      'Approchez un autre téléphone avec un portefeuille Lightning';
+
+  @override
+  String get nfc_mode_boltcard => 'Encaisser une BoltCard';
+
+  @override
+  String get nfc_mode_boltcard_subtitle =>
+      'Approchez une BoltCard physique pour encaisser';
+
+  @override
+  String get nfc_hce_emulating_message =>
+      'Émulation NFC... Approchez l\'autre portefeuille pour payer';
+
+  @override
+  String get nfc_hce_not_supported_message =>
+      'Cet appareil ne prend pas en charge l\'émulation NFC (HCE)';
+
+  @override
+  String get nfc_disabled_message =>
+      'Le NFC est désactivé. Activez-le dans les paramètres de l\'appareil';
+
+  @override
+  String get nfc_hce_error_message =>
+      'Impossible de démarrer l\'émulation NFC (HCE)';
+
+  @override
+  String get nfc_tag_not_compatible => 'Tag NFC incompatible';
+
+  @override
+  String get nfc_invalid_response => 'Réponse de la carte invalide';
+
+  @override
+  String get nfc_not_boltcard => 'Cette carte n\'est pas une BoltCard valide';
+
+  @override
+  String get nfc_incomplete_data => 'Données de carte incomplètes';
+
+  @override
+  String get nfc_network_error => 'Erreur réseau lors du paiement NFC';
 }
