@@ -115,15 +115,20 @@ class _AmountScreenState extends State<AmountScreen> {
 
     try {
       final rates = await _yadioService.getExchangeRates();
+      if (!mounted) return;
       setState(() {
         _exchangeRates = rates;
       });
     } catch (e) {
-      _showErrorSnackBar(AppLocalizations.of(context)!.conversion_rate_error);
+      if (mounted) {
+        _showErrorSnackBar(AppLocalizations.of(context).conversion_rate_error);
+      }
     } finally {
-      setState(() {
-        _isLoadingRates = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingRates = false;
+        });
+      }
     }
   }
 
