@@ -22,13 +22,14 @@ LaChispa is a modern mobile application developed in Flutter that allows you to 
 
 ### ✨ Key Features
 
-- **🔐 Secure Authentication**: Login and registration with multiple LNBits servers
+- **🔐 Secure Authentication**: LNbits 1.6.x & 1.7.x login/registration, server-required 2FA (TOTP + recovery codes), session persistence, and automatic wallet-key rotation recovery
 - **💼 Wallet Management**: Support for multiple wallets with automatic selection
-- **⚡ Lightning Payments**: Send and receive instant Lightning payments
+- **⚡ Lightning Payments**: Send and receive instant Lightning payments (including amountless BOLT11 and NFC BoltCard charging)
 - **📧 Lightning Address**: Create and manage personalized Lightning Addresses
-- **🎯 Multiple Formats**: Support for BOLT11, LNURL, and Lightning Address
-- **💱 Currency Conversion**: Integration with Yadio.io for USD, CUP and sats (more denominations coming)
-- **📊 Complete History**: Detailed visualization of all transactions
+- **🎯 Multiple Formats**: Support for BOLT11, LNURL, Lightning Address, and LNURL-withdraw vouchers
+- **💱 Currency Conversion**: Integration with Yadio.io for USD, CUP, EUR and additional fiat currencies alongside sats
+- **📊 Complete History**: Detailed visualization of all transactions with invoice QR view
+- **🌍 7 Languages & 3 Themes**: Localized in Spanish, English, German, French, Italian, Portuguese and Russian, with Dark, Light and Pizza Day themes
 - **🌐 Multiplatform**: Android, iOS, Web, Windows, macOS and Linux
 
 ## 🚀 Screenshots
@@ -48,8 +49,8 @@ LaChispa is a modern mobile application developed in Flutter that allows you to 
 ## 🔧 Technologies Used
 
 ### Frontend
-- **Flutter 3.0+**: Cross-platform framework
-- **Dart**: Programming language
+- **Flutter 3.41.7+**: Cross-platform framework
+- **Dart 3.11.5+**: Programming language
 - **Provider**: State management
 - **QR Flutter**: QR code generation
 - **Mobile Scanner**: QR code scanning
@@ -68,13 +69,13 @@ LaChispa is a modern mobile application developed in Flutter that allows you to 
 ## 📦 Installation
 
 ### Prerequisites
-- Flutter SDK (>=3.0.0)
-- Dart SDK
-- Configured LNBits server
+- Flutter SDK (tested with 3.41.9)
+- Dart SDK (`>=3.11.5 <4.0.0`)
+- Configured LNBits server (1.6.x or 1.7.x)
 
 ### Clone the Repository
 ```bash
-git clone https://github.com/Forte11Cuba/lachispa.git
+git clone https://github.com/lachispame/lachispa.git
 cd lachispa
 ```
 
@@ -129,6 +130,8 @@ The application comes preconfigured with public LNBits servers, but you can add 
 ```
 lib/
 ├── main.dart                 # Entry point
+├── core/                     # Shared API client, error taxonomy, redaction, utilities
+├── l10n/                     # ARB localization files (es, en, de, fr, it, pt, ru) & generated classes
 ├── models/                   # Data models
 │   ├── wallet_info.dart
 │   ├── lightning_invoice.dart
@@ -136,15 +139,23 @@ lib/
 ├── providers/                # State management
 │   ├── auth_provider.dart
 │   ├── wallet_provider.dart
-│   └── ln_address_provider.dart
+│   ├── ln_address_provider.dart
+│   ├── server_provider.dart
+│   └── theme_provider.dart
 ├── screens/                  # Application screens
-│   ├── 1welcome_screen.dart
+│   ├── auth_checker.dart
+│   ├── 2start_screen.dart
+│   ├── 4login_screen.dart
 │   ├── 6home_screen.dart
+│   ├── 13two_factor_screen.dart
 │   └── ...
-├── services/                 # API services
+├── services/                 # API & platform services
 │   ├── auth_service.dart
 │   ├── wallet_service.dart
-│   └── invoice_service.dart
+│   ├── invoice_service.dart
+│   ├── server_version_service.dart
+│   └── nfc_charge_service.dart
+├── theme/                    # AppTokens and theme presets (Dark, Light, Pizza Day)
 └── widgets/                  # Reusable components
     ├── qr_scanner_widget.dart
     └── spark_effect.dart

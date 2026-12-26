@@ -110,5 +110,6 @@ its specification before planning the implementation, keep user journeys,
 acceptance scenarios and success criteria testable, and record verified backend
 contracts under `specs/<feature>/contracts/`.
 
-The current feature is `specs/lnbits-1-7-compatibility/` and covers issues
-#122–#131. Issue #121 is the umbrella analysis, not a separate implementation.
+The LNbits 1.7.x compatibility specification lives in
+`specs/lnbits-1-7-compatibility/` and covers issues #122–#131 (all implemented
+and merged into `main`; umbrella #121 closed).
