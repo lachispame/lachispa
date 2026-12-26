@@ -571,6 +571,45 @@ class AppLocalizationsFr extends AppLocalizations {
   String get payment_error_server => 'Erreur du serveur Lightning. Réessayez.';
 
   @override
+  String get payment_result_completed_title => 'Paiement envoyé !';
+
+  @override
+  String get payment_result_completed_subtitle =>
+      'Votre paiement Lightning est terminé.';
+
+  @override
+  String get payment_result_pending_title => 'Paiement en attente';
+
+  @override
+  String get payment_result_pending_subtitle =>
+      'Votre paiement est toujours en cours. Vous pouvez vérifier son statut dans l\'Historique.';
+
+  @override
+  String get payment_result_failed_title => 'Paiement échoué';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'Le paiement n\'a pas abouti. Consultez l\'historique avant de réessayer.';
+
+  @override
+  String get payment_result_destination_label => 'Destination';
+
+  @override
+  String get payment_result_fee_label => 'Frais';
+
+  @override
+  String get payment_result_time_label => 'Date et heure';
+
+  @override
+  String get payment_result_done_button => 'Terminé';
+
+  @override
+  String get payment_received_title => 'Paiement reçu !';
+
+  @override
+  String get payment_result_receipt_caption => 'Reçu de paiement';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Erreur inconnue ($code)';
   }
@@ -1207,6 +1246,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get slide_to_pay => 'Glisser pour payer';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Envoyer $amount';
+  }
 
   @override
   String get qr_from_gallery_button => 'Galerie';
