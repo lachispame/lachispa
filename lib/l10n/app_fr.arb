@@ -409,5 +409,19 @@
   "qr_from_gallery_button": "Galerie",
   "qr_decoding": "Décodage du QR…",
   "qr_not_found_in_image": "Aucun code QR trouvé dans l'image sélectionnée",
-  "error_loading_image": "Erreur lors du chargement de l'image"
+  "error_loading_image": "Erreur lors du chargement de l'image",
+  "recent_activity_title": "Activité récente",
+  "see_all_button": "Tout voir",
+  "recent_activity_empty": "Aucune transaction récente pour l'instant",
+  "recent_activity_error": "Impossible de charger l'activité récente",
+  "retry_button": "Réessayer",
+  "transaction_date_today": "Aujourd'hui {time}",
+  "transaction_date_yesterday": "Hier {time}",
+  "transaction_date_days_ago": "{days, plural, one{Il y a 1 jour} other{Il y a {days} jours}}",
+  "transaction_detail_date": "Date",
+  "transaction_detail_original_amount": "Montant d'origine",
+  "transaction_detail_original_rate": "Taux d'origine",
+  "transaction_detail_wallet_amount": "Montant du portefeuille",
+  "transaction_detail_wallet_rate": "Taux du portefeuille",
+  "transaction_detail_fee": "Frais"
 }

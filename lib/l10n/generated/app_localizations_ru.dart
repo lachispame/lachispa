@@ -1235,4 +1235,61 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get error_loading_image => 'Ошибка загрузки изображения';
+
+  @override
+  String get recent_activity_title => 'Недавняя активность';
+
+  @override
+  String get see_all_button => 'Показать все';
+
+  @override
+  String get recent_activity_empty => 'Пока нет недавних транзакций';
+
+  @override
+  String get recent_activity_error =>
+      'Не удалось загрузить недавнюю активность';
+
+  @override
+  String get retry_button => 'Повторить';
+
+  @override
+  String transaction_date_today(String time) {
+    return 'Сегодня $time';
+  }
+
+  @override
+  String transaction_date_yesterday(String time) {
+    return 'Вчера $time';
+  }
+
+  @override
+  String transaction_date_days_ago(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days дня назад',
+      many: '$days дней назад',
+      few: '$days дня назад',
+      one: '$days день назад',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get transaction_detail_date => 'Дата';
+
+  @override
+  String get transaction_detail_original_amount => 'Исходная сумма';
+
+  @override
+  String get transaction_detail_original_rate => 'Исходный курс';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Сумма в кошельке';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Курс в кошельке';
+
+  @override
+  String get transaction_detail_fee => 'Комиссия';
 }

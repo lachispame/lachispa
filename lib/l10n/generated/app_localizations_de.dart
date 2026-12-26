@@ -1262,4 +1262,59 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get error_loading_image => 'Fehler beim Laden des Bildes';
+
+  @override
+  String get recent_activity_title => 'Letzte Aktivität';
+
+  @override
+  String get see_all_button => 'Alle anzeigen';
+
+  @override
+  String get recent_activity_empty => 'Noch keine letzten Transaktionen';
+
+  @override
+  String get recent_activity_error =>
+      'Letzte Aktivität konnte nicht geladen werden';
+
+  @override
+  String get retry_button => 'Erneut versuchen';
+
+  @override
+  String transaction_date_today(String time) {
+    return 'Heute $time';
+  }
+
+  @override
+  String transaction_date_yesterday(String time) {
+    return 'Gestern $time';
+  }
+
+  @override
+  String transaction_date_days_ago(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Vor $days Tagen',
+      one: 'Vor 1 Tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get transaction_detail_date => 'Datum';
+
+  @override
+  String get transaction_detail_original_amount => 'Ursprünglicher Betrag';
+
+  @override
+  String get transaction_detail_original_rate => 'Ursprünglicher Kurs';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Wallet-Betrag';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Wallet-Kurs';
+
+  @override
+  String get transaction_detail_fee => 'Gebühr';
 }

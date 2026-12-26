@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 import 'deposit_spark_controller.dart';
+import '../core/utils/transaction_date_formatter.dart';
+import '../models/transaction_info.dart';
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../providers/server_provider.dart';
@@ -16,6 +18,7 @@ import '../services/app_info_service.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/qr_scanner_widget.dart';
+import '../widgets/transaction_detail_sheet.dart';
 import '7history_screen.dart';
 import '9receive_screen.dart';
 import '10send_screen.dart';
@@ -49,6 +52,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   // Transaction detector
   final TransactionDetector _transactionDetector = TransactionDetector();
   StreamSubscription? _sparkSubscription;
+
+  // Recent activity preview
+  WalletProvider? _walletProvider;
+  List<TransactionInfo> _recentTransactions = const [];
+  bool _recentLoading = true;
+  bool _recentHasError = false;
+  String? _recentTxWalletId;
+  int _recentTxSeq = 0;
   
   // Staggered animations
   late AnimationController _staggerController;
@@ -85,6 +96,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     // Initialize after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initializeWallets();
+      _attachWalletProvider();
+      _loadRecentTransactions();
       _startAutoRefresh(); // Only starts when HomeScreen is active
       _initializeSparkEffect();
       _refreshServerVersion();
@@ -211,6 +224,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _walletProvider?.removeListener(_onWalletProviderChanged);
     _autoRefreshTimer?.cancel();
     _staggerController.dispose();
     _flashController.dispose();
@@ -299,7 +313,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
 
   // Refresh with visual feedback and deposit detection
-  void _refreshBalance({bool showFeedback = false}) {
+  Future<void> _refreshBalance({
+    bool showFeedback = false,
+    bool reloadRecentOnDeposit = true,
+  }) async {
     final authProvider = context.read<AuthProvider>();
     final walletProvider = context.read<WalletProvider>();
     
@@ -313,10 +330,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     
     final previousBalance = walletProvider.primaryBalance;
     
-    walletProvider.refreshPrimaryBalance(
-      serverUrl: authProvider.currentServer ?? '',
-    ).then((_) {
+    try {
+      await walletProvider.refreshPrimaryBalance(
+        serverUrl: authProvider.currentServer ?? '',
+      );
       if (mounted) _showKeyRotationNotice();
+
       // Check if there's a new deposit
       final newBalance = walletProvider.primaryBalance;
       if (newBalance > previousBalance) {
@@ -329,6 +348,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         
         // Notify transaction detector
         _transactionDetector.triggerDepositSpark(difference);
+
+        // Show the new incoming payment in the recent activity preview.
+        // Pull-to-refresh already reloads it in parallel, so it opts out to
+        // avoid a duplicate request.
+        if (reloadRecentOnDeposit) {
+          unawaited(_loadRecentTransactions(force: true));
+        }
         
         // Visual feedback
         if (mounted) {
@@ -350,20 +376,134 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           );
         }
       }
-      
-      if (showFeedback && mounted) {
-        setState(() {
-          _isRefreshing = false;
-        });
-      }
-    }).catchError((error) {
+    } catch (error) {
       print('[HOME_SCREEN] Error refrescando balance: $error');
+    } finally {
       if (showFeedback && mounted) {
         setState(() {
           _isRefreshing = false;
         });
       }
+    }
+  }
+
+  void _attachWalletProvider() {
+    final walletProvider = context.read<WalletProvider>();
+    if (identical(_walletProvider, walletProvider)) return;
+    _walletProvider?.removeListener(_onWalletProviderChanged);
+    _walletProvider = walletProvider;
+    walletProvider.addListener(_onWalletProviderChanged);
+  }
+
+  /// Reloads the preview when the active wallet changes, so rows from the
+  /// previous wallet never stay on screen.
+  void _onWalletProviderChanged() {
+    if (!mounted) return;
+    final wallet = _walletProvider?.primaryWallet;
+    if (wallet == null) {
+      final loadingWallets = _walletProvider?.isLoading ?? false;
+      if (_recentTxWalletId != null ||
+          _recentTransactions.isNotEmpty ||
+          _recentHasError ||
+          _recentLoading != loadingWallets) {
+        _recentTxSeq++;
+        setState(() {
+          _recentTxWalletId = null;
+          _recentTransactions = const [];
+          _recentHasError = false;
+          _recentLoading = loadingWallets;
+        });
+      }
+      return;
+    }
+    if (wallet.id != _recentTxWalletId) {
+      _loadRecentTransactions();
+    }
+  }
+
+  /// Loads up to five recent transactions for the active wallet.
+  ///
+  /// Responses (and errors) are discarded when they belong to a superseded
+  /// request or to a wallet that is no longer active.
+  Future<void> _loadRecentTransactions({
+    bool force = false,
+    bool showFailureFeedback = false,
+  }) async {
+    if (!mounted) return;
+    final walletProvider = _walletProvider ?? context.read<WalletProvider>();
+    final wallet = walletProvider.primaryWallet;
+
+    if (wallet == null) {
+      final loadingWallets = walletProvider.isLoading;
+      if (_recentTxWalletId != null ||
+          _recentTransactions.isNotEmpty ||
+          _recentHasError ||
+          _recentLoading != loadingWallets) {
+        setState(() {
+          _recentTxWalletId = null;
+          _recentTransactions = const [];
+          _recentHasError = false;
+          _recentLoading = loadingWallets;
+        });
+      }
+      return;
+    }
+
+    if (!force && _recentLoading && _recentTxWalletId == wallet.id) return;
+
+    final walletChanged = _recentTxWalletId != wallet.id;
+    final requestId = ++_recentTxSeq;
+    final walletId = wallet.id;
+    setState(() {
+      _recentTxWalletId = walletId;
+      if (walletChanged) {
+        _recentTransactions = const [];
+      }
+      _recentLoading = true;
+      _recentHasError = false;
     });
+
+    try {
+      final transactions = await walletProvider.getWalletTransactions(limit: 5);
+      if (!_isCurrentRecentRequest(requestId, walletId)) return;
+      setState(() {
+        _recentTransactions = transactions.take(5).toList(growable: false);
+        _recentLoading = false;
+        _recentHasError = false;
+      });
+    } catch (error) {
+      if (!_isCurrentRecentRequest(requestId, walletId)) return;
+      final hadRows = _recentTransactions.isNotEmpty;
+      setState(() {
+        _recentLoading = false;
+        _recentHasError = true;
+      });
+      if (showFailureFeedback && hadRows && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).recent_activity_error),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    }
+  }
+
+  bool _isCurrentRecentRequest(int requestId, String walletId) {
+    if (!mounted) return false;
+    if (requestId != _recentTxSeq) return false;
+    if (_recentTxWalletId != walletId) return false;
+    final activeWalletId = _walletProvider?.primaryWallet?.id;
+    return activeWalletId == walletId;
+  }
+
+  /// Pull-to-refresh: updates the balance and the recent activity together,
+  /// keeping the last known balance visible while it runs.
+  Future<void> _handlePullToRefresh() async {
+    await Future.wait<void>([
+      _refreshBalance(reloadRecentOnDeposit: false),
+      _loadRecentTransactions(force: true, showFailureFeedback: true),
+    ]);
   }
 
 
@@ -596,7 +736,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           MaterialPageRoute(
             builder: (context) => const SendScreen(),
           ),
-        );
+        ).then((_) {
+          if (mounted) _loadRecentTransactions(force: true);
+        });
       }
     });
   }
@@ -614,7 +756,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           MaterialPageRoute(
             builder: (context) => const ReceiveScreen(),
           ),
-        );
+        ).then((_) {
+          if (mounted) _loadRecentTransactions(force: true);
+        });
       }
     });
   }
@@ -847,51 +991,97 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                             
                             // Main content
                             Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 24),
-                                child: Column(
-                                  children: [
-                                    const Spacer(flex: 2),
-                                    
-                                    // Animated balance card
-                                    AnimatedBuilder(
-                                      animation: _balanceAnimation,
-                                      builder: (context, child) {
-                                        return SlideTransition(
-                                          position: Tween<Offset>(
-                                            begin: const Offset(0, 0.3),
-                                            end: Offset.zero,
-                                          ).animate(_balanceAnimation),
-                                          child: FadeTransition(
-                                            opacity: _balanceAnimation,
-                                            child: _buildBalanceCard(context, isMobile),
-                                          ),
-                                        );
-                                      },
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  return RefreshIndicator(
+                                    onRefresh: _handlePullToRefresh,
+                                    color: context.tokens.accentSolid,
+                                    backgroundColor: context.tokens.surface,
+                                    child: SingleChildScrollView(
+                                      physics:
+                                          const AlwaysScrollableScrollPhysics(),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 24,
+                                      ),
+                                      child: ConstrainedBox(
+                                        constraints: BoxConstraints(
+                                          minHeight: constraints.maxHeight,
+                                        ),
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            // Animated balance card
+                                            AnimatedBuilder(
+                                              animation: _balanceAnimation,
+                                              builder: (context, child) {
+                                                return SlideTransition(
+                                                  position: Tween<Offset>(
+                                                    begin: const Offset(0, 0.3),
+                                                    end: Offset.zero,
+                                                  ).animate(_balanceAnimation),
+                                                  child: FadeTransition(
+                                                    opacity: _balanceAnimation,
+                                                    child: _buildBalanceCard(
+                                                      context,
+                                                      isMobile,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+
+                                            const SizedBox(height: 32),
+
+                                            // Animated action buttons
+                                            AnimatedBuilder(
+                                              animation: _buttonsAnimation,
+                                              builder: (context, child) {
+                                                return SlideTransition(
+                                                  position: Tween<Offset>(
+                                                    begin: const Offset(0, 0.3),
+                                                    end: Offset.zero,
+                                                  ).animate(_buttonsAnimation),
+                                                  child: FadeTransition(
+                                                    opacity: _buttonsAnimation,
+                                                    child: _buildActionButtons(
+                                                      context,
+                                                      isMobile,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+
+                                            const SizedBox(height: 32),
+
+                                            // Recent activity preview
+                                            AnimatedBuilder(
+                                              animation: _bottomNavAnimation,
+                                              builder: (context, child) {
+                                                return SlideTransition(
+                                                  position: Tween<Offset>(
+                                                    begin: const Offset(0, 0.3),
+                                                    end: Offset.zero,
+                                                  ).animate(_bottomNavAnimation),
+                                                  child: FadeTransition(
+                                                    opacity: _bottomNavAnimation,
+                                                    child:
+                                                        _buildRecentActivity(
+                                                      context,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+
+                                            const SizedBox(height: 24),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                    
-                                    const SizedBox(height: 32),
-                                    
-                                    // Animated action buttons
-                                    AnimatedBuilder(
-                                      animation: _buttonsAnimation,
-                                      builder: (context, child) {
-                                        return SlideTransition(
-                                          position: Tween<Offset>(
-                                            begin: const Offset(0, 0.3),
-                                            end: Offset.zero,
-                                          ).animate(_buttonsAnimation),
-                                          child: FadeTransition(
-                                            opacity: _buttonsAnimation,
-                                            child: _buildActionButtons(context, isMobile),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                    
-                                    const Spacer(flex: 2),
-                                  ],
-                                ),
+                                  );
+                                },
                               ),
                             ),
                           ],
@@ -1484,6 +1674,269 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     );
   }
   
+  Widget _buildRecentActivity(BuildContext context) {
+    final t = context.tokens;
+    final l = AppLocalizations.of(context);
+    final hasRows = _recentTransactions.isNotEmpty;
+    final showInitialLoading = _recentLoading && !hasRows;
+    final showError = !_recentLoading && _recentHasError;
+    final showEmpty = !_recentLoading && !_recentHasError && !hasRows;
+
+    return Center(
+      child: Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(maxWidth: 400),
+        child: Material(
+          color: t.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: t.outline),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.recent_activity_title,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: t.textPrimary,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => _showTransactionHistory(context),
+                  style: TextButton.styleFrom(
+                    foregroundColor: t.accentBright,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(48, 36),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    l.see_all_button,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            if (showInitialLoading)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Center(
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor:
+                          AlwaysStoppedAnimation<Color>(t.accentSolid),
+                    ),
+                  ),
+                ),
+              )
+            else ...[
+              if (showError)
+                Row(
+                  children: [
+                    Icon(
+                      Icons.cloud_off_outlined,
+                      color: t.statusUnhealthy,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l.recent_activity_error,
+                        style: TextStyle(
+                          color: t.textSecondary,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _loadRecentTransactions(force: true),
+                      style: TextButton.styleFrom(
+                        foregroundColor: t.accentBright,
+                        minimumSize: const Size(48, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        l.retry_button,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              if (showError && hasRows) const SizedBox(height: 4),
+              if (hasRows)
+                ..._recentTransactions.map(
+                  (transaction) =>
+                      _buildRecentTransactionRow(context, transaction, t),
+                )
+              else if (showEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.receipt_long,
+                        color: t.textPrimary.withValues(alpha: 0.4),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l.recent_activity_empty,
+                          style: TextStyle(
+                            color: t.textSecondary,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecentTransactionRow(
+    BuildContext context,
+    TransactionInfo transaction,
+    AppTokens t,
+  ) {
+    final l = AppLocalizations.of(context);
+    final iconColor = transactionColorFor(transaction, t);
+    final trimmedMemo = transaction.displayMemo.trim();
+    final memo = trimmedMemo.isEmpty ? l.no_description_text : trimmedMemo;
+
+    return InkWell(
+      onTap: () => showTransactionDetailsSheet(context, transaction),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                transactionIconFor(transaction),
+                color: iconColor,
+                size: 18,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    memo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: t.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          formatTransactionDate(context, transaction.timestamp),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: t.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      if (transaction.isPending) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: t.statusWarning,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          l.pending_label,
+                          style: TextStyle(
+                            color: t.statusWarning,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  SatsFormatter.formatSignedWithUnit(
+                    transaction.amountSats,
+                    isIncoming: transaction.type == TransactionType.incoming,
+                  ),
+                  style: TextStyle(
+                    color: iconColor,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                if (transaction.fiatAmount != null &&
+                    transaction.fiatCurrency != null)
+                  Text(
+                    '${transaction.type == TransactionType.incoming ? '+' : '-'}${transaction.fiatAmount!.toStringAsFixed(2)} ${transaction.fiatCurrency}',
+                    style: TextStyle(
+                      color: iconColor.withValues(alpha: 0.8),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildWalletSelectorSheet() {
     return Consumer<WalletProvider>(
       builder: (context, walletProvider, child) {

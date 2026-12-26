@@ -473,5 +473,76 @@
   "qr_from_gallery_button": "Galería",
   "qr_decoding": "Decodificando QR…",
   "qr_not_found_in_image": "No se encontró ningún código QR en la imagen seleccionada",
-  "error_loading_image": "Error al cargar la imagen"
+  "error_loading_image": "Error al cargar la imagen",
+  "recent_activity_title": "Actividad reciente",
+  "@recent_activity_title": {
+    "description": "Title of the recent activity preview section on Home"
+  },
+  "see_all_button": "Ver todo",
+  "@see_all_button": {
+    "description": "Action that opens the full transaction history"
+  },
+  "recent_activity_empty": "Aún no hay transacciones recientes",
+  "@recent_activity_empty": {
+    "description": "Empty state for the recent activity preview"
+  },
+  "recent_activity_error": "No se pudo cargar la actividad reciente",
+  "@recent_activity_error": {
+    "description": "Error state for the recent activity preview"
+  },
+  "retry_button": "Reintentar",
+  "@retry_button": {
+    "description": "Generic retry action"
+  },
+  "transaction_date_today": "Hoy {time}",
+  "@transaction_date_today": {
+    "description": "Relative transaction date for transactions made today",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "transaction_date_yesterday": "Ayer {time}",
+  "@transaction_date_yesterday": {
+    "description": "Relative transaction date for transactions made yesterday",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "transaction_date_days_ago": "{days, plural, one{Hace 1 día} other{Hace {days} días}}",
+  "@transaction_date_days_ago": {
+    "description": "Relative transaction date in days for recent transactions",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "transaction_detail_date": "Fecha",
+  "@transaction_detail_date": {
+    "description": "Label for the transaction date in the detail sheet"
+  },
+  "transaction_detail_original_amount": "Monto original",
+  "@transaction_detail_original_amount": {
+    "description": "Label for the original fiat amount in the detail sheet"
+  },
+  "transaction_detail_original_rate": "Tasa original",
+  "@transaction_detail_original_rate": {
+    "description": "Label for the original fiat rate in the detail sheet"
+  },
+  "transaction_detail_wallet_amount": "Monto en billetera",
+  "@transaction_detail_wallet_amount": {
+    "description": "Label for the wallet fiat amount in the detail sheet"
+  },
+  "transaction_detail_wallet_rate": "Tasa en billetera",
+  "@transaction_detail_wallet_rate": {
+    "description": "Label for the wallet fiat rate in the detail sheet"
+  },
+  "transaction_detail_fee": "Comisión",
+  "@transaction_detail_fee": {
+    "description": "Label for the transaction fee in the detail sheet"
+  }
 }
