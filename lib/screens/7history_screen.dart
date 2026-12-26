@@ -168,10 +168,10 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
   }
 
   List<TransactionInfo> get _filteredTransactions {
-    final visible = _transactions.where((tx) =>
-        !(tx.isPending &&
-            tx.paymentHash != null &&
-            ClearedInvoiceStore.instance.contains(tx.paymentHash))).toList();
+    final visible = filterVisibleHistoryTransactions(
+      _transactions,
+      ClearedInvoiceStore.instance,
+    );
 
     switch (_currentFilter) {
       case TransactionFilter.incoming:
@@ -757,27 +757,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
         key: ValueKey('pending_${transaction.paymentHash}'),
         direction: DismissDirection.horizontal,
         confirmDismiss: (direction) async {
-          final l = AppLocalizations.of(context)!;
-          final confirmed = await showDialog<bool>(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: Text(l.clear_pending_confirm_title),
-              content: Text(l.clear_pending_confirm_message),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: Text(l.cancel_button),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  child: Text(l.clear_pending_invoice),
-                ),
-              ],
-            ),
-          );
-          if (confirmed == true) {
-            _hidePendingTransaction(transaction);
-          }
+          await _confirmHidePendingTransaction(transaction);
           return false;
         },
         background: Container(
@@ -1114,6 +1094,21 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
       ),
     );
   }
+}
+
+/// Filters out locally-hidden pending transactions while keeping settled ones
+/// visible (so an invoice hidden while pending reappears if it is later paid).
+List<TransactionInfo> filterVisibleHistoryTransactions(
+  List<TransactionInfo> transactions,
+  ClearedInvoiceStore store,
+) {
+  return transactions
+      .where(
+        (tx) => !(tx.isPending &&
+            tx.paymentHash != null &&
+            store.contains(tx.paymentHash)),
+      )
+      .toList();
 }
 
 enum TransactionFilter {

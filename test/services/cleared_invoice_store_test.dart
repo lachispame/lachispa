@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lachispa/models/transaction_info.dart';
+import 'package:lachispa/screens/7history_screen.dart';
 import 'package:lachispa/services/cleared_invoice_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -73,6 +75,42 @@ void main() {
       expect(jsonDecode(prefs.getString(ClearedInvoiceStore.storageKey)!), [
         'fresh',
       ]);
+    });
+  });
+
+  group('filterVisibleHistoryTransactions (#107 / #112)', () {
+    TransactionInfo tx({
+      required String id,
+      required TransactionStatus status,
+      String? paymentHash,
+    }) {
+      return TransactionInfo(
+        id: id,
+        walletId: 'w1',
+        amount: 1000,
+        memo: id,
+        timestamp: DateTime(2026, 6, 15, 12, 0),
+        type: TransactionType.incoming,
+        status: status,
+        paymentHash: paymentHash,
+      );
+    }
+
+    test('hides cleared pending invoices while keeping other pending and paid invoices visible', () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = ClearedInvoiceStore.forTesting();
+      await store.add('hidden-pending');
+      await store.add('settled-later');
+
+      final items = [
+        tx(id: 'a', status: TransactionStatus.pending, paymentHash: 'hidden-pending'),
+        tx(id: 'b', status: TransactionStatus.pending, paymentHash: 'visible-pending'),
+        tx(id: 'c', status: TransactionStatus.completed, paymentHash: 'settled-later'),
+        tx(id: 'd', status: TransactionStatus.pending, paymentHash: null),
+      ];
+
+      final visible = filterVisibleHistoryTransactions(items, store);
+      expect(visible.map((t) => t.id), ['b', 'c', 'd']);
     });
   });
 }

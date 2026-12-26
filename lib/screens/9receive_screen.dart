@@ -1491,7 +1491,9 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
     _invoicePaymentTimeoutTimer = Timer(const Duration(minutes: 10), () {
       _invoicePaymentTimer?.cancel();
       if (!mounted) return;
-      _discardInvoice();
+      setState(() {
+        _generatedInvoice = null;
+      });
       _showInfoSnackBar(
         AppLocalizations.of(context)!.invoice_monitoring_timeout_message,
       );
