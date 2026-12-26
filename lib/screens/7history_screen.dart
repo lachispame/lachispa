@@ -686,7 +686,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      transaction.memo.isEmpty ? AppLocalizations.of(context)!.no_description_text : transaction.memo,
+                      transaction.displayMemo.isEmpty ? AppLocalizations.of(context)!.no_description_text : transaction.displayMemo,
                       style: TextStyle(
                         color: t.textPrimary,
                         fontSize: 16,
@@ -918,7 +918,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
             ],
 
             _buildDetailRow(t, AppLocalizations.of(context)!.history_date_label, transaction.formattedDate),
-            _buildDetailRow(t, AppLocalizations.of(context)!.history_description_label, transaction.memo.isEmpty ? AppLocalizations.of(context)!.no_description_text : transaction.memo),
+            _buildDetailRow(t, AppLocalizations.of(context)!.history_description_label, transaction.displayMemo.isEmpty ? AppLocalizations.of(context)!.no_description_text : transaction.displayMemo),
             if (transaction.originalFiatAmount != null && transaction.originalFiatCurrency != null) ...[
               _buildDetailRow(t, AppLocalizations.of(context)!.history_then_label, '${transaction.originalFiatAmount!.toStringAsFixed(2)} ${transaction.originalFiatCurrency}'),
               _buildDetailRow(t, AppLocalizations.of(context)!.history_now_label, '${_getCurrentFiatValue(transaction, transaction.originalFiatCurrency!)?.toStringAsFixed(2) ?? '...'} ${transaction.originalFiatCurrency}'),
