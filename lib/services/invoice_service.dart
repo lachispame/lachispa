@@ -50,6 +50,18 @@ ApiError? _preferApiError(ApiError? current, ApiError candidate) {
   return current;
 }
 
+/// State of an outgoing payment as reported by LNbits.
+class PaymentStatusSnapshot {
+  const PaymentStatusSnapshot({required this.status, this.feeMsat});
+
+  /// `success`, `pending` or `failed`.
+  final String status;
+
+  /// Fee in millisatoshis (negative for outgoing payments). While the payment
+  /// is pending this is the fee reserve, not the final fee.
+  final int? feeMsat;
+}
+
 class InvoiceService {
   static const _androidTimeout = Duration(seconds: 30);
   static const _defaultTimeout = Duration(seconds: 20);
@@ -436,6 +448,57 @@ class InvoiceService {
     }
   }
 
+  /// Reads the current state of a payment made from this wallet.
+  ///
+  /// `GET /api/v1/payments/{payment_hash}` (LNbits 1.6.x and 1.7.1). The
+  /// invoice key is enough: the server returns `details` for either key of
+  /// the owning wallet. A successful payment answers `{"paid": true, ...}`
+  /// without a top-level `status`, so `paid` is checked first.
+  ///
+  /// The response carries the preimage once paid, so its body is never
+  /// logged. Throws on transport or HTTP errors; the caller decides whether
+  /// to retry.
+  Future<PaymentStatusSnapshot> getPaymentStatus({
+    required String serverUrl,
+    required String apiKey,
+    required String paymentHash,
+  }) async {
+    var baseUrl = serverUrl;
+    if (!baseUrl.startsWith('http')) {
+      baseUrl = 'https://$baseUrl';
+    }
+
+    final response = await _dio.get(
+      '$baseUrl/api/v1/payments/$paymentHash',
+      options: Options(headers: {'X-API-KEY': apiKey}),
+    );
+
+    final data = response.data;
+    if (data is! Map) {
+      throw const FormatException('Unexpected payment status response');
+    }
+
+    final details = data['details'];
+    final rawFee = details is Map ? details['fee'] : null;
+    final rawStatus =
+        data['status'] ?? (details is Map ? details['status'] : null);
+
+    final String status;
+    if (data['paid'] == true) {
+      status = 'success';
+    } else if (rawStatus?.toString().toLowerCase() == 'failed') {
+      status = 'failed';
+    } else {
+      status = 'pending';
+    }
+
+    _debugLog('[INVOICE_SERVICE] Payment status: $status');
+    return PaymentStatusSnapshot(
+      status: status,
+      feeMsat: rawFee is num ? rawFee.toInt() : null,
+    );
+  }
+
   /// Checks invoice status
   /// 
   /// [serverUrl] - LNBits server URL
@@ -668,6 +731,8 @@ class InvoiceService {
     required String adminKey,
     required String bolt11,
     int? amount,
+    String? memo,
+    Map<String, dynamic>? extra,
   }) async {
     try {
       // Asegurar que la URL tenga HTTPS
@@ -684,9 +749,11 @@ class InvoiceService {
         'Content-Type': 'application/json',
       };
 
-  
       // For amountless invoices, convert sats to millisatoshis for LNBits API
       final int? amountMsat = amount != null ? amount * 1000 : null;
+      final String? trimmedMemo = memo?.trim();
+      final bool hasMemo = trimmedMemo != null && trimmedMemo.isNotEmpty;
+      final bool hasExtra = extra != null && extra.isNotEmpty;
 
       _debugLog('[INVOICE_SERVICE] Payment amount: ${amount != null ? "$amount sats ($amountMsat msat)" : "from invoice"}');
 
@@ -702,6 +769,8 @@ class InvoiceService {
               'out': true,
               'bolt11': bolt11,
               if (amountMsat != null) 'amount': amountMsat,
+              if (hasMemo) 'memo': trimmedMemo,
+              if (hasExtra) 'extra': extra,
             }
           },
           {
@@ -709,6 +778,8 @@ class InvoiceService {
             'data': {
               'bolt11': bolt11,
               if (amountMsat != null) 'amount': amountMsat,
+              if (hasMemo) 'memo': trimmedMemo,
+              if (hasExtra) 'extra': extra,
             }
           },
           {
@@ -768,6 +839,8 @@ class InvoiceService {
               'out': true,
               'bolt11': bolt11,
               if (amountMsat != null) 'amount': amountMsat,
+              if (hasMemo) 'memo': trimmedMemo,
+              if (hasExtra) 'extra': extra,
             }
           },
           {
@@ -776,6 +849,8 @@ class InvoiceService {
               'out': true,
               'bolt11': bolt11,
               if (amountMsat != null) 'amount': amountMsat,
+              if (hasMemo) 'memo': trimmedMemo,
+              if (hasExtra) 'extra': extra,
             }
           },
           // Hold invoice endpoints
@@ -946,6 +1021,16 @@ class InvoiceService {
       final metadataString = metadata['metadata'] as String;
       final bytes = utf8.encode(metadataString);
       final hash = sha256.convert(bytes);
+
+      final trimmedComment = comment?.trim() ?? '';
+      final lnurlComment = _sanitizeLnurlComment(
+        trimmedComment,
+        metadata['commentAllowed'],
+      );
+      final paymentDescription =
+          trimmedComment.isNotEmpty
+              ? trimmedComment
+              : 'Payment to $lightningAddress';
       
       _debugLog('[INVOICE_SERVICE] Processed metadata:');
       _debugLog('[INVOICE_SERVICE] - Callback: ${metadata['callback']}');
@@ -959,8 +1044,8 @@ class InvoiceService {
           'description_hash': hash.toString(),
           'callback': metadata['callback'],
           'amount': amountMsat,
-          'comment': comment ?? '',
-          'description': 'Payment to $lightningAddress',
+          if (lnurlComment.isNotEmpty) 'comment': lnurlComment,
+          'description': paymentDescription,
         },
         options: Options(
           headers: {
@@ -1018,11 +1103,17 @@ class InvoiceService {
 
       _debugLog('[INVOICE_SERVICE] BOLT11 obtained, sending payment...');
 
-      // Send payment using standard BOLT11 payment method
+      // Send payment using standard BOLT11 payment method, preserving the note
+      // on the sender's outgoing payment record in LNBits.
+      final trimmedComment = comment?.trim() ?? '';
       return await sendPayment(
         serverUrl: serverUrl,
         adminKey: adminKey,
         bolt11: bolt11,
+        memo: trimmedComment.isNotEmpty
+            ? trimmedComment
+            : 'Payment to $lightningAddress',
+        extra: trimmedComment.isNotEmpty ? {'comment': trimmedComment} : null,
       );
     } catch (e) {
       if (e.toString().contains('CORS') || e.toString().contains('XMLHttpRequest')) {
@@ -1062,16 +1153,34 @@ class InvoiceService {
 
       _debugLog('[INVOICE_SERVICE] BOLT11 obtained, sending payment...');
 
-      // Step 2: Pay the BOLT11 invoice
+      // Step 2: Pay the BOLT11 invoice, preserving the note on the sender's
+      // outgoing payment record (LNURL BOLT11 invoices carry a description_hash
+      // rather than plain-text description, so LNBits leaves memo empty unless
+      // passed explicitly).
+      final trimmedComment = comment?.trim() ?? '';
       return await sendPayment(
         serverUrl: serverUrl,
         adminKey: adminKey,
         bolt11: bolt11,
+        memo: trimmedComment.isNotEmpty ? trimmedComment : null,
+        extra: trimmedComment.isNotEmpty ? {'comment': trimmedComment} : null,
       );
     } catch (e) {
       _debugLog('[INVOICE_SERVICE] Error sending payment to LNURL: $e');
       rethrow;
     }
+  }
+
+  String _sanitizeLnurlComment(String trimmedComment, dynamic commentAllowed) {
+    if (trimmedComment.isEmpty) return '';
+    // Per LUD-12, an absent, non-integer, or non-positive commentAllowed means
+    // the recipient does not accept comments.
+    if (commentAllowed is! int || commentAllowed <= 0) return '';
+    final runes = trimmedComment.runes;
+    if (runes.length > commentAllowed) {
+      return String.fromCharCodes(runes.take(commentAllowed));
+    }
+    return trimmedComment;
   }
 
   /// Resolves a Lightning Address to a BOLT11 invoice
@@ -1197,8 +1306,12 @@ class InvoiceService {
       // Generate invoice using callback
       final callbackUrl = metadata['callback'] as String;
       final params = {'amount': amountMsat.toString()};
-      if (comment != null && comment.isNotEmpty) {
-        params['comment'] = comment;
+      final lnurlComment = _sanitizeLnurlComment(
+        comment?.trim() ?? '',
+        metadata['commentAllowed'],
+      );
+      if (lnurlComment.isNotEmpty) {
+        params['comment'] = lnurlComment;
       }
       
       _debugLog('[INVOICE_SERVICE] Generating invoice from callback: $callbackUrl');
@@ -1296,8 +1409,12 @@ class InvoiceService {
       // Generate invoice using callback
       final callbackUrl = metadata['callback'] as String;
       final params = {'amount': amountMsat.toString()};
-      if (comment != null && comment.isNotEmpty) {
-        params['comment'] = comment;
+      final lnurlComment = _sanitizeLnurlComment(
+        comment?.trim() ?? '',
+        metadata['commentAllowed'],
+      );
+      if (lnurlComment.isNotEmpty) {
+        params['comment'] = lnurlComment;
       }
       
       _debugLog('[INVOICE_SERVICE] Generating invoice from callback: $callbackUrl');

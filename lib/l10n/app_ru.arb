@@ -146,6 +146,18 @@
   "payment_error_lnurl_generic": "Ошибка LNURL: {detail}",
   "payment_error_auth": "Ошибка аутентификации. Проверьте учётные данные.",
   "payment_error_server": "Ошибка сервера Lightning. Попробуйте ещё раз.",
+  "payment_result_completed_title": "Платёж отправлен!",
+  "payment_result_completed_subtitle": "Ваш платёж Lightning выполнен.",
+  "payment_result_pending_title": "Платёж в обработке",
+  "payment_result_pending_subtitle": "Ваш платёж ещё обрабатывается. Вы можете проверить его статус в Истории.",
+  "payment_result_failed_title": "Платёж не выполнен",
+  "payment_result_failed_subtitle": "Платёж не прошёл. Проверьте историю, прежде чем повторять.",
+  "payment_result_destination_label": "Получатель",
+  "payment_result_fee_label": "Комиссия",
+  "payment_result_time_label": "Дата и время",
+  "payment_result_done_button": "Готово",
+  "payment_received_title": "Платёж получен!",
+  "payment_result_receipt_caption": "Квитанция об оплате",
   "payment_error_network": "Ошибка подключения. Проверьте историю перед повторной попыткой.",
   "payment_error_timeout": "Превышено время ожидания. Проверьте историю перед повторной попыткой.",
   "payment_error_unknown": "Неизвестная ошибка ({code})",
@@ -417,5 +429,7 @@
   "created_date_label": "Создано: {date}",
   "voucher_example_amount_hint": "Напр.: {amount}",
   "voucher_amount_range_values": "От {min} до {max} сатоши",
-  "continue_button": "Продолжить"
+  "continue_button": "Продолжить",
+  "slide_to_pay": "Проведите для оплаты",
+  "send_amount_button": "Отправить {amount}"
 }

@@ -94,6 +94,39 @@ void main() {
     });
   });
 
+  group('InvoiceService.sendPayment errors', () {
+    test('maps LNbits amountless rejection to amountlessInvoice', () async {
+      final adapter = FakeHttpClientAdapter((options) {
+        return jsonResponse(400, {
+          'detail': 'Amountless invoices not supported.',
+        });
+      });
+      final service = InvoiceService(client: _clientWith(adapter));
+
+      await expectLater(
+        service.sendPayment(
+          serverUrl: 'https://lnbits.test',
+          adminKey: 'admin-key',
+          bolt11: 'lnbc1${'a' * 30}',
+          amount: 1000,
+        ),
+        throwsA(
+          isA<PaymentError>()
+              .having(
+                (error) => error.kind,
+                'kind',
+                PaymentErrorKind.amountlessInvoice,
+              )
+              .having(
+                (error) => error.rawDetail,
+                'rawDetail',
+                'Amountless invoices not supported.',
+              ),
+        ),
+      );
+    });
+  });
+
   group('InvoiceService.decodeBolt11 fallbacks', () {
     test('a 422 is not replaced by a later generic 404', () async {
       var calls = 0;

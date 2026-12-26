@@ -559,6 +559,45 @@ class AppLocalizationsRu extends AppLocalizations {
       'Ошибка сервера Lightning. Попробуйте ещё раз.';
 
   @override
+  String get payment_result_completed_title => 'Платёж отправлен!';
+
+  @override
+  String get payment_result_completed_subtitle =>
+      'Ваш платёж Lightning выполнен.';
+
+  @override
+  String get payment_result_pending_title => 'Платёж в обработке';
+
+  @override
+  String get payment_result_pending_subtitle =>
+      'Ваш платёж ещё обрабатывается. Вы можете проверить его статус в Истории.';
+
+  @override
+  String get payment_result_failed_title => 'Платёж не выполнен';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'Платёж не прошёл. Проверьте историю, прежде чем повторять.';
+
+  @override
+  String get payment_result_destination_label => 'Получатель';
+
+  @override
+  String get payment_result_fee_label => 'Комиссия';
+
+  @override
+  String get payment_result_time_label => 'Дата и время';
+
+  @override
+  String get payment_result_done_button => 'Готово';
+
+  @override
+  String get payment_received_title => 'Платёж получен!';
+
+  @override
+  String get payment_result_receipt_caption => 'Квитанция об оплате';
+
+  @override
   String get payment_error_network =>
       'Ошибка подключения. Проверьте историю перед повторной попыткой.';
 
@@ -1183,4 +1222,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get continue_button => 'Продолжить';
+
+  @override
+  String get slide_to_pay => 'Проведите для оплаты';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Отправить $amount';
+  }
 }

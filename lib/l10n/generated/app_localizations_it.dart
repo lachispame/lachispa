@@ -571,6 +571,45 @@ class AppLocalizationsIt extends AppLocalizations {
   String get payment_error_server => 'Errore del server Lightning. Riprova.';
 
   @override
+  String get payment_result_completed_title => 'Pagamento inviato!';
+
+  @override
+  String get payment_result_completed_subtitle =>
+      'Il tuo pagamento Lightning è stato completato.';
+
+  @override
+  String get payment_result_pending_title => 'Pagamento in sospeso';
+
+  @override
+  String get payment_result_pending_subtitle =>
+      'Il tuo pagamento è ancora in corso. Puoi verificarne lo stato nella Cronologia.';
+
+  @override
+  String get payment_result_failed_title => 'Pagamento non riuscito';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'Il pagamento non è andato a buon fine. Controlla la cronologia prima di riprovare.';
+
+  @override
+  String get payment_result_destination_label => 'Destinazione';
+
+  @override
+  String get payment_result_fee_label => 'Commissione';
+
+  @override
+  String get payment_result_time_label => 'Data e ora';
+
+  @override
+  String get payment_result_done_button => 'Fatto';
+
+  @override
+  String get payment_received_title => 'Pagamento ricevuto!';
+
+  @override
+  String get payment_result_receipt_caption => 'Ricevuta di pagamento';
+
+  @override
   String get payment_error_network =>
       'Errore di connessione. Controlla la cronologia prima di riprovare.';
 
@@ -1211,4 +1250,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get continue_button => 'Continua';
+
+  @override
+  String get slide_to_pay => 'Scorri per pagare';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Invia $amount';
+  }
 }
