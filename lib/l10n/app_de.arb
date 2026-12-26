@@ -146,6 +146,18 @@
   "payment_error_lnurl_generic": "LNURL-Fehler: {detail}",
   "payment_error_auth": "Authentifizierungsfehler. Zugangsdaten überprüfen.",
   "payment_error_server": "Lightning-Server-Fehler. Bitte erneut versuchen.",
+  "payment_result_completed_title": "Zahlung gesendet!",
+  "payment_result_completed_subtitle": "Deine Lightning-Zahlung wurde abgeschlossen.",
+  "payment_result_pending_title": "Zahlung ausstehend",
+  "payment_result_pending_subtitle": "Deine Zahlung wird noch verarbeitet. Du kannst den Status im Verlauf prüfen.",
+  "payment_result_failed_title": "Zahlung fehlgeschlagen",
+  "payment_result_failed_subtitle": "Die Zahlung wurde nicht abgeschlossen. Prüfe den Verlauf, bevor du es erneut versuchst.",
+  "payment_result_destination_label": "Ziel",
+  "payment_result_fee_label": "Gebühr",
+  "payment_result_time_label": "Datum & Uhrzeit",
+  "payment_result_done_button": "Fertig",
+  "payment_received_title": "Zahlung erhalten!",
+  "payment_result_receipt_caption": "Zahlungsbeleg",
   "payment_error_unknown": "Unbekannter Fehler ({code})",
   
   "confirm_payment_title": "Zahlung bestätigen",
@@ -417,6 +429,7 @@
   "voucher_amount_range_values": "Von {min} bis {max} Sats",
   "continue_button": "Weiter",
   "slide_to_pay": "Zum Bezahlen wischen",
+  "send_amount_button": "Senden: {amount}",
   "history_today_header": "Heute",
   "history_yesterday_header": "Gestern"
 }

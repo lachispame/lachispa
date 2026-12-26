@@ -557,6 +557,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payment_error_server => 'Lightning server error. Try again.';
 
   @override
+  String get payment_result_completed_title => 'Payment sent!';
+
+  @override
+  String get payment_result_completed_subtitle =>
+      'Your Lightning payment is complete.';
+
+  @override
+  String get payment_result_pending_title => 'Payment pending';
+
+  @override
+  String get payment_result_pending_subtitle =>
+      'Your payment is still in flight. You can check its status in History.';
+
+  @override
+  String get payment_result_failed_title => 'Payment failed';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'The payment did not go through. Check History before retrying.';
+
+  @override
+  String get payment_result_destination_label => 'Destination';
+
+  @override
+  String get payment_result_fee_label => 'Fee';
+
+  @override
+  String get payment_result_time_label => 'Date & time';
+
+  @override
+  String get payment_result_done_button => 'Done';
+
+  @override
+  String get payment_received_title => 'Payment received!';
+
+  @override
+  String get payment_result_receipt_caption => 'Payment receipt';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Unknown error ($code)';
   }
@@ -1173,6 +1212,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get slide_to_pay => 'Slide to pay';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Send $amount';
+  }
 
   @override
   String get history_today_header => 'Today';

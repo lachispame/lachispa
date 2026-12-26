@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lachispa/core/api/api_client.dart';
 import 'package:lachispa/core/api/api_error.dart';
 import 'package:lachispa/services/invoice_service.dart';
+import 'package:lachispa/services/payment_error.dart';
 
 import '../helpers/fake_http_adapter.dart';
 
@@ -89,6 +90,39 @@ void main() {
 
       expect(invoice.paymentRequest, 'lnbc1fallback');
       expect(adapter.requests.length, 2);
+    });
+  });
+
+  group('InvoiceService.sendPayment errors', () {
+    test('maps LNbits amountless rejection to amountlessInvoice', () async {
+      final adapter = FakeHttpClientAdapter((options) {
+        return jsonResponse(400, {
+          'detail': 'Amountless invoices not supported.',
+        });
+      });
+      final service = InvoiceService(client: _clientWith(adapter));
+
+      await expectLater(
+        service.sendPayment(
+          serverUrl: 'https://lnbits.test',
+          adminKey: 'admin-key',
+          bolt11: 'lnbc1${'a' * 30}',
+          amount: 1000,
+        ),
+        throwsA(
+          isA<PaymentError>()
+              .having(
+                (error) => error.kind,
+                'kind',
+                PaymentErrorKind.amountlessInvoice,
+              )
+              .having(
+                (error) => error.rawDetail,
+                'rawDetail',
+                'Amountless invoices not supported.',
+              ),
+        ),
+      );
     });
   });
 
