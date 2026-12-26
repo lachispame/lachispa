@@ -444,5 +444,16 @@
   "voucher_amount_range_values": "From {min} to {max} sats",
   "continue_button": "Continue",
   "slide_to_pay": "Slide to pay",
-  "send_amount_button": "Send {amount}"
+  "send_amount_button": "Send {amount}",
+  "invoice_key_qr_title": "Invoice Key QR",
+  "invoice_key_qr_description": "Use this QR code with LaChispaPOS or other Lightning apps to receive payments without exposing your admin key.",
+  "invoice_key_qr_subtitle": "Show QR for other apps",
+  "copy_invoice_key": "Copy Key",
+  "invoice_key_copied": "Invoice key copied to clipboard",
+  "invoice_key_unavailable_title": "No wallet found",
+  "invoice_key_unavailable_subtitle": "Create a wallet first",
+  "invoice_key_security_warning": "This key allows third parties to create invoices. Only share with trusted POS devices. Never post publicly or share widely.",
+  "invoice_key_show": "Show key",
+  "invoice_key_hide": "Hide key",
+  "invoice_key_copy_failed": "Failed to copy invoice key"
 }

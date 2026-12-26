@@ -1235,4 +1235,40 @@ class AppLocalizationsPt extends AppLocalizations {
   String send_amount_button(String amount) {
     return 'Enviar $amount';
   }
+
+  @override
+  String get invoice_key_qr_title => 'QR Chave da Fatura';
+
+  @override
+  String get invoice_key_qr_description =>
+      'Use este código QR com LaChispaPOS ou outros aplicativos Lightning para receber pagamentos sem expor sua chave de administrador.';
+
+  @override
+  String get invoice_key_qr_subtitle => 'Mostrar QR para outros aplicativos';
+
+  @override
+  String get copy_invoice_key => 'Copiar Chave';
+
+  @override
+  String get invoice_key_copied =>
+      'Chave da fatura copiada para a área de transferência';
+
+  @override
+  String get invoice_key_unavailable_title => 'Nenhuma carteira encontrada';
+
+  @override
+  String get invoice_key_unavailable_subtitle => 'Crie uma carteira primeiro';
+
+  @override
+  String get invoice_key_security_warning =>
+      'Esta chave permite que terceiros criem faturas. Compartilhe apenas com dispositivos POS confiáveis. Nunca publique publicamente.';
+
+  @override
+  String get invoice_key_show => 'Mostrar chave';
+
+  @override
+  String get invoice_key_hide => 'Ocultar chave';
+
+  @override
+  String get invoice_key_copy_failed => 'Falha ao copiar a chave da fatura';
 }

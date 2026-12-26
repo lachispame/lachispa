@@ -429,5 +429,16 @@
   "voucher_amount_range_values": "De {min} a {max} sats",
   "continue_button": "Continuar",
   "slide_to_pay": "Deslize para pagar",
-  "send_amount_button": "Enviar {amount}"
+  "send_amount_button": "Enviar {amount}",
+  "invoice_key_qr_title": "QR Chave da Fatura",
+  "invoice_key_qr_description": "Use este código QR com LaChispaPOS ou outros aplicativos Lightning para receber pagamentos sem expor sua chave de administrador.",
+  "invoice_key_qr_subtitle": "Mostrar QR para outros aplicativos",
+  "copy_invoice_key": "Copiar Chave",
+  "invoice_key_copied": "Chave da fatura copiada para a área de transferência",
+  "invoice_key_unavailable_title": "Nenhuma carteira encontrada",
+  "invoice_key_unavailable_subtitle": "Crie uma carteira primeiro",
+  "invoice_key_security_warning": "Esta chave permite que terceiros criem faturas. Compartilhe apenas com dispositivos POS confiáveis. Nunca publique publicamente.",
+  "invoice_key_show": "Mostrar chave",
+  "invoice_key_hide": "Ocultar chave",
+  "invoice_key_copy_failed": "Falha ao copiar a chave da fatura"
 }
