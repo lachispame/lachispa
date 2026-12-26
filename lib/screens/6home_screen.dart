@@ -460,7 +460,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       return _balanceVisible ? '$balanceSats sats' : '••• sats';
     }
     
-    final currency = displaySequence[_currentCurrencyIndex];
+    final currency = displaySequence[_currentCurrencyIndex % displaySequence.length];
     
     if (!_balanceVisible) {
       return currency == 'sats' ? '••• sats' : '••• $currency';

@@ -135,7 +135,7 @@ void main() {
         of: subtreeFinder,
         matching: find.byType(Column),
       );
-      expect(find.text('1000 sats'), findsOneWidget);
+      expect(find.text('1,000 sats'), findsOneWidget);
       expect(columnFinder, findsOneWidget);
 
       final subtreeElementBefore = tester.element(subtreeFinder);
@@ -163,7 +163,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('2500 sats'), findsOneWidget);
+      expect(find.text('2,500 sats'), findsOneWidget);
       expect(
         identical(columnElementBefore, tester.element(columnFinder)),
         isTrue,
@@ -236,7 +236,7 @@ void main() {
       expect(find.byKey(const ValueKey('USD|true')), findsNothing);
 
       // Tap the balance to trigger _toggleCurrency.
-      await tester.tap(find.text('1000 sats'));
+      await tester.tap(find.text('1,000 sats'));
       await tester.pump();
 
       // Let the 300ms _flashController.forward() complete so setState updates
@@ -256,7 +256,7 @@ void main() {
       expect(find.byKey(const ValueKey('sats|true')), findsNothing);
       expect(find.byKey(const ValueKey('USD|true')), findsOneWidget);
       expect(find.text('USD 0.50'), findsOneWidget);
-      expect(find.text('1000 sats'), findsOneWidget);
+      expect(find.text('1,000 sats'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
