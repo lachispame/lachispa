@@ -473,5 +473,13 @@
   "qr_from_gallery_button": "Galería",
   "qr_decoding": "Decodificando QR…",
   "qr_not_found_in_image": "No se encontró ningún código QR en la imagen seleccionada",
-  "error_loading_image": "Error al cargar la imagen"
+  "error_loading_image": "Error al cargar la imagen",
+  "history_today_header": "Hoy",
+  "@history_today_header": {
+    "description": "Encabezado de sección en el historial para las transacciones de hoy"
+  },
+  "history_yesterday_header": "Ayer",
+  "@history_yesterday_header": {
+    "description": "Encabezado de sección en el historial para las transacciones de ayer"
+  }
 }

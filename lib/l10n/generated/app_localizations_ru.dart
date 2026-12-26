@@ -1235,4 +1235,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get error_loading_image => 'Ошибка загрузки изображения';
+
+  @override
+  String get history_today_header => 'Сегодня';
+
+  @override
+  String get history_yesterday_header => 'Вчера';
 }

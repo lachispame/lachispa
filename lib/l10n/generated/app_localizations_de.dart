@@ -1262,4 +1262,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get error_loading_image => 'Fehler beim Laden des Bildes';
+
+  @override
+  String get history_today_header => 'Heute';
+
+  @override
+  String get history_yesterday_header => 'Gestern';
 }

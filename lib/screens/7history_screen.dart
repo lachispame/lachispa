@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../core/utils/sats_formatter.dart';
+import '../core/utils/transaction_day_grouper.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -596,22 +598,60 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
       );
     }
 
+    final groupedItems = buildGroupedHistoryItems(filteredTransactions);
+    final l10n = AppLocalizations.of(context)!;
+    final localeTag = Localizations.localeOf(context).toLanguageTag();
+    final now = DateTime.now();
+
     return RefreshIndicator(
       onRefresh: _loadTransactions,
       color: t.accentSolid,
       child: ListView.builder(
         controller: _scrollController,
         padding: const EdgeInsets.all(24),
-        itemCount: filteredTransactions.length,
+        itemCount: groupedItems.length,
         itemBuilder: (context, index) {
-          final transaction = filteredTransactions[index];
-          return _buildTransactionCard(transaction, index, t);
+          final item = groupedItems[index];
+          return switch (item) {
+            HistoryDayHeaderItem(:final localDay, :final isFirstGroup) =>
+              _buildDaySectionHeader(
+                formatTransactionDayHeader(
+                  localDay: localDay,
+                  now: now,
+                  todayLabel: l10n.history_today_header,
+                  yesterdayLabel: l10n.history_yesterday_header,
+                  locale: localeTag,
+                ),
+                isFirstGroup,
+                t,
+              ),
+            HistoryTransactionItem(:final transaction) =>
+              _buildTransactionCard(transaction, index, t, localeTag),
+          };
         },
       ),
     );
   }
 
-  Widget _buildTransactionCard(TransactionInfo transaction, int index, AppTokens t) {
+  Widget _buildDaySectionHeader(String label, bool isFirstGroup, AppTokens t) {
+    return Padding(
+      padding: EdgeInsets.only(top: isFirstGroup ? 0 : 8, bottom: 12),
+      child: Semantics(
+        header: true,
+        child: Text(
+          label,
+          style: TextStyle(
+            color: t.textSecondary,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.4,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTransactionCard(TransactionInfo transaction, int index, AppTokens t, String localeTag) {
     final iconColor = _getTransactionIconColor(transaction, t);
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -662,7 +702,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      transaction.formattedDate,
+                      DateFormat.Hm(localeTag).format(transaction.timestamp.toLocal()),
                       style: TextStyle(
                         color: t.textSecondary,
                         fontSize: 12,

@@ -2321,6 +2321,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Error al cargar la imagen'**
   String get error_loading_image;
+
+  /// Encabezado de sección en el historial para las transacciones de hoy
+  ///
+  /// In es, this message translates to:
+  /// **'Hoy'**
+  String get history_today_header;
+
+  /// Encabezado de sección en el historial para las transacciones de ayer
+  ///
+  /// In es, this message translates to:
+  /// **'Ayer'**
+  String get history_yesterday_header;
 }
 
 class _AppLocalizationsDelegate

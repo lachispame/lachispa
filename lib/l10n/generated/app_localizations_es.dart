@@ -1249,4 +1249,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get error_loading_image => 'Error al cargar la imagen';
+
+  @override
+  String get history_today_header => 'Hoy';
+
+  @override
+  String get history_yesterday_header => 'Ayer';
 }
