@@ -610,6 +610,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get payment_result_receipt_caption => 'Reçu de paiement';
 
   @override
+  String get payment_error_network =>
+      'Erreur de connexion. Vérifiez votre historique avant de réessayer.';
+
+  @override
+  String get payment_error_timeout =>
+      'Délai d\'attente dépassé. Vérifiez votre historique avant de réessayer.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Erreur inconnue ($code)';
   }

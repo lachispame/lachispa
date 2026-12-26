@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lachispa/core/api/api_client.dart';
 import 'package:lachispa/core/api/api_error.dart';
@@ -200,6 +201,94 @@ void main() {
       );
 
       expect(decoded.description, 'fallback');
+      expect(adapter.requests.length, 2);
+    });
+  });
+
+  group('InvoiceService.sendPayment transport errors', () {
+    test('receiveTimeout stops after a single POST and throws PaymentError.timeout', () async {
+      var calls = 0;
+      final adapter = FakeHttpClientAdapter((options) {
+        calls++;
+        if (calls == 1) {
+          throw DioException(
+            requestOptions: options,
+            type: DioExceptionType.receiveTimeout,
+          );
+        }
+        return jsonResponse(404, {'detail': 'Not Found'});
+      });
+      final service = InvoiceService(client: _clientWith(adapter));
+
+      await expectLater(
+        service.sendPayment(
+          serverUrl: 'https://lnbits.test',
+          adminKey: 'admin-key',
+          bolt11: 'lnbc1000n1testinvoiceplaceholder',
+        ),
+        throwsA(
+          isA<PaymentError>().having(
+            (e) => e.kind,
+            'kind',
+            PaymentErrorKind.timeout,
+          ),
+        ),
+      );
+      expect(adapter.requests.length, 1);
+    });
+
+    test('connectionError stops after a single POST and throws PaymentError.networkError', () async {
+      var calls = 0;
+      final adapter = FakeHttpClientAdapter((options) {
+        calls++;
+        if (calls == 1) {
+          throw DioException(
+            requestOptions: options,
+            type: DioExceptionType.connectionError,
+          );
+        }
+        return jsonResponse(400, {'detail': 'Bad Request'});
+      });
+      final service = InvoiceService(client: _clientWith(adapter));
+
+      await expectLater(
+        service.sendPayment(
+          serverUrl: 'https://lnbits.test',
+          adminKey: 'admin-key',
+          bolt11: 'lnbc1000n1testinvoiceplaceholder',
+        ),
+        throwsA(
+          isA<PaymentError>().having(
+            (e) => e.kind,
+            'kind',
+            PaymentErrorKind.networkError,
+          ),
+        ),
+      );
+      expect(adapter.requests.length, 1);
+    });
+
+    test('404 still falls through to the next candidate endpoint', () async {
+      var calls = 0;
+      final adapter = FakeHttpClientAdapter((options) {
+        calls++;
+        if (calls == 1) {
+          return jsonResponse(404, {'detail': 'Not Found'});
+        }
+        return jsonResponse(201, {
+          'payment_hash': 'hash123',
+          'status': 'complete',
+        });
+      });
+      final service = InvoiceService(client: _clientWith(adapter));
+
+      final result = await service.sendPayment(
+        serverUrl: 'https://lnbits.test',
+        adminKey: 'admin-key',
+        bolt11: 'lnbc1000n1testinvoiceplaceholder',
+      );
+
+      expect(result['status'], 'complete');
       expect(adapter.requests.length, 2);
     });
   });

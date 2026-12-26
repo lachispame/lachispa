@@ -601,6 +601,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get payment_result_receipt_caption => 'Comprovante de pagamento';
 
   @override
+  String get payment_error_network =>
+      'Erro de ligação. Verifique o seu histórico antes de tentar novamente.';
+
+  @override
+  String get payment_error_timeout =>
+      'Tempo limite excedido. Verifique o seu histórico antes de tentar novamente.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Erro desconhecido ($code)';
   }

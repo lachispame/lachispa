@@ -158,6 +158,8 @@
   "payment_result_done_button": "Terminé",
   "payment_received_title": "Paiement reçu !",
   "payment_result_receipt_caption": "Reçu de paiement",
+  "payment_error_network": "Erreur de connexion. Vérifiez votre historique avant de réessayer.",
+  "payment_error_timeout": "Délai d'attente dépassé. Vérifiez votre historique avant de réessayer.",
   "payment_error_unknown": "Erreur inconnue ({code})",
   
   "confirm_payment_title": "Confirmer le paiement",

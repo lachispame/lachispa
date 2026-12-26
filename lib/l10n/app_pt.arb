@@ -158,6 +158,8 @@
   "payment_result_done_button": "Concluído",
   "payment_received_title": "Pagamento recebido!",
   "payment_result_receipt_caption": "Comprovante de pagamento",
+  "payment_error_network": "Erro de ligação. Verifique o seu histórico antes de tentar novamente.",
+  "payment_error_timeout": "Tempo limite excedido. Verifique o seu histórico antes de tentar novamente.",
   "payment_error_unknown": "Erro desconhecido ({code})",
   
   "confirm_payment_title": "Confirmar Pagamento",

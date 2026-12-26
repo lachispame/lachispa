@@ -598,6 +598,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get payment_result_receipt_caption => 'Квитанция об оплате';
 
   @override
+  String get payment_error_network =>
+      'Ошибка подключения. Проверьте историю перед повторной попыткой.';
+
+  @override
+  String get payment_error_timeout =>
+      'Превышено время ожидания. Проверьте историю перед повторной попыткой.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Неизвестная ошибка ($code)';
   }
