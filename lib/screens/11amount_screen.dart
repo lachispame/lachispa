@@ -115,15 +115,20 @@ class _AmountScreenState extends State<AmountScreen> {
 
     try {
       final rates = await _yadioService.getExchangeRates();
+      if (!mounted) return;
       setState(() {
         _exchangeRates = rates;
       });
     } catch (e) {
-      _showErrorSnackBar(AppLocalizations.of(context)!.conversion_rate_error);
+      if (mounted) {
+        _showErrorSnackBar(AppLocalizations.of(context).conversion_rate_error);
+      }
     } finally {
-      setState(() {
-        _isLoadingRates = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingRates = false;
+        });
+      }
     }
   }
 
@@ -237,43 +242,48 @@ class _AmountScreenState extends State<AmountScreen> {
       return amount.round();
     }
     
-    // Use YadioService directly as the primary rate source
+    // Use INVERSE conversion from the working convertSatsToFiat method
+    // This ensures we use exactly the same rates as home_screen
     try {
-      print('[AMOUNT_SCREEN] Using YadioService for conversion');
-      final sats = await _yadioService.convertToSats(
-        amount: amount,
-        currency: currency,
-      );
-      if (sats > 0) {
+      final currencyProvider = context.read<CurrencySettingsProvider>();
+
+      print('[AMOUNT_SCREEN] Using inverse conversion method for consistency');
+
+      // Step 1: Get rate by converting 1 BTC (100M sats) to fiat
+      const oneBtcInSats = 100000000; // 1 BTC = 100M sats
+      final oneBtcInFiat = await currencyProvider.convertSatsToFiat(oneBtcInSats, currency);
+
+      print('[AMOUNT_SCREEN] Rate check: $oneBtcInSats sats = $oneBtcInFiat $currency');
+
+      // Step 2: Parse the result to get numeric rate
+      final fiatString = oneBtcInFiat.replaceAll(RegExp(r'[^\d.]'), ''); // Remove non-numeric chars
+      final oneBtcRate = double.tryParse(fiatString);
+
+      if (oneBtcRate == null || oneBtcRate <= 0) {
+        throw Exception('Invalid rate obtained: $oneBtcInFiat');
+      }
+
+      print('[AMOUNT_SCREEN] Parsed rate: 1 BTC = $oneBtcRate $currency');
+
+      // Step 3: Calculate sats using inverse proportion
+      final btcAmount = amount / oneBtcRate;
+      final satsAmount = (btcAmount * 100000000).round();
+
+      print('[AMOUNT_SCREEN] Conversion successful: $amount $currency = $satsAmount sats');
+
+      return satsAmount;
+    } catch (e) {
+      print('[AMOUNT_SCREEN] Error with inverse conversion: $e');
+
+      // Fallback to YadioService as last resort
+      try {
+        print('[AMOUNT_SCREEN] Trying YadioService fallback');
+        final sats = await _yadioService.convertToSats(
+          amount: amount,
+          currency: currency,
+        );
         print('[AMOUNT_SCREEN] YadioService conversion: $amount $currency = $sats sats');
         return sats;
-      }
-      throw Exception('YadioService returned 0 sats');
-    } catch (e) {
-      print('[AMOUNT_SCREEN] YadioService failed: $e');
-      
-      // Fallback to CurrencySettingsProvider (LNBits server conversion)
-      try {
-        final currencyProvider = context.read<CurrencySettingsProvider>();
-        
-        print('[AMOUNT_SCREEN] Using CurrencySettingsProvider fallback');
-        
-        const oneBtcInSats = 100000000;
-        final oneBtcInFiat = await currencyProvider.convertSatsToFiat(oneBtcInSats, _selectedCurrency);
-        
-        final fiatString = oneBtcInFiat.replaceAll(RegExp(r'[^\d.]'), '');
-        final oneBtcRate = double.tryParse(fiatString);
-        
-        if (oneBtcRate == null || oneBtcRate <= 0) {
-          throw Exception('Invalid rate obtained: $oneBtcInFiat');
-        }
-        
-        final btcAmount = amount / oneBtcRate;
-        final satsAmount = (btcAmount * 100000000).round();
-        
-        print('[AMOUNT_SCREEN] Fallback conversion: $amount $_selectedCurrency = $satsAmount sats');
-        
-        return satsAmount;
       } catch (fallbackError) {
         print('[AMOUNT_SCREEN] All conversion methods failed: $fallbackError');
         return 0;
