@@ -2441,6 +2441,198 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Factura ocultada del historial'**
   String get invoice_cleared_from_history;
+
+  /// No description provided for @two_factor_settings_subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Protege tu cuenta con una aplicación de autenticación'**
+  String get two_factor_settings_subtitle;
+
+  /// No description provided for @two_factor_status_enabled.
+  ///
+  /// In es, this message translates to:
+  /// **'Activada'**
+  String get two_factor_status_enabled;
+
+  /// No description provided for @two_factor_status_disabled.
+  ///
+  /// In es, this message translates to:
+  /// **'Desactivada'**
+  String get two_factor_status_disabled;
+
+  /// No description provided for @two_factor_status_unavailable.
+  ///
+  /// In es, this message translates to:
+  /// **'No disponible en este servidor'**
+  String get two_factor_status_unavailable;
+
+  /// No description provided for @two_factor_unavailable_description.
+  ///
+  /// In es, this message translates to:
+  /// **'Este servidor LNbits no tiene habilitada la verificación en dos pasos o utiliza una versión anterior.'**
+  String get two_factor_unavailable_description;
+
+  /// No description provided for @two_factor_disabled_description.
+  ///
+  /// In es, this message translates to:
+  /// **'Añade una capa extra de seguridad a tu cuenta. Al iniciar sesión se te pedirá un código temporal de tu aplicación de autenticación (Google Authenticator, Aegis, etc.).'**
+  String get two_factor_disabled_description;
+
+  /// No description provided for @two_factor_enabled_description.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta está protegida con verificación en dos pasos.'**
+  String get two_factor_enabled_description;
+
+  /// No description provided for @two_factor_mandatory_notice.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor exige la verificación en dos pasos y no se puede desactivar.'**
+  String get two_factor_mandatory_notice;
+
+  /// Number of remaining 2FA recovery codes
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =0{No quedan códigos de recuperación} =1{Queda 1 código de recuperación} other{Quedan {count} códigos de recuperación}}'**
+  String two_factor_recovery_remaining(int count);
+
+  /// No description provided for @two_factor_recovery_not_saved_warning.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no has confirmado el guardado de tus códigos de recuperación.'**
+  String get two_factor_recovery_not_saved_warning;
+
+  /// No description provided for @two_factor_enable_button.
+  ///
+  /// In es, this message translates to:
+  /// **'Activar verificación en dos pasos'**
+  String get two_factor_enable_button;
+
+  /// No description provided for @two_factor_disable_button.
+  ///
+  /// In es, this message translates to:
+  /// **'Desactivar verificación en dos pasos'**
+  String get two_factor_disable_button;
+
+  /// No description provided for @two_factor_regenerate_recovery_button.
+  ///
+  /// In es, this message translates to:
+  /// **'Regenerar códigos de recuperación'**
+  String get two_factor_regenerate_recovery_button;
+
+  /// No description provided for @two_factor_open_authenticator_button.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir en aplicación de autenticación'**
+  String get two_factor_open_authenticator_button;
+
+  /// No description provided for @two_factor_open_authenticator_error.
+  ///
+  /// In es, this message translates to:
+  /// **'No se encontró una aplicación de autenticación instalada. Copia la clave manual.'**
+  String get two_factor_open_authenticator_error;
+
+  /// No description provided for @two_factor_copy_secret.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar clave'**
+  String get two_factor_copy_secret;
+
+  /// No description provided for @two_factor_secret_copied.
+  ///
+  /// In es, this message translates to:
+  /// **'Clave copiada al portapapeles'**
+  String get two_factor_secret_copied;
+
+  /// No description provided for @two_factor_copy_recovery_codes.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar códigos'**
+  String get two_factor_copy_recovery_codes;
+
+  /// No description provided for @two_factor_recovery_codes_copied.
+  ///
+  /// In es, this message translates to:
+  /// **'Códigos de recuperación copiados al portapapeles'**
+  String get two_factor_recovery_codes_copied;
+
+  /// No description provided for @two_factor_enabled_success.
+  ///
+  /// In es, this message translates to:
+  /// **'Verificación en dos pasos activada correctamente.'**
+  String get two_factor_enabled_success;
+
+  /// No description provided for @two_factor_disabled_success.
+  ///
+  /// In es, this message translates to:
+  /// **'Verificación en dos pasos desactivada.'**
+  String get two_factor_disabled_success;
+
+  /// No description provided for @two_factor_disable_confirm_title.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Desactivar la verificación en dos pasos?'**
+  String get two_factor_disable_confirm_title;
+
+  /// No description provided for @two_factor_disable_confirm_message.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta dejará de pedir códigos de verificación al iniciar sesión y tus códigos de recuperación actuales dejarán de funcionar.'**
+  String get two_factor_disable_confirm_message;
+
+  /// No description provided for @two_factor_regenerate_confirm_title.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Regenerar códigos de recuperación?'**
+  String get two_factor_regenerate_confirm_title;
+
+  /// No description provided for @two_factor_regenerate_confirm_message.
+  ///
+  /// In es, this message translates to:
+  /// **'Se generarán 10 códigos nuevos y los códigos anteriores dejarán de ser válidos.'**
+  String get two_factor_regenerate_confirm_message;
+
+  /// No description provided for @two_factor_reauth_title.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirma tu identidad'**
+  String get two_factor_reauth_title;
+
+  /// No description provided for @two_factor_reauth_password_message.
+  ///
+  /// In es, this message translates to:
+  /// **'Por seguridad, introduce tu contraseña actual para continuar.'**
+  String get two_factor_reauth_password_message;
+
+  /// No description provided for @two_factor_reauth_password_and_code_message.
+  ///
+  /// In es, this message translates to:
+  /// **'Por seguridad, introduce tu contraseña actual y un código de tu aplicación de autenticación.'**
+  String get two_factor_reauth_password_and_code_message;
+
+  /// No description provided for @two_factor_reauth_invalid_password.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña incorrecta. Inténtalo de nuevo.'**
+  String get two_factor_reauth_invalid_password;
+
+  /// No description provided for @two_factor_already_enrolled.
+  ///
+  /// In es, this message translates to:
+  /// **'La verificación en dos pasos ya está activada en esta cuenta.'**
+  String get two_factor_already_enrolled;
+
+  /// No description provided for @two_factor_recovery_ack_expired_notice.
+  ///
+  /// In es, this message translates to:
+  /// **'La verificación en dos pasos ya está activa, pero la confirmación expiró. Asegúrate de haber guardado los códigos.'**
+  String get two_factor_recovery_ack_expired_notice;
+
+  /// No description provided for @two_factor_status_load_error.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo consultar el estado de la verificación en dos pasos.'**
+  String get two_factor_status_load_error;
 }
 
 class _AppLocalizationsDelegate

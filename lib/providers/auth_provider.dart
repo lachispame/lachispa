@@ -6,7 +6,21 @@ import '../services/auth_service.dart';
 import '../providers/server_provider.dart';
 
 export '../services/auth_service.dart'
-    show LoginFailureReason, RecoveryAckResult, SessionEndReason, TwoFactorSetup;
+    show
+        LoginFailureReason,
+        RecoveryAckResult,
+        SessionEndReason,
+        TwoFactorConfirmOutcome,
+        TwoFactorConfirmResult,
+        TwoFactorDisableOutcome,
+        TwoFactorDisableResult,
+        TwoFactorRecoveryCodesOutcome,
+        TwoFactorRecoveryCodesResult,
+        TwoFactorSetup,
+        TwoFactorSetupResult,
+        TwoFactorStatus,
+        TwoFactorStatusOutcome,
+        TwoFactorStatusResult;
 
 class AuthProvider with ChangeNotifier {
   final AuthService _authService;
@@ -482,11 +496,189 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  /// Replaces the active session token in memory and secure storage without
+  /// touching wallet keys or unrelated local preferences.
+  Future<void> _replaceSessionToken(String newToken) async {
+    final session = _sessionData;
+    if (session == null) return;
+    await _authService.saveSession(
+      token: newToken,
+      userId: session.userId,
+      serverUrl: session.serverUrl,
+      username: session.username,
+    );
+    _sessionData = SessionData(
+      token: newToken,
+      userId: session.userId,
+      serverUrl: session.serverUrl,
+      username: session.username,
+      loginTime: DateTime.now(),
+    );
+    notifyListeners();
+  }
+
+  /// Fetches the 2FA status for the current authenticated session.
+  Future<TwoFactorStatusResult> fetchTwoFactorStatus() async {
+    final session = _sessionData;
+    if (session == null) {
+      return const TwoFactorStatusResult.authRejected(null);
+    }
+    return _authService.getTwoFactorStatus(session.token, session.serverUrl);
+  }
+
+  /// Refreshes the authenticated session's `auth_time` (and `mfa_time` when
+  /// [totpCode] is supplied) so LNbits accepts sensitive 2FA changes without
+  /// logging the user out.
+  ///
+  /// Never clears the active session on wrong password, wrong code, or network
+  /// errors.
+  Future<ReauthResult> reauthenticateForSecurity({
+    required String password,
+    String? totpCode,
+  }) async {
+    final session = _sessionData;
+    if (session == null) {
+      return const ReauthResult.failed();
+    }
+
+    final loginResult = await _authService.login(
+      serverUrl: session.serverUrl,
+      username: session.username,
+      password: password,
+    );
+
+    if (loginResult.isSuccess && loginResult.token != null) {
+      await _replaceSessionToken(loginResult.token!);
+      return const ReauthResult.success();
+    }
+
+    if (loginResult.requiresTwoFactor && loginResult.challengeToken != null) {
+      final code = totpCode?.trim() ?? '';
+      if (code.isEmpty) {
+        return const ReauthResult.twoFactorCodeRequired();
+      }
+      final verifyResult = await _authService.verifyTwoFactor(
+        challengeToken: loginResult.challengeToken!,
+        serverUrl: session.serverUrl,
+        username: session.username,
+        code: code,
+        enroll: false,
+      );
+      if (verifyResult.isSuccess && verifyResult.token != null) {
+        await _replaceSessionToken(verifyResult.token!);
+        return const ReauthResult.success();
+      }
+      if (verifyResult.failureReason ==
+          LoginFailureReason.twoFactorInvalidCode) {
+        return const ReauthResult.invalidTwoFactorCode();
+      }
+      return ReauthResult.failed(apiError: verifyResult.apiError);
+    }
+
+    if (loginResult.apiError?.kind == ApiErrorKind.unauthenticated) {
+      return const ReauthResult.invalidPassword();
+    }
+    return ReauthResult.failed(apiError: loginResult.apiError);
+  }
+
+  /// Starts voluntary TOTP enrollment for the current authenticated session.
+  Future<TwoFactorSetupResult> startAuthenticatedTwoFactorSetup() async {
+    final session = _sessionData;
+    if (session == null) {
+      return const TwoFactorSetupResult.expired();
+    }
+    return _authService.beginAuthenticatedTwoFactorSetup(
+      session.token,
+      session.serverUrl,
+    );
+  }
+
+  /// Confirms voluntary TOTP enrollment and persists the rotated JWT returned
+  /// by LNbits immediately so the current session stays valid.
+  Future<TwoFactorConfirmResult> confirmAuthenticatedTwoFactor(
+    String code,
+  ) async {
+    final session = _sessionData;
+    if (session == null) {
+      return const TwoFactorConfirmResult.failed(null);
+    }
+    final result = await _authService.confirmAuthenticatedTwoFactor(
+      token: session.token,
+      serverUrl: session.serverUrl,
+      code: code,
+    );
+    if (result.outcome == TwoFactorConfirmOutcome.success &&
+        result.token != null) {
+      await _replaceSessionToken(result.token!);
+    }
+    return result;
+  }
+
+  /// Regenerates 10 recovery codes for the current authenticated session.
+  Future<TwoFactorRecoveryCodesResult> regenerateTwoFactorRecoveryCodes() async {
+    final session = _sessionData;
+    if (session == null) {
+      return const TwoFactorRecoveryCodesResult.authRejected(null);
+    }
+    return _authService.regenerateTwoFactorRecoveryCodes(
+      session.token,
+      session.serverUrl,
+    );
+  }
+
+  /// Disables 2FA and persists the rotated JWT returned by LNbits immediately.
+  Future<TwoFactorDisableResult> disableTwoFactor() async {
+    final session = _sessionData;
+    if (session == null) {
+      return const TwoFactorDisableResult.authRejected(null);
+    }
+    final result = await _authService.disableTwoFactor(
+      session.token,
+      session.serverUrl,
+    );
+    if (result.outcome == TwoFactorDisableOutcome.success &&
+        result.token != null) {
+      await _replaceSessionToken(result.token!);
+    }
+    return result;
+  }
+
   void _clearError() {
     _errorMessage = null;
     _apiError = null;
     _failureReason = null;
   }
+}
+
+enum ReauthOutcome {
+  success,
+  invalidPassword,
+  twoFactorCodeRequired,
+  invalidTwoFactorCode,
+  failed,
+}
+
+class ReauthResult {
+  final ReauthOutcome outcome;
+  final ApiError? apiError;
+
+  const ReauthResult.success()
+      : outcome = ReauthOutcome.success,
+        apiError = null;
+
+  const ReauthResult.invalidPassword()
+      : outcome = ReauthOutcome.invalidPassword,
+        apiError = null;
+
+  const ReauthResult.twoFactorCodeRequired()
+      : outcome = ReauthOutcome.twoFactorCodeRequired,
+        apiError = null;
+
+  const ReauthResult.invalidTwoFactorCode()
+      : outcome = ReauthOutcome.invalidTwoFactorCode,
+        apiError = null;
+
+  const ReauthResult.failed({this.apiError}) : outcome = ReauthOutcome.failed;
 }
 
 /// Factory for creating AuthProvider with proper dependency injection

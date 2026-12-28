@@ -1292,4 +1292,131 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invoice_cleared_from_history => 'Invoice hidden from history';
+
+  @override
+  String get two_factor_settings_subtitle =>
+      'Protect your account with an authenticator app';
+
+  @override
+  String get two_factor_status_enabled => 'Enabled';
+
+  @override
+  String get two_factor_status_disabled => 'Disabled';
+
+  @override
+  String get two_factor_status_unavailable => 'Unavailable on this server';
+
+  @override
+  String get two_factor_unavailable_description =>
+      'This LNbits server does not have two-factor authentication enabled or runs an older version.';
+
+  @override
+  String get two_factor_disabled_description =>
+      'Add an extra layer of security to your account. When signing in you will be asked for a temporary code from your authenticator app (Google Authenticator, Aegis, etc.).';
+
+  @override
+  String get two_factor_enabled_description =>
+      'Your account is protected with two-factor authentication.';
+
+  @override
+  String get two_factor_mandatory_notice =>
+      'This server requires two-factor authentication and it cannot be disabled.';
+
+  @override
+  String two_factor_recovery_remaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recovery codes left',
+      one: '1 recovery code left',
+      zero: 'No recovery codes left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get two_factor_recovery_not_saved_warning =>
+      'You have not yet confirmed that you saved your recovery codes.';
+
+  @override
+  String get two_factor_enable_button => 'Enable two-factor authentication';
+
+  @override
+  String get two_factor_disable_button => 'Disable two-factor authentication';
+
+  @override
+  String get two_factor_regenerate_recovery_button =>
+      'Regenerate recovery codes';
+
+  @override
+  String get two_factor_open_authenticator_button =>
+      'Open in authenticator app';
+
+  @override
+  String get two_factor_open_authenticator_error =>
+      'No authenticator app found on this device. Copy the manual key instead.';
+
+  @override
+  String get two_factor_copy_secret => 'Copy key';
+
+  @override
+  String get two_factor_secret_copied => 'Key copied to clipboard';
+
+  @override
+  String get two_factor_copy_recovery_codes => 'Copy codes';
+
+  @override
+  String get two_factor_recovery_codes_copied =>
+      'Recovery codes copied to clipboard';
+
+  @override
+  String get two_factor_enabled_success =>
+      'Two-factor authentication enabled successfully.';
+
+  @override
+  String get two_factor_disabled_success =>
+      'Two-factor authentication disabled.';
+
+  @override
+  String get two_factor_disable_confirm_title =>
+      'Disable two-factor authentication?';
+
+  @override
+  String get two_factor_disable_confirm_message =>
+      'Your account will no longer ask for verification codes when signing in and your current recovery codes will stop working.';
+
+  @override
+  String get two_factor_regenerate_confirm_title =>
+      'Regenerate recovery codes?';
+
+  @override
+  String get two_factor_regenerate_confirm_message =>
+      '10 new codes will be generated and your previous codes will no longer be valid.';
+
+  @override
+  String get two_factor_reauth_title => 'Confirm your identity';
+
+  @override
+  String get two_factor_reauth_password_message =>
+      'For your security, enter your current password to continue.';
+
+  @override
+  String get two_factor_reauth_password_and_code_message =>
+      'For your security, enter your current password and a code from your authenticator app.';
+
+  @override
+  String get two_factor_reauth_invalid_password =>
+      'Incorrect password. Please try again.';
+
+  @override
+  String get two_factor_already_enrolled =>
+      'Two-factor authentication is already enabled on this account.';
+
+  @override
+  String get two_factor_recovery_ack_expired_notice =>
+      'Two-factor authentication is now enabled, but confirmation timed out. Make sure you saved your recovery codes.';
+
+  @override
+  String get two_factor_status_load_error =>
+      'Could not check two-factor authentication status.';
 }

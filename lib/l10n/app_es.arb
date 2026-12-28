@@ -535,5 +535,45 @@
   "clear_pending_invoice": "Ocultar del historial",
   "clear_pending_confirm_title": "¿Ocultar factura pendiente?",
   "clear_pending_confirm_message": "Esta factura pendiente se ocultará del historial en este dispositivo. Seguirá existiendo en el servidor LNbits hasta que expire.",
-  "invoice_cleared_from_history": "Factura ocultada del historial"
+  "invoice_cleared_from_history": "Factura ocultada del historial",
+  "two_factor_settings_subtitle": "Protege tu cuenta con una aplicación de autenticación",
+  "two_factor_status_enabled": "Activada",
+  "two_factor_status_disabled": "Desactivada",
+  "two_factor_status_unavailable": "No disponible en este servidor",
+  "two_factor_unavailable_description": "Este servidor LNbits no tiene habilitada la verificación en dos pasos o utiliza una versión anterior.",
+  "two_factor_disabled_description": "Añade una capa extra de seguridad a tu cuenta. Al iniciar sesión se te pedirá un código temporal de tu aplicación de autenticación (Google Authenticator, Aegis, etc.).",
+  "two_factor_enabled_description": "Tu cuenta está protegida con verificación en dos pasos.",
+  "two_factor_mandatory_notice": "El servidor exige la verificación en dos pasos y no se puede desactivar.",
+  "two_factor_recovery_remaining": "{count, plural, =0{No quedan códigos de recuperación} =1{Queda 1 código de recuperación} other{Quedan {count} códigos de recuperación}}",
+  "@two_factor_recovery_remaining": {
+    "description": "Number of remaining 2FA recovery codes",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "two_factor_recovery_not_saved_warning": "Aún no has confirmado el guardado de tus códigos de recuperación.",
+  "two_factor_enable_button": "Activar verificación en dos pasos",
+  "two_factor_disable_button": "Desactivar verificación en dos pasos",
+  "two_factor_regenerate_recovery_button": "Regenerar códigos de recuperación",
+  "two_factor_open_authenticator_button": "Abrir en aplicación de autenticación",
+  "two_factor_open_authenticator_error": "No se encontró una aplicación de autenticación instalada. Copia la clave manual.",
+  "two_factor_copy_secret": "Copiar clave",
+  "two_factor_secret_copied": "Clave copiada al portapapeles",
+  "two_factor_copy_recovery_codes": "Copiar códigos",
+  "two_factor_recovery_codes_copied": "Códigos de recuperación copiados al portapapeles",
+  "two_factor_enabled_success": "Verificación en dos pasos activada correctamente.",
+  "two_factor_disabled_success": "Verificación en dos pasos desactivada.",
+  "two_factor_disable_confirm_title": "¿Desactivar la verificación en dos pasos?",
+  "two_factor_disable_confirm_message": "Tu cuenta dejará de pedir códigos de verificación al iniciar sesión y tus códigos de recuperación actuales dejarán de funcionar.",
+  "two_factor_regenerate_confirm_title": "¿Regenerar códigos de recuperación?",
+  "two_factor_regenerate_confirm_message": "Se generarán 10 códigos nuevos y los códigos anteriores dejarán de ser válidos.",
+  "two_factor_reauth_title": "Confirma tu identidad",
+  "two_factor_reauth_password_message": "Por seguridad, introduce tu contraseña actual para continuar.",
+  "two_factor_reauth_password_and_code_message": "Por seguridad, introduce tu contraseña actual y un código de tu aplicación de autenticación.",
+  "two_factor_reauth_invalid_password": "Contraseña incorrecta. Inténtalo de nuevo.",
+  "two_factor_already_enrolled": "La verificación en dos pasos ya está activada en esta cuenta.",
+  "two_factor_recovery_ack_expired_notice": "La verificación en dos pasos ya está activa, pero la confirmación expiró. Asegúrate de haber guardado los códigos.",
+  "two_factor_status_load_error": "No se pudo consultar el estado de la verificación en dos pasos."
 }

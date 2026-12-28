@@ -79,14 +79,34 @@ login, or a real access token for status/disable operations.
 | POST | `/setup` | — | `{secret, uri}` |
 | POST | `/confirm` | `{code}` | `{access_token, token_type, recovery_codes}` |
 | POST | `/verify` | `{code}` | `{access_token, token_type}` |
-| POST | `/recovery` | — | recovery codes |
-| POST | `/recovery/acknowledge` | — | acknowledge saved codes |
-| DELETE | `/api/v1/auth/2fa` | — | disable 2FA |
+| POST | `/recovery` | — | `{recovery_codes}` |
+| POST | `/recovery/acknowledge` | — | `{status: "success"}` |
+| DELETE | `/api/v1/auth/2fa` | — | `{access_token, token_type}` |
 
-Errors: `401` expired/invalid challenge or invalid code, `403` 2FA disabled,
-`400` validation. On `401`, distinguish the cause from the response `detail`:
+Verified `v1.7.1` rules for authenticated 2FA management:
+- `GET /status` returns `404` on LNbits 1.6.x. `verification_required: true`
+  indicates the current session token exceeds LNbits's recent-auth threshold
+  (`auth_credetials_update_threshold`, 120 s by default).
+- `POST /setup`, `POST /confirm`, `POST /recovery`, `POST /recovery/acknowledge`,
+  and `DELETE /api/v1/auth/2fa` require recent authentication; when stale they
+  return `401` with `token-expired: true` and/or
+  `"Please log in again before changing account security."` (or
+  `"Fresh two factor verification required."` when 2FA is already enrolled).
+- `POST /setup` returns `409 "An authenticator is already enrolled."` if TOTP is
+  already configured.
+- Both `POST /confirm` and `DELETE /api/v1/auth/2fa` rotate `config.revision`
+  (invalidating the previous JWT) and return a fresh `access_token` that the
+  client must persist immediately.
+
+Errors: `401` expired/invalid challenge, stale recent-auth, or invalid code;
+`403` 2FA disabled or mandatory (on `DELETE`); `409` already enrolled (on
+`/setup`); `429` too many attempts; `400` validation. On `401`, distinguish the
+cause from the response headers and `detail`:
+- stale recent-auth (`token-expired: true` or `"before changing account
+  security"` / `"Fresh two factor verification required."`) — reauthenticate
+  interactively to obtain a fresh token without clearing the session;
 - invalid or already-used code (`"Invalid or already used code."`) — keep the
-  active challenge, show a localized error, and allow retry;
+  active challenge/setup, show a localized error, and allow retry;
 - expired or invalidated challenge (`"Verification expired. Please log in
   again."`, `"Account security changed. Please log in again."`) — discard the
   challenge and return the user to login.

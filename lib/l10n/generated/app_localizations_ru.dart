@@ -1299,4 +1299,134 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get invoice_cleared_from_history => 'Счёт скрыт из истории';
+
+  @override
+  String get two_factor_settings_subtitle =>
+      'Защитите аккаунт с помощью приложения-аутентификатора';
+
+  @override
+  String get two_factor_status_enabled => 'Включена';
+
+  @override
+  String get two_factor_status_disabled => 'Отключена';
+
+  @override
+  String get two_factor_status_unavailable => 'Недоступно на этом сервере';
+
+  @override
+  String get two_factor_unavailable_description =>
+      'На этом сервере LNbits двухфакторная аутентификация отключена или используется более старая версия.';
+
+  @override
+  String get two_factor_disabled_description =>
+      'Добавьте дополнительный уровень защиты для вашего аккаунта. При входе потребуется временный код из приложения-аутентификатора (Google Authenticator, Aegis и др.).';
+
+  @override
+  String get two_factor_enabled_description =>
+      'Ваш аккаунт защищён двухфакторной аутентификацией.';
+
+  @override
+  String get two_factor_mandatory_notice =>
+      'Этот сервер требует двухфакторную аутентификацию; её нельзя отключить.';
+
+  @override
+  String two_factor_recovery_remaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Осталось $count кодов восстановления',
+      few: 'Осталось $count кода восстановления',
+      one: 'Остался 1 код восстановления',
+      zero: 'Кодов восстановления не осталось',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get two_factor_recovery_not_saved_warning =>
+      'Вы ещё не подтвердили сохранение кодов восстановления.';
+
+  @override
+  String get two_factor_enable_button =>
+      'Включить двухфакторную аутентификацию';
+
+  @override
+  String get two_factor_disable_button =>
+      'Отключить двухфакторную аутентификацию';
+
+  @override
+  String get two_factor_regenerate_recovery_button =>
+      'Создать новые коды восстановления';
+
+  @override
+  String get two_factor_open_authenticator_button =>
+      'Открыть в приложении-аутентификаторе';
+
+  @override
+  String get two_factor_open_authenticator_error =>
+      'Приложение-аутентификатор не найдено. Скопируйте ключ вручную.';
+
+  @override
+  String get two_factor_copy_secret => 'Скопировать ключ';
+
+  @override
+  String get two_factor_secret_copied => 'Ключ скопирован в буфер обмена';
+
+  @override
+  String get two_factor_copy_recovery_codes => 'Скопировать коды';
+
+  @override
+  String get two_factor_recovery_codes_copied =>
+      'Коды восстановления скопированы в буфер обмена';
+
+  @override
+  String get two_factor_enabled_success =>
+      'Двухфакторная аутентификация успешно включена.';
+
+  @override
+  String get two_factor_disabled_success =>
+      'Двухфакторная аутентификация отключена.';
+
+  @override
+  String get two_factor_disable_confirm_title =>
+      'Отключить двухфакторную аутентификацию?';
+
+  @override
+  String get two_factor_disable_confirm_message =>
+      'При входе больше не будут запрашиваться коды подтверждения, а текущие коды восстановления перестанут работать.';
+
+  @override
+  String get two_factor_regenerate_confirm_title =>
+      'Создать новые коды восстановления?';
+
+  @override
+  String get two_factor_regenerate_confirm_message =>
+      'Будут созданы 10 новых кодов, а прежние станут недействительными.';
+
+  @override
+  String get two_factor_reauth_title => 'Подтвердите личность';
+
+  @override
+  String get two_factor_reauth_password_message =>
+      'В целях безопасности введите текущий пароль, чтобы продолжить.';
+
+  @override
+  String get two_factor_reauth_password_and_code_message =>
+      'В целях безопасности введите текущий пароль и код из приложения-аутентификатора.';
+
+  @override
+  String get two_factor_reauth_invalid_password =>
+      'Неверный пароль. Попробуйте ещё раз.';
+
+  @override
+  String get two_factor_already_enrolled =>
+      'Двухфакторная аутентификация уже включена для этого аккаунта.';
+
+  @override
+  String get two_factor_recovery_ack_expired_notice =>
+      'Двухфакторная аутентификация включена, но время подтверждения истекло. Убедитесь, что вы сохранили коды.';
+
+  @override
+  String get two_factor_status_load_error =>
+      'Не удалось проверить статус двухфакторной аутентификации.';
 }

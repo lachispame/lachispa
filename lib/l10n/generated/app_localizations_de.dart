@@ -1326,4 +1326,135 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get invoice_cleared_from_history => 'Rechnung im Verlauf ausgeblendet';
+
+  @override
+  String get two_factor_settings_subtitle =>
+      'Schütze dein Konto mit einer Authentifizierungs-App';
+
+  @override
+  String get two_factor_status_enabled => 'Aktiviert';
+
+  @override
+  String get two_factor_status_disabled => 'Deaktiviert';
+
+  @override
+  String get two_factor_status_unavailable =>
+      'Auf diesem Server nicht verfügbar';
+
+  @override
+  String get two_factor_unavailable_description =>
+      'Dieser LNbits-Server hat die Zwei-Faktor-Authentifizierung nicht aktiviert oder verwendet eine ältere Version.';
+
+  @override
+  String get two_factor_disabled_description =>
+      'Füge deinem Konto eine zusätzliche Sicherheitsebene hinzu. Bei der Anmeldung wirst du nach einem temporären Code deiner Authentifizierungs-App gefragt (Google Authenticator, Aegis usw.).';
+
+  @override
+  String get two_factor_enabled_description =>
+      'Dein Konto ist durch Zwei-Faktor-Authentifizierung geschützt.';
+
+  @override
+  String get two_factor_mandatory_notice =>
+      'Dieser Server schreibt die Zwei-Faktor-Authentifizierung vor; sie kann nicht deaktiviert werden.';
+
+  @override
+  String two_factor_recovery_remaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Wiederherstellungscodes übrig',
+      one: '1 Wiederherstellungscode übrig',
+      zero: 'Keine Wiederherstellungscodes übrig',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get two_factor_recovery_not_saved_warning =>
+      'Du hast noch nicht bestätigt, dass du deine Wiederherstellungscodes gespeichert hast.';
+
+  @override
+  String get two_factor_enable_button =>
+      'Zwei-Faktor-Authentifizierung aktivieren';
+
+  @override
+  String get two_factor_disable_button =>
+      'Zwei-Faktor-Authentifizierung deaktivieren';
+
+  @override
+  String get two_factor_regenerate_recovery_button =>
+      'Wiederherstellungscodes neu generieren';
+
+  @override
+  String get two_factor_open_authenticator_button =>
+      'In Authentifizierungs-App öffnen';
+
+  @override
+  String get two_factor_open_authenticator_error =>
+      'Keine Authentifizierungs-App gefunden. Kopiere stattdessen den manuellen Schlüssel.';
+
+  @override
+  String get two_factor_copy_secret => 'Schlüssel kopieren';
+
+  @override
+  String get two_factor_secret_copied =>
+      'Schlüssel in die Zwischenablage kopiert';
+
+  @override
+  String get two_factor_copy_recovery_codes => 'Codes kopieren';
+
+  @override
+  String get two_factor_recovery_codes_copied =>
+      'Wiederherstellungscodes in die Zwischenablage kopiert';
+
+  @override
+  String get two_factor_enabled_success =>
+      'Zwei-Faktor-Authentifizierung erfolgreich aktiviert.';
+
+  @override
+  String get two_factor_disabled_success =>
+      'Zwei-Faktor-Authentifizierung deaktiviert.';
+
+  @override
+  String get two_factor_disable_confirm_title =>
+      'Zwei-Faktor-Authentifizierung deaktivieren?';
+
+  @override
+  String get two_factor_disable_confirm_message =>
+      'Bei der Anmeldung werden keine Bestätigungscodes mehr abgefragt und deine aktuellen Wiederherstellungscodes verlieren ihre Gültigkeit.';
+
+  @override
+  String get two_factor_regenerate_confirm_title =>
+      'Wiederherstellungscodes neu generieren?';
+
+  @override
+  String get two_factor_regenerate_confirm_message =>
+      'Es werden 10 neue Codes erstellt und die bisherigen Codes werden ungültig.';
+
+  @override
+  String get two_factor_reauth_title => 'Identität bestätigen';
+
+  @override
+  String get two_factor_reauth_password_message =>
+      'Gib aus Sicherheitsgründen dein aktuelles Passwort ein, um fortzufahren.';
+
+  @override
+  String get two_factor_reauth_password_and_code_message =>
+      'Gib aus Sicherheitsgründen dein aktuelles Passwort und einen Code deiner Authentifizierungs-App ein.';
+
+  @override
+  String get two_factor_reauth_invalid_password =>
+      'Falsches Passwort. Bitte versuche es erneut.';
+
+  @override
+  String get two_factor_already_enrolled =>
+      'Die Zwei-Faktor-Authentifizierung ist für dieses Konto bereits aktiviert.';
+
+  @override
+  String get two_factor_recovery_ack_expired_notice =>
+      'Die Zwei-Faktor-Authentifizierung ist aktiv, aber die Bestätigung ist abgelaufen. Stelle sicher, dass du die Codes gespeichert hast.';
+
+  @override
+  String get two_factor_status_load_error =>
+      'Der Status der Zwei-Faktor-Authentifizierung konnte nicht abgerufen werden.';
 }

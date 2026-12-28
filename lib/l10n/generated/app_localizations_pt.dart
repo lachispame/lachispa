@@ -1312,4 +1312,133 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get invoice_cleared_from_history => 'Fatura ocultada do histórico';
+
+  @override
+  String get two_factor_settings_subtitle =>
+      'Proteja sua conta com um aplicativo autenticador';
+
+  @override
+  String get two_factor_status_enabled => 'Ativada';
+
+  @override
+  String get two_factor_status_disabled => 'Desativada';
+
+  @override
+  String get two_factor_status_unavailable => 'Indisponível neste servidor';
+
+  @override
+  String get two_factor_unavailable_description =>
+      'Este servidor LNbits não tem a verificação em duas etapas ativada ou usa uma versão anterior.';
+
+  @override
+  String get two_factor_disabled_description =>
+      'Adicione uma camada extra de segurança à sua conta. Ao fazer login será solicitado um código temporário do seu aplicativo autenticador (Google Authenticator, Aegis, etc.).';
+
+  @override
+  String get two_factor_enabled_description =>
+      'Sua conta está protegida com verificação em duas etapas.';
+
+  @override
+  String get two_factor_mandatory_notice =>
+      'Este servidor exige a verificação em duas etapas e ela não pode ser desativada.';
+
+  @override
+  String two_factor_recovery_remaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count códigos de recuperação restantes',
+      one: '1 código de recuperação restante',
+      zero: 'Nenhum código de recuperação restante',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get two_factor_recovery_not_saved_warning =>
+      'Você ainda não confirmou que salvou seus códigos de recuperação.';
+
+  @override
+  String get two_factor_enable_button => 'Ativar verificação em duas etapas';
+
+  @override
+  String get two_factor_disable_button =>
+      'Desativar verificação em duas etapas';
+
+  @override
+  String get two_factor_regenerate_recovery_button =>
+      'Regenerar códigos de recuperação';
+
+  @override
+  String get two_factor_open_authenticator_button =>
+      'Abrir no aplicativo autenticador';
+
+  @override
+  String get two_factor_open_authenticator_error =>
+      'Nenhum aplicativo autenticador encontrado. Copie a chave manual.';
+
+  @override
+  String get two_factor_copy_secret => 'Copiar chave';
+
+  @override
+  String get two_factor_secret_copied =>
+      'Chave copiada para a área de transferência';
+
+  @override
+  String get two_factor_copy_recovery_codes => 'Copiar códigos';
+
+  @override
+  String get two_factor_recovery_codes_copied =>
+      'Códigos de recuperação copiados para a área de transferência';
+
+  @override
+  String get two_factor_enabled_success =>
+      'Verificação em duas etapas ativada com sucesso.';
+
+  @override
+  String get two_factor_disabled_success =>
+      'Verificação em duas etapas desativada.';
+
+  @override
+  String get two_factor_disable_confirm_title =>
+      'Desativar a verificação em duas etapas?';
+
+  @override
+  String get two_factor_disable_confirm_message =>
+      'Sua conta deixará de pedir códigos de verificação ao entrar e seus códigos de recuperação atuais deixarão de funcionar.';
+
+  @override
+  String get two_factor_regenerate_confirm_title =>
+      'Regenerar códigos de recuperação?';
+
+  @override
+  String get two_factor_regenerate_confirm_message =>
+      'Serão gerados 10 novos códigos e os códigos anteriores deixarão de ser válidos.';
+
+  @override
+  String get two_factor_reauth_title => 'Confirme sua identidade';
+
+  @override
+  String get two_factor_reauth_password_message =>
+      'Por segurança, digite sua senha atual para continuar.';
+
+  @override
+  String get two_factor_reauth_password_and_code_message =>
+      'Por segurança, digite sua senha atual e um código do seu aplicativo autenticador.';
+
+  @override
+  String get two_factor_reauth_invalid_password =>
+      'Senha incorreta. Tente novamente.';
+
+  @override
+  String get two_factor_already_enrolled =>
+      'A verificação em duas etapas já está ativada nesta conta.';
+
+  @override
+  String get two_factor_recovery_ack_expired_notice =>
+      'A verificação em duas etapas está ativa, mas a confirmação expirou. Certifique-se de ter salvo os códigos.';
+
+  @override
+  String get two_factor_status_load_error =>
+      'Não foi possível consultar o estado da verificação em duas etapas.';
 }

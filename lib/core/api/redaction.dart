@@ -28,6 +28,8 @@ const List<String> _sensitiveKeyFragments = <String>[
   'challenge',
   'preimage',
   'bolt11',
+  'recovery_codes',
+  'recoverycodes',
 ];
 
 bool isSensitiveKey(String key) {
@@ -70,7 +72,12 @@ const String _secretKeyPattern =
     r'''(?:authorization|proxy-authorization|set-cookie|cookie|password|'''
     r'''passwd|secret|access_token|refresh_token|token|api[_-]?key|apikey|'''
     r'''admin[_-]?key|adminkey|invoice[_-]?key|invoicekey|inkey|challenge|'''
-    r'''preimage|bolt11|\busr\b)''';
+    r'''preimage|bolt11|recovery[_-]?codes|\busr\b)''';
+
+final RegExp _otpauthPattern = RegExp(
+  r'''otpauth://[^\s"'\)\],}]+''',
+  caseSensitive: false,
+);
 
 final RegExp _quotedSecretPattern = RegExp(
   '(["\']?$_secretKeyPattern["\']?\\s*[:=]\\s*)'
@@ -104,6 +111,7 @@ final RegExp _querySecretPattern = RegExp(
 String redactText(String input) {
   if (input.isEmpty) return input;
   return input
+      .replaceAll(_otpauthPattern, redactedPlaceholder)
       .replaceAllMapped(
         _bearerPattern,
         (m) => '${m.group(1)}$redactedPlaceholder',
