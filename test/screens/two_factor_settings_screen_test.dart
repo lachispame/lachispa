@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lachispa/l10n/generated/app_localizations.dart';
@@ -31,6 +33,8 @@ class _FakeAuthService extends AuthService {
 
   SessionData? savedSession;
   String? lastAckToken;
+  bool failNextSaveSession = false;
+  Future<LoginResult> Function(String password)? onLoginAsync;
 
   @override
   Future<void> saveSession({
@@ -39,6 +43,10 @@ class _FakeAuthService extends AuthService {
     required String serverUrl,
     required String username,
   }) async {
+    if (failNextSaveSession) {
+      failNextSaveSession = false;
+      throw StateError('secure storage write failed');
+    }
     savedSession = SessionData(
       token: token,
       userId: userId,
@@ -46,6 +54,11 @@ class _FakeAuthService extends AuthService {
       username: username,
       loginTime: DateTime.now(),
     );
+  }
+
+  @override
+  Future<void> logout() async {
+    savedSession = null;
   }
 
   @override
@@ -71,7 +84,7 @@ class _FakeAuthService extends AuthService {
     required String username,
     required String password,
   }) async =>
-      onLogin!(password);
+      onLoginAsync != null ? await onLoginAsync!(password) : onLogin!(password);
 
   @override
   Future<LoginResult> verifyTwoFactor({
@@ -185,13 +198,17 @@ void main() {
         serverUrl: 'https://lnbits.test',
         username: 'alice',
       ),
-      onBeginSetup: (_) => const TwoFactorSetupResult.success(
-        TwoFactorSetup(
-          secret: 'JBSWY3DPEHPK3PXP',
-          uri: 'otpauth://totp/LNbits:alice?secret=JBSWY3DPEHPK3PXP',
-        ),
-      ),
-      onConfirm: (_, __) {
+      onBeginSetup: (token) {
+        expect(token, 'fresh-jwt');
+        return const TwoFactorSetupResult.success(
+          TwoFactorSetup(
+            secret: 'JBSWY3DPEHPK3PXP',
+            uri: 'otpauth://totp/LNbits:alice?secret=JBSWY3DPEHPK3PXP',
+          ),
+        );
+      },
+      onConfirm: (token, __) {
+        expect(token, 'fresh-jwt');
         enrolled = true;
         return const TwoFactorConfirmResult.success(
           token: 'rotated-mfa-jwt',
@@ -300,7 +317,8 @@ void main() {
         serverUrl: 'https://lnbits.test',
         username: 'alice',
       ),
-      onDisable: (_) {
+      onDisable: (token) {
+        expect(token, 'fresh-mfa-jwt');
         enrolled = false;
         return const TwoFactorDisableResult.success('post-disable-jwt');
       },
@@ -328,5 +346,174 @@ void main() {
     expect(provider.sessionData?.token, 'post-disable-jwt');
     expect(service.savedSession?.token, 'post-disable-jwt');
     expect(find.text('Disabled'), findsOneWidget);
+  });
+
+  testWidgets(
+      'reauthenticates and retries recovery acknowledgement once on authRejected',
+      (tester) async {
+    bool enrolled = false;
+    int ackAttempts = 0;
+
+    final service = _FakeAuthService(
+      onGetStatus: (_) => TwoFactorStatusResult.loaded(
+        TwoFactorStatus(
+          available: true,
+          mandatory: false,
+          enrolled: enrolled,
+          challenge: false,
+          recoveryRemaining: enrolled ? 10 : 0,
+          recoverySaved: ackAttempts >= 2,
+          verificationRequired: false,
+        ),
+      ),
+      onBeginSetup: (_) => const TwoFactorSetupResult.success(
+        TwoFactorSetup(
+          secret: 'JBSWY3DPEHPK3PXP',
+          uri: 'otpauth://totp/LNbits:alice?secret=JBSWY3DPEHPK3PXP',
+        ),
+      ),
+      onConfirm: (_, __) {
+        enrolled = true;
+        return const TwoFactorConfirmResult.success(
+          token: 'rotated-mfa-jwt',
+          recoveryCodes: ['rec-code-1', 'rec-code-2'],
+        );
+      },
+      onLogin: (_) => LoginResult.twoFactorRequired(
+        challengeToken: 'chal-ack',
+        enrollmentRequired: false,
+        serverUrl: 'https://lnbits.test',
+        username: 'alice',
+      ),
+      onVerifyTwoFactor: (_, __) => LoginResult.success(
+        token: 'reauthed-ack-jwt',
+        userId: 'user-1',
+        serverUrl: 'https://lnbits.test',
+        username: 'alice',
+      ),
+      onAcknowledge: (token) {
+        ackAttempts++;
+        if (ackAttempts == 1) {
+          expect(token, 'rotated-mfa-jwt');
+          return RecoveryAckResult.authRejected;
+        }
+        expect(token, 'reauthed-ack-jwt');
+        return RecoveryAckResult.ok;
+      },
+    );
+
+    final provider = await _signedInProvider(service);
+    await tester.pumpWidget(_wrapScreen(provider));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Enable two-factor authentication'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byType(TextFormField));
+    await tester.enterText(find.byType(TextFormField), '123456');
+    await tester.ensureVisible(find.text('Verify'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Verify'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('rec-code-1\nrec-code-2'), findsOneWidget);
+
+    // First Continue hits authRejected -> opens password + TOTP reauth dialog.
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Confirm your identity'), findsOneWidget);
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'my-secret-pass');
+    await tester.enterText(fields.at(1), '654321');
+    await tester.tap(find.text('Continue').last);
+    await tester.pumpAndSettle();
+
+    expect(ackAttempts, 2);
+    expect(service.lastAckToken, 'reauthed-ack-jwt');
+    expect(find.text('Enabled'), findsOneWidget);
+  });
+
+  test(
+      'AuthProvider discards delayed reauthentication after switching accounts',
+      () async {
+    final completer = Completer<LoginResult>();
+    final service = _FakeAuthService(
+      onGetStatus: (_) => const TwoFactorStatusResult.unsupported(),
+      onLogin: (_) => LoginResult.success(
+        token: 'bob-jwt',
+        userId: 'user-2',
+        serverUrl: 'https://lnbits.test',
+        username: 'bob',
+      ),
+    );
+    service.onLoginAsync = (password) {
+      if (password == 'alice-pass') return completer.future;
+      return Future.value(
+        LoginResult.success(
+          token: 'bob-jwt',
+          userId: 'user-2',
+          serverUrl: 'https://lnbits.test',
+          username: 'bob',
+        ),
+      );
+    };
+
+    final provider = await _signedInProvider(service);
+    final pendingReauth = provider.reauthenticateForSecurity(
+      password: 'alice-pass',
+    );
+
+    // User logs out of Alice and logs in as Bob before Alice's response arrives.
+    await provider.logout();
+    final bobLoggedIn = await provider.login(
+      username: 'bob',
+      password: 'bob-pass',
+      serverUrl: 'https://lnbits.test',
+    );
+    expect(bobLoggedIn, isTrue);
+
+    completer.complete(
+      LoginResult.success(
+        token: 'alice-fresh-jwt',
+        userId: 'user-1',
+        serverUrl: 'https://lnbits.test',
+        username: 'alice',
+      ),
+    );
+    final reauthResult = await pendingReauth;
+
+    expect(reauthResult.outcome, ReauthOutcome.failed);
+    expect(provider.sessionData?.username, 'bob');
+    expect(provider.sessionData?.token, 'bob-jwt');
+    expect(service.savedSession?.username, 'bob');
+    expect(service.savedSession?.token, 'bob-jwt');
+  });
+
+  test(
+      'AuthProvider retains rotated token and recovery codes when storage write fails',
+      () async {
+    final service = _FakeAuthService(
+      onGetStatus: (_) => const TwoFactorStatusResult.unsupported(),
+      onConfirm: (_, __) => const TwoFactorConfirmResult.success(
+        token: 'rotated-mfa-jwt',
+        recoveryCodes: ['code-a', 'code-b'],
+      ),
+    );
+
+    final provider = await _signedInProvider(service);
+    service.failNextSaveSession = true;
+
+    final result = await provider.confirmAuthenticatedTwoFactor('123456');
+
+    expect(result.outcome, TwoFactorConfirmOutcome.success);
+    expect(result.recoveryCodes, ['code-a', 'code-b']);
+    expect(provider.sessionData?.token, 'rotated-mfa-jwt');
+    expect(provider.hasUnpersistedSessionToken, isTrue);
+
+    final retried = await provider.retryPersistSession();
+    expect(retried, isTrue);
+    expect(provider.hasUnpersistedSessionToken, isFalse);
+    expect(service.savedSession?.token, 'rotated-mfa-jwt');
   });
 }

@@ -574,6 +574,21 @@ void main() {
         expiredResult.outcome,
         TwoFactorConfirmOutcome.recentLoginRequired,
       );
+
+      final securityChangedFixture = _authServiceWith(
+        401,
+        {'detail': 'Account security changed. Please log in again.'},
+      );
+      final securityChangedResult =
+          await securityChangedFixture.service.confirmAuthenticatedTwoFactor(
+        token: 'stale-jwt',
+        serverUrl: 'https://lnbits.test',
+        code: '123456',
+      );
+      expect(
+        securityChangedResult.outcome,
+        TwoFactorConfirmOutcome.sessionExpired,
+      );
     });
 
     test('returns rateLimited on 429', () async {

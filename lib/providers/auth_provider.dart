@@ -35,6 +35,8 @@ class AuthProvider with ChangeNotifier {
   LoginFailureReason? _failureReason;
   SessionData? _sessionData;
   SessionEndReason? _sessionEndReason;
+  int _sessionGeneration = 0;
+  bool _hasUnpersistedSessionToken = false;
 
   // Pending two-factor login state.
   String? _twoFactorChallenge;
@@ -62,6 +64,7 @@ class AuthProvider with ChangeNotifier {
   TwoFactorSetup? get twoFactorSetup => _twoFactorSetup;
   int? get activeTwoFactorAttemptId => _activeTwoFactorAttemptId;
   SessionData? get sessionData => _sessionData;
+  bool get hasUnpersistedSessionToken => _hasUnpersistedSessionToken;
   String? get currentUser => _sessionData?.username;
   String? get currentServer => _sessionData?.serverUrl;
   
@@ -84,9 +87,13 @@ class AuthProvider with ChangeNotifier {
           print('[AUTH_PROVIDER] Session rejected by server: ${validation.endReason}');
           _sessionEndReason = validation.endReason;
           await _authService.logout();
+          _sessionGeneration++;
+          _hasUnpersistedSessionToken = false;
           _sessionData = null;
           _isLoggedIn = false;
         } else if (validation.isValid) {
+          _sessionGeneration++;
+          _hasUnpersistedSessionToken = false;
           _sessionData = session;
           _isLoggedIn = true;
           if (kDebugMode) {
@@ -94,6 +101,8 @@ class AuthProvider with ChangeNotifier {
           }
         } else {
           // Unreachable: keep the session instead of logging the user out.
+          _sessionGeneration++;
+          _hasUnpersistedSessionToken = false;
           _sessionData = session;
           _isLoggedIn = true;
           if (kDebugMode) {
@@ -108,6 +117,8 @@ class AuthProvider with ChangeNotifier {
       _errorMessage = 'Error initializing session';
       // Clear potentially corrupted session
       await _authService.logout();
+      _sessionGeneration++;
+      _hasUnpersistedSessionToken = false;
       _sessionData = null;
       _isLoggedIn = false;
     } finally {
@@ -144,6 +155,8 @@ class AuthProvider with ChangeNotifier {
           username: result.username!,
         );
         
+        _sessionGeneration++;
+        _hasUnpersistedSessionToken = false;
         _sessionData = SessionData(
           token: result.token!,
           userId: result.userId!,
@@ -188,6 +201,8 @@ class AuthProvider with ChangeNotifier {
     
     try {
       await _authService.logout();
+      _sessionGeneration++;
+      _hasUnpersistedSessionToken = false;
       _sessionData = null;
       _isLoggedIn = false;
       _sessionEndReason = null;
@@ -245,6 +260,8 @@ class AuthProvider with ChangeNotifier {
           username: result.username!,
         );
         
+        _sessionGeneration++;
+        _hasUnpersistedSessionToken = false;
         _sessionData = SessionData(
           token: result.token!,
           userId: result.userId!,
@@ -427,6 +444,8 @@ class AuthProvider with ChangeNotifier {
           serverUrl: result.serverUrl!,
           username: result.username!,
         );
+        _sessionGeneration++;
+        _hasUnpersistedSessionToken = false;
         _sessionData = SessionData(
           token: result.token!,
           userId: result.userId!,
@@ -496,25 +515,110 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  bool _isSameActiveSession(
+    SessionData expectedSession,
+    int expectedGeneration,
+  ) {
+    final current = _sessionData;
+    return _sessionGeneration == expectedGeneration &&
+        current != null &&
+        current.username == expectedSession.username &&
+        current.serverUrl == expectedSession.serverUrl;
+  }
+
   /// Replaces the active session token in memory and secure storage without
   /// touching wallet keys or unrelated local preferences.
-  Future<void> _replaceSessionToken(String newToken) async {
-    final session = _sessionData;
-    if (session == null) return;
-    await _authService.saveSession(
+  ///
+  /// Bound to [expectedSession] and [expectedGeneration] so a delayed response
+  /// completing after logout or account switch cannot overwrite a newer
+  /// session. Retains the rotated token in memory even if secure storage
+  /// fails, marking [hasUnpersistedSessionToken] so callers can retry
+  /// persistence without repeating the server mutation.
+  Future<bool> _replaceSessionToken(
+    String newToken, {
+    required SessionData expectedSession,
+    required int expectedGeneration,
+  }) async {
+    if (!_isSameActiveSession(expectedSession, expectedGeneration)) {
+      return false;
+    }
+
+    final updated = SessionData(
       token: newToken,
-      userId: session.userId,
-      serverUrl: session.serverUrl,
-      username: session.username,
-    );
-    _sessionData = SessionData(
-      token: newToken,
-      userId: session.userId,
-      serverUrl: session.serverUrl,
-      username: session.username,
+      userId: expectedSession.userId,
+      serverUrl: expectedSession.serverUrl,
+      username: expectedSession.username,
       loginTime: DateTime.now(),
     );
+    _sessionData = updated;
     notifyListeners();
+
+    try {
+      await _authService.saveSession(
+        token: updated.token,
+        userId: updated.userId,
+        serverUrl: updated.serverUrl,
+        username: updated.username,
+      );
+      if (!_isSameActiveSession(expectedSession, expectedGeneration)) {
+        // Another account logged in (or user logged out) while the write was
+        // in flight; restore storage to match the current active state.
+        await _reconcileStorageWithCurrentSession();
+        return false;
+      }
+      _hasUnpersistedSessionToken = false;
+      return true;
+    } catch (e) {
+      if (_isSameActiveSession(expectedSession, expectedGeneration)) {
+        _hasUnpersistedSessionToken = true;
+        notifyListeners();
+      }
+      if (kDebugMode) {
+        print('[AUTH_PROVIDER] Failed to persist rotated session token: $e');
+      }
+      return true;
+    }
+  }
+
+  Future<void> _reconcileStorageWithCurrentSession() async {
+    final current = _sessionData;
+    try {
+      if (current == null) {
+        await _authService.logout();
+      } else {
+        await _authService.saveSession(
+          token: current.token,
+          userId: current.userId,
+          serverUrl: current.serverUrl,
+          username: current.username,
+        );
+      }
+    } catch (_) {}
+  }
+
+  /// Retries persisting the in-memory session token after a storage failure
+  /// without repeating any completed server mutation.
+  Future<bool> retryPersistSession() async {
+    final session = _sessionData;
+    final generation = _sessionGeneration;
+    if (session == null) return false;
+    try {
+      await _authService.saveSession(
+        token: session.token,
+        userId: session.userId,
+        serverUrl: session.serverUrl,
+        username: session.username,
+      );
+      if (!_isSameActiveSession(session, generation)) {
+        await _reconcileStorageWithCurrentSession();
+        return false;
+      }
+      _hasUnpersistedSessionToken = false;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Fetches the 2FA status for the current authenticated session.
@@ -537,6 +641,7 @@ class AuthProvider with ChangeNotifier {
     String? totpCode,
   }) async {
     final session = _sessionData;
+    final generation = _sessionGeneration;
     if (session == null) {
       return const ReauthResult.failed();
     }
@@ -547,9 +652,19 @@ class AuthProvider with ChangeNotifier {
       password: password,
     );
 
+    if (!_isSameActiveSession(session, generation)) {
+      return const ReauthResult.failed();
+    }
+
     if (loginResult.isSuccess && loginResult.token != null) {
-      await _replaceSessionToken(loginResult.token!);
-      return const ReauthResult.success();
+      final applied = await _replaceSessionToken(
+        loginResult.token!,
+        expectedSession: session,
+        expectedGeneration: generation,
+      );
+      return applied
+          ? const ReauthResult.success()
+          : const ReauthResult.failed();
     }
 
     if (loginResult.requiresTwoFactor && loginResult.challengeToken != null) {
@@ -564,9 +679,18 @@ class AuthProvider with ChangeNotifier {
         code: code,
         enroll: false,
       );
+      if (!_isSameActiveSession(session, generation)) {
+        return const ReauthResult.failed();
+      }
       if (verifyResult.isSuccess && verifyResult.token != null) {
-        await _replaceSessionToken(verifyResult.token!);
-        return const ReauthResult.success();
+        final applied = await _replaceSessionToken(
+          verifyResult.token!,
+          expectedSession: session,
+          expectedGeneration: generation,
+        );
+        return applied
+            ? const ReauthResult.success()
+            : const ReauthResult.failed();
       }
       if (verifyResult.failureReason ==
           LoginFailureReason.twoFactorInvalidCode) {
@@ -599,6 +723,7 @@ class AuthProvider with ChangeNotifier {
     String code,
   ) async {
     final session = _sessionData;
+    final generation = _sessionGeneration;
     if (session == null) {
       return const TwoFactorConfirmResult.failed(null);
     }
@@ -609,7 +734,14 @@ class AuthProvider with ChangeNotifier {
     );
     if (result.outcome == TwoFactorConfirmOutcome.success &&
         result.token != null) {
-      await _replaceSessionToken(result.token!);
+      final applied = await _replaceSessionToken(
+        result.token!,
+        expectedSession: session,
+        expectedGeneration: generation,
+      );
+      if (!applied) {
+        return const TwoFactorConfirmResult.failed(null);
+      }
     }
     return result;
   }
@@ -629,6 +761,7 @@ class AuthProvider with ChangeNotifier {
   /// Disables 2FA and persists the rotated JWT returned by LNbits immediately.
   Future<TwoFactorDisableResult> disableTwoFactor() async {
     final session = _sessionData;
+    final generation = _sessionGeneration;
     if (session == null) {
       return const TwoFactorDisableResult.authRejected(null);
     }
@@ -638,7 +771,14 @@ class AuthProvider with ChangeNotifier {
     );
     if (result.outcome == TwoFactorDisableOutcome.success &&
         result.token != null) {
-      await _replaceSessionToken(result.token!);
+      final applied = await _replaceSessionToken(
+        result.token!,
+        expectedSession: session,
+        expectedGeneration: generation,
+      );
+      if (!applied) {
+        return const TwoFactorDisableResult.failed(null);
+      }
     }
     return result;
   }

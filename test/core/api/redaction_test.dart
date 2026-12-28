@@ -198,6 +198,20 @@ void main() {
       }) as Map<String, dynamic>;
       expect(redactedMap['recovery_codes'], redactedPlaceholder);
       expect(redactedMap['enrolled'], true);
+
+      final redactedDartText = redactText(
+        '{recovery_codes: [code-1, code-2], enrolled: true}',
+      );
+      expect(redactedDartText, isNot(contains('code-1')));
+      expect(redactedDartText, isNot(contains('code-2')));
+      expect(redactedDartText, contains('enrolled: true'));
+
+      final redactedJsonText = redactText(
+        '{"recovery_codes": ["code-1", "code-2"], "enrolled": true}',
+      );
+      expect(redactedJsonText, isNot(contains('code-1')));
+      expect(redactedJsonText, isNot(contains('code-2')));
+      expect(redactedJsonText, contains('"enrolled": true'));
     });
   });
 }

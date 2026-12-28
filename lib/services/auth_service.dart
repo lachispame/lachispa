@@ -563,6 +563,9 @@ class AuthService {
       if (_isRecentLoginRequired(response, apiError.detail)) {
         return const TwoFactorConfirmResult.recentLoginRequired();
       }
+      if (_isExpiredChallengeDetail(apiError.detail)) {
+        return const TwoFactorConfirmResult.sessionExpired();
+      }
       return const TwoFactorConfirmResult.invalidCode();
     }
     if (statusCode == 429) {
@@ -1393,6 +1396,7 @@ enum TwoFactorConfirmOutcome {
   success,
   invalidCode,
   recentLoginRequired,
+  sessionExpired,
   rateLimited,
   noToken,
   failed,
@@ -1418,6 +1422,12 @@ class TwoFactorConfirmResult {
 
   const TwoFactorConfirmResult.recentLoginRequired()
       : outcome = TwoFactorConfirmOutcome.recentLoginRequired,
+        token = null,
+        recoveryCodes = const [],
+        apiError = null;
+
+  const TwoFactorConfirmResult.sessionExpired()
+      : outcome = TwoFactorConfirmOutcome.sessionExpired,
         token = null,
         recoveryCodes = const [],
         apiError = null;

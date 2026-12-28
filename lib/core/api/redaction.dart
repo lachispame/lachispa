@@ -79,6 +79,14 @@ final RegExp _otpauthPattern = RegExp(
   caseSensitive: false,
 );
 
+// Handles bracketed lists such as `"recovery_codes": ["a", "b"]` or
+// `recovery_codes: [a, b]` so every element is redacted, not only the first.
+final RegExp _bracketedSecretPattern = RegExp(
+  '(["\']?$_secretKeyPattern["\']?\\s*[:=]\\s*)'
+  r'\[[^\]]*\]',
+  caseSensitive: false,
+);
+
 final RegExp _quotedSecretPattern = RegExp(
   '(["\']?$_secretKeyPattern["\']?\\s*[:=]\\s*)'
   r'''("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')''',
@@ -114,6 +122,10 @@ String redactText(String input) {
       .replaceAll(_otpauthPattern, redactedPlaceholder)
       .replaceAllMapped(
         _bearerPattern,
+        (m) => '${m.group(1)}$redactedPlaceholder',
+      )
+      .replaceAllMapped(
+        _bracketedSecretPattern,
         (m) => '${m.group(1)}$redactedPlaceholder',
       )
       .replaceAllMapped(

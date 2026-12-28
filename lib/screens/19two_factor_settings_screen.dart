@@ -83,19 +83,22 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
     }
 
     setState(() => _isBusy = true);
-    var result = await authProvider.startAuthenticatedTwoFactorSetup();
-    if (!mounted) return;
-
-    if (result.recentLoginRequired) {
-      setState(() => _isBusy = false);
-      final ok = await _ensureFreshAuth(requireTwoFactorCode: false);
-      if (!mounted || !ok) return;
-      setState(() => _isBusy = true);
+    late TwoFactorSetupResult result;
+    try {
       result = await authProvider.startAuthenticatedTwoFactorSetup();
       if (!mounted) return;
-    }
 
-    setState(() => _isBusy = false);
+      if (result.recentLoginRequired) {
+        setState(() => _isBusy = false);
+        final ok = await _ensureFreshAuth(requireTwoFactorCode: false);
+        if (!mounted || !ok) return;
+        setState(() => _isBusy = true);
+        result = await authProvider.startAuthenticatedTwoFactorSetup();
+        if (!mounted) return;
+      }
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
 
     if (result.setup != null) {
       _codeController.clear();
@@ -135,19 +138,23 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
     final code = _codeController.text.trim();
 
     setState(() => _isBusy = true);
-    var result = await authProvider.confirmAuthenticatedTwoFactor(code);
-    if (!mounted) return;
-
-    if (result.outcome == TwoFactorConfirmOutcome.recentLoginRequired) {
-      setState(() => _isBusy = false);
-      final ok = await _ensureFreshAuth(requireTwoFactorCode: false);
-      if (!mounted || !ok) return;
-      setState(() => _isBusy = true);
+    late TwoFactorConfirmResult result;
+    try {
       result = await authProvider.confirmAuthenticatedTwoFactor(code);
       if (!mounted) return;
-    }
 
-    setState(() => _isBusy = false);
+      if (result.outcome == TwoFactorConfirmOutcome.recentLoginRequired ||
+          result.outcome == TwoFactorConfirmOutcome.sessionExpired) {
+        setState(() => _isBusy = false);
+        final ok = await _ensureFreshAuth(requireTwoFactorCode: false);
+        if (!mounted || !ok) return;
+        setState(() => _isBusy = true);
+        result = await authProvider.confirmAuthenticatedTwoFactor(code);
+        if (!mounted) return;
+      }
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
 
     switch (result.outcome) {
       case TwoFactorConfirmOutcome.success:
@@ -163,6 +170,7 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
       case TwoFactorConfirmOutcome.invalidCode:
         _showSnackBar(l10n.two_factor_invalid_code, isError: true);
       case TwoFactorConfirmOutcome.recentLoginRequired:
+      case TwoFactorConfirmOutcome.sessionExpired:
         _showSnackBar(l10n.two_factor_challenge_expired, isError: true);
       case TwoFactorConfirmOutcome.rateLimited:
         _showSnackBar(l10n.api_error_rate_limited, isError: true);
@@ -196,19 +204,22 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
     }
 
     setState(() => _isBusy = true);
-    var result = await authProvider.regenerateTwoFactorRecoveryCodes();
-    if (!mounted) return;
-
-    if (result.outcome == TwoFactorRecoveryCodesOutcome.recentLoginRequired) {
-      setState(() => _isBusy = false);
-      final ok = await _ensureFreshAuth(requireTwoFactorCode: true);
-      if (!mounted || !ok) return;
-      setState(() => _isBusy = true);
+    late TwoFactorRecoveryCodesResult result;
+    try {
       result = await authProvider.regenerateTwoFactorRecoveryCodes();
       if (!mounted) return;
-    }
 
-    setState(() => _isBusy = false);
+      if (result.outcome == TwoFactorRecoveryCodesOutcome.recentLoginRequired) {
+        setState(() => _isBusy = false);
+        final ok = await _ensureFreshAuth(requireTwoFactorCode: true);
+        if (!mounted || !ok) return;
+        setState(() => _isBusy = true);
+        result = await authProvider.regenerateTwoFactorRecoveryCodes();
+        if (!mounted) return;
+      }
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
 
     switch (result.outcome) {
       case TwoFactorRecoveryCodesOutcome.success:
@@ -246,19 +257,22 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
     }
 
     setState(() => _isBusy = true);
-    var result = await authProvider.disableTwoFactor();
-    if (!mounted) return;
-
-    if (result.outcome == TwoFactorDisableOutcome.recentLoginRequired) {
-      setState(() => _isBusy = false);
-      final ok = await _ensureFreshAuth(requireTwoFactorCode: true);
-      if (!mounted || !ok) return;
-      setState(() => _isBusy = true);
+    late TwoFactorDisableResult result;
+    try {
       result = await authProvider.disableTwoFactor();
       if (!mounted) return;
-    }
 
-    setState(() => _isBusy = false);
+      if (result.outcome == TwoFactorDisableOutcome.recentLoginRequired) {
+        setState(() => _isBusy = false);
+        final ok = await _ensureFreshAuth(requireTwoFactorCode: true);
+        if (!mounted || !ok) return;
+        setState(() => _isBusy = true);
+        result = await authProvider.disableTwoFactor();
+        if (!mounted) return;
+      }
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
 
     switch (result.outcome) {
       case TwoFactorDisableOutcome.success:
@@ -333,6 +347,7 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
         bool isAcknowledging = false;
         String? ackError;
         bool authExpired = false;
+        bool retriedAfterReauth = false;
 
         return StatefulBuilder(
           builder: (context, setDialogState) {
@@ -346,9 +361,29 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
                 isAcknowledging = true;
                 ackError = null;
               });
-              final ackResult =
+              var ackResult =
                   await authProvider.acknowledgeTwoFactorRecovery();
               if (!dialogContext.mounted) return;
+
+              if (ackResult == RecoveryAckResult.authRejected &&
+                  !retriedAfterReauth) {
+                retriedAfterReauth = true;
+                setDialogState(() => isAcknowledging = false);
+                final refreshed = await _ensureFreshAuth(
+                  requireTwoFactorCode: true,
+                );
+                if (!dialogContext.mounted) return;
+                if (refreshed) {
+                  setDialogState(() {
+                    isAcknowledging = true;
+                    ackError = null;
+                  });
+                  ackResult =
+                      await authProvider.acknowledgeTwoFactorRecovery();
+                  if (!dialogContext.mounted) return;
+                }
+              }
+
               switch (ackResult) {
                 case RecoveryAckResult.ok:
                   Navigator.of(dialogContext).pop();
@@ -1111,7 +1146,9 @@ class _ReauthDialogState extends State<_ReauthDialog> {
     final l10n = AppLocalizations.of(context)!;
     final t = context.tokens;
 
-    return AlertDialog(
+    return PopScope(
+      canPop: !_isSubmitting,
+      child: AlertDialog(
       backgroundColor: t.dialogBackground,
       title: Text(
         l10n.two_factor_reauth_title,
@@ -1260,6 +1297,7 @@ class _ReauthDialogState extends State<_ReauthDialog> {
               : Text(l10n.two_factor_continue),
         ),
       ],
+    ),
     );
   }
 }
