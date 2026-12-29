@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/utils/sats_formatter.dart';
 import 'package:provider/provider.dart';
 import 'dart:async';
@@ -137,6 +138,7 @@ class _AmountScreenState extends State<AmountScreen> {
 
   void _onNumberPressed(String number) {
     if (_isProcessingPayment) return;
+    HapticFeedback.selectionClick();
     final dotIndex = _amount.indexOf('.');
     if (dotIndex != -1) {
       final decimalDigits = _amount.length - dotIndex - 1;
@@ -157,6 +159,7 @@ class _AmountScreenState extends State<AmountScreen> {
 
   void _onDecimalPressed() {
     if (_isProcessingPayment) return;
+    HapticFeedback.selectionClick();
     if (!_amount.contains('.')) {
       setState(() {
         _amount += '.';
@@ -167,6 +170,7 @@ class _AmountScreenState extends State<AmountScreen> {
 
   void _onClearPressed() {
     if (_isProcessingPayment) return;
+    HapticFeedback.selectionClick();
     setState(() {
       _amount = '0';
       _cachedSatsAmount = 0;
@@ -175,6 +179,7 @@ class _AmountScreenState extends State<AmountScreen> {
 
   void _onDeletePressed() {
     if (_isProcessingPayment) return;
+    HapticFeedback.selectionClick();
     setState(() {
       if (_amount.length > 1) {
         _amount = _amount.substring(0, _amount.length - 1);
