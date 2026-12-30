@@ -133,7 +133,7 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
       result = await authProvider.startAuthenticatedTwoFactorSetup();
       if (!mounted) return;
 
-      if (result.recentLoginRequired) {
+      if (result.recentLoginRequired || result.challengeExpired) {
         setState(() => _busyAction = _BusyAction.none);
         final ok = await _ensureFreshAuth(requireTwoFactorCode: false);
         if (!mounted || !ok) return;
@@ -154,7 +154,7 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
       return;
     }
 
-    if (result.recentLoginRequired) {
+    if (result.recentLoginRequired || result.challengeExpired) {
       AppSnackBar.showError(context, l10n.two_factor_reauth_required_error);
       return;
     }
@@ -266,7 +266,8 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
       result = await authProvider.regenerateTwoFactorRecoveryCodes();
       if (!mounted) return;
 
-      if (result.outcome == TwoFactorRecoveryCodesOutcome.recentLoginRequired) {
+      if (result.outcome == TwoFactorRecoveryCodesOutcome.recentLoginRequired ||
+          result.outcome == TwoFactorRecoveryCodesOutcome.authRejected) {
         setState(() => _busyAction = _BusyAction.none);
         final ok = await _ensureFreshAuth(requireTwoFactorCode: true);
         if (!mounted || !ok) return;
@@ -319,7 +320,8 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
       result = await authProvider.disableTwoFactor();
       if (!mounted) return;
 
-      if (result.outcome == TwoFactorDisableOutcome.recentLoginRequired) {
+      if (result.outcome == TwoFactorDisableOutcome.recentLoginRequired ||
+          result.outcome == TwoFactorDisableOutcome.authRejected) {
         setState(() => _busyAction = _BusyAction.none);
         final ok = await _ensureFreshAuth(requireTwoFactorCode: true);
         if (!mounted || !ok) return;
