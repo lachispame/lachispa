@@ -342,6 +342,365 @@ class AuthService {
         lower.contains('challenge');
   }
 
+  /// LNbits requires recent authentication (`auth_credetials_update_threshold`,
+  /// 120 s by default) before changing 2FA settings. It signals this with a
+  /// `token-expired: true` header or a matching detail on HTTP 401.
+  bool _isRecentLoginRequired(Response<dynamic>? response, String? detail) {
+    final header = response?.headers.value('token-expired')?.toLowerCase();
+    if (header == 'true') return true;
+    final lower = detail?.toLowerCase() ?? '';
+    return lower.contains('before changing account security') ||
+        lower.contains('fresh two factor verification required') ||
+        lower.contains('verify your authenticator before');
+  }
+
+  /// Fetches the current 2FA status for an authenticated session.
+  ///
+  /// Returns [TwoFactorStatusResult.unsupported] on HTTP 404 (LNbits 1.6.x).
+  Future<TwoFactorStatusResult> getTwoFactorStatus(
+    String token,
+    String serverUrl,
+  ) async {
+    final baseUrl = _baseUrlOf(serverUrl);
+    final url = '$baseUrl/api/v1/auth/2fa/status';
+    try {
+      final response = await _dio.get(
+        url,
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+
+      if (response.statusCode == 404) {
+        return const TwoFactorStatusResult.unsupported();
+      }
+      if (response.statusCode != 200) {
+        final apiError = ApiError.fromResponse(
+          response.statusCode,
+          response.data,
+          endpoint: url,
+        );
+        if (apiError.isAuthRejection) {
+          return TwoFactorStatusResult.authRejected(apiError);
+        }
+        return TwoFactorStatusResult.failed(apiError);
+      }
+
+      final data = response.data;
+      if (data is! Map) {
+        return TwoFactorStatusResult.failed(
+          ApiError(ApiErrorKind.unknown, statusCode: 200, endpoint: url),
+        );
+      }
+
+      return TwoFactorStatusResult.loaded(
+        TwoFactorStatus(
+          available: data['available'] == true,
+          mandatory: data['mandatory'] == true,
+          enrolled: data['enrolled'] == true,
+          challenge: data['challenge'] == true,
+          recoveryRemaining: (data['recovery_remaining'] as num?)?.toInt() ?? 0,
+          recoverySaved: data['recovery_saved'] == true,
+          verificationRequired: data['verification_required'] == true,
+        ),
+      );
+    } on DioException catch (e) {
+      final statusCode = e.response?.statusCode;
+      if (statusCode == 404) {
+        return const TwoFactorStatusResult.unsupported();
+      }
+      final apiError = ApiError.fromDio(e, endpoint: url);
+      _debugLog('[AUTH_SERVICE] 2FA status failed: ${apiError.kind.name}');
+      if (apiError.isAuthRejection) {
+        return TwoFactorStatusResult.authRejected(apiError);
+      }
+      return TwoFactorStatusResult.failed(apiError);
+    } catch (e) {
+      _debugLog('[AUTH_SERVICE] 2FA status unexpected error: $e');
+      return TwoFactorStatusResult.failed(
+        ApiError(ApiErrorKind.unknown, endpoint: url),
+      );
+    }
+  }
+
+  /// Starts voluntary TOTP enrollment for an already-authenticated user.
+  Future<TwoFactorSetupResult> beginAuthenticatedTwoFactorSetup(
+    String token,
+    String serverUrl,
+  ) async {
+    final baseUrl = _baseUrlOf(serverUrl);
+    final url = '$baseUrl/api/v1/auth/2fa/setup';
+    try {
+      final response = await _dio.post(
+        url,
+        data: const <String, dynamic>{},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+
+      if (response.statusCode != 200) {
+        final apiError = ApiError.fromResponse(
+          response.statusCode,
+          response.data,
+          endpoint: url,
+        );
+        return _mapAuthenticatedSetupError(response, apiError);
+      }
+
+      final data = response.data;
+      if (data is! Map) return const TwoFactorSetupResult.failed();
+      final secret = data['secret']?.toString();
+      final uri = data['uri']?.toString();
+      if (secret == null || secret.isEmpty || uri == null || uri.isEmpty) {
+        return const TwoFactorSetupResult.failed();
+      }
+      return TwoFactorSetupResult.success(
+        TwoFactorSetup(secret: secret, uri: uri),
+      );
+    } on DioException catch (e) {
+      final apiError = ApiError.fromDio(e, endpoint: url);
+      _debugLog(
+        '[AUTH_SERVICE] Authenticated 2FA setup failed: ${apiError.kind.name}',
+      );
+      return _mapAuthenticatedSetupError(e.response, apiError);
+    } catch (e) {
+      _debugLog('[AUTH_SERVICE] Authenticated 2FA setup unexpected error: $e');
+      return const TwoFactorSetupResult.failed();
+    }
+  }
+
+  TwoFactorSetupResult _mapAuthenticatedSetupError(
+    Response<dynamic>? response,
+    ApiError apiError,
+  ) {
+    final statusCode = response?.statusCode ?? apiError.statusCode;
+    if (statusCode == 401) {
+      if (_isRecentLoginRequired(response, apiError.detail)) {
+        return const TwoFactorSetupResult.recentLoginRequired();
+      }
+      return const TwoFactorSetupResult.expired();
+    }
+    if (statusCode == 409) {
+      return const TwoFactorSetupResult.alreadyEnrolled();
+    }
+    if (statusCode == 403) {
+      final lower = apiError.detail?.toLowerCase() ?? '';
+      if (lower.contains('disabled')) {
+        return const TwoFactorSetupResult.disabled();
+      }
+    }
+    return TwoFactorSetupResult.failed(apiError: apiError);
+  }
+
+  /// Confirms voluntary TOTP enrollment from an authenticated session.
+  ///
+  /// LNbits rotates `mfa_revision` on confirmation, invalidating the previous
+  /// JWT and returning a fresh `access_token` alongside `recovery_codes`.
+  /// The caller must persist the returned token immediately.
+  Future<TwoFactorConfirmResult> confirmAuthenticatedTwoFactor({
+    required String token,
+    required String serverUrl,
+    required String code,
+  }) async {
+    final baseUrl = _baseUrlOf(serverUrl);
+    final url = '$baseUrl/api/v1/auth/2fa/confirm';
+    try {
+      final response = await _dio.post(
+        url,
+        data: {'code': code.trim()},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+
+      if (response.statusCode != 200) {
+        final apiError = ApiError.fromResponse(
+          response.statusCode,
+          response.data,
+          endpoint: url,
+        );
+        return _mapConfirmError(response, apiError);
+      }
+
+      final data = response.data;
+      if (data is! Map) {
+        return TwoFactorConfirmResult.failed(
+          ApiError(ApiErrorKind.unknown, statusCode: 200, endpoint: url),
+        );
+      }
+
+      final newToken = data['access_token']?.toString();
+      if (newToken == null || newToken.isEmpty) {
+        return const TwoFactorConfirmResult.noToken();
+      }
+
+      final rawCodes = data['recovery_codes'];
+      final recoveryCodes = rawCodes is List
+          ? rawCodes.map((value) => value.toString()).toList()
+          : const <String>[];
+
+      return TwoFactorConfirmResult.success(
+        token: newToken,
+        recoveryCodes: recoveryCodes,
+      );
+    } on DioException catch (e) {
+      final apiError = ApiError.fromDio(e, endpoint: url);
+      _debugLog(
+        '[AUTH_SERVICE] Authenticated 2FA confirm failed: ${apiError.kind.name}',
+      );
+      return _mapConfirmError(e.response, apiError);
+    } catch (e) {
+      _debugLog(
+        '[AUTH_SERVICE] Authenticated 2FA confirm unexpected error: $e',
+      );
+      return TwoFactorConfirmResult.failed(
+        ApiError(ApiErrorKind.unknown, endpoint: url),
+      );
+    }
+  }
+
+  TwoFactorConfirmResult _mapConfirmError(
+    Response<dynamic>? response,
+    ApiError apiError,
+  ) {
+    final statusCode = response?.statusCode ?? apiError.statusCode;
+    if (statusCode == 401) {
+      if (_isRecentLoginRequired(response, apiError.detail)) {
+        return const TwoFactorConfirmResult.recentLoginRequired();
+      }
+      if (_isExpiredChallengeDetail(apiError.detail)) {
+        return const TwoFactorConfirmResult.sessionExpired();
+      }
+      return const TwoFactorConfirmResult.invalidCode();
+    }
+    if (statusCode == 429) {
+      return TwoFactorConfirmResult.rateLimited(apiError);
+    }
+    return TwoFactorConfirmResult.failed(apiError);
+  }
+
+  /// Generates a fresh set of 10 recovery codes, replacing any previous ones.
+  ///
+  /// Requires recent interactive authentication + recent 2FA verification.
+  Future<TwoFactorRecoveryCodesResult> regenerateTwoFactorRecoveryCodes(
+    String token,
+    String serverUrl,
+  ) async {
+    final baseUrl = _baseUrlOf(serverUrl);
+    final url = '$baseUrl/api/v1/auth/2fa/recovery';
+    try {
+      final response = await _dio.post(
+        url,
+        data: const <String, dynamic>{},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+
+      if (response.statusCode != 200) {
+        final apiError = ApiError.fromResponse(
+          response.statusCode,
+          response.data,
+          endpoint: url,
+        );
+        return _mapRecoveryRegenError(response, apiError);
+      }
+
+      final data = response.data;
+      final rawCodes = data is Map ? data['recovery_codes'] : null;
+      if (rawCodes is! List || rawCodes.isEmpty) {
+        return TwoFactorRecoveryCodesResult.failed(
+          ApiError(ApiErrorKind.unknown, statusCode: 200, endpoint: url),
+        );
+      }
+
+      return TwoFactorRecoveryCodesResult.success(
+        rawCodes.map((value) => value.toString()).toList(),
+      );
+    } on DioException catch (e) {
+      final apiError = ApiError.fromDio(e, endpoint: url);
+      _debugLog(
+        '[AUTH_SERVICE] 2FA recovery regen failed: ${apiError.kind.name}',
+      );
+      return _mapRecoveryRegenError(e.response, apiError);
+    } catch (e) {
+      _debugLog('[AUTH_SERVICE] 2FA recovery regen unexpected error: $e');
+      return TwoFactorRecoveryCodesResult.failed(
+        ApiError(ApiErrorKind.unknown, endpoint: url),
+      );
+    }
+  }
+
+  TwoFactorRecoveryCodesResult _mapRecoveryRegenError(
+    Response<dynamic>? response,
+    ApiError apiError,
+  ) {
+    final statusCode = response?.statusCode ?? apiError.statusCode;
+    if (statusCode == 401) {
+      if (_isRecentLoginRequired(response, apiError.detail)) {
+        return const TwoFactorRecoveryCodesResult.recentLoginRequired();
+      }
+      return TwoFactorRecoveryCodesResult.authRejected(apiError);
+    }
+    return TwoFactorRecoveryCodesResult.failed(apiError);
+  }
+
+  /// Disables 2FA for the authenticated account when not mandatory.
+  ///
+  /// LNbits rotates `mfa_revision` on disable, invalidating the previous JWT
+  /// and returning a fresh `access_token` that the caller must persist.
+  Future<TwoFactorDisableResult> disableTwoFactor(
+    String token,
+    String serverUrl,
+  ) async {
+    final baseUrl = _baseUrlOf(serverUrl);
+    final url = '$baseUrl/api/v1/auth/2fa';
+    try {
+      final response = await _dio.delete(
+        url,
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+
+      if (response.statusCode != 200) {
+        final apiError = ApiError.fromResponse(
+          response.statusCode,
+          response.data,
+          endpoint: url,
+        );
+        return _mapDisableError(response, apiError);
+      }
+
+      final data = response.data;
+      final newToken = data is Map ? data['access_token']?.toString() : null;
+      if (newToken == null || newToken.isEmpty) {
+        return const TwoFactorDisableResult.noToken();
+      }
+      return TwoFactorDisableResult.success(newToken);
+    } on DioException catch (e) {
+      final apiError = ApiError.fromDio(e, endpoint: url);
+      _debugLog('[AUTH_SERVICE] 2FA disable failed: ${apiError.kind.name}');
+      return _mapDisableError(e.response, apiError);
+    } catch (e) {
+      _debugLog('[AUTH_SERVICE] 2FA disable unexpected error: $e');
+      return TwoFactorDisableResult.failed(
+        ApiError(ApiErrorKind.unknown, endpoint: url),
+      );
+    }
+  }
+
+  TwoFactorDisableResult _mapDisableError(
+    Response<dynamic>? response,
+    ApiError apiError,
+  ) {
+    final statusCode = response?.statusCode ?? apiError.statusCode;
+    if (statusCode == 401) {
+      if (_isRecentLoginRequired(response, apiError.detail)) {
+        return const TwoFactorDisableResult.recentLoginRequired();
+      }
+      return TwoFactorDisableResult.authRejected(apiError);
+    }
+    if (statusCode == 403) {
+      final lower = apiError.detail?.toLowerCase() ?? '';
+      if (lower.contains('mandatory')) {
+        return const TwoFactorDisableResult.mandatory();
+      }
+    }
+    return TwoFactorDisableResult.failed(apiError);
+  }
+
   LoginResult _processLoginResponse(dynamic data, String serverUrl, String username) {
     try {
       _debugLog('[AUTH_SERVICE] Processing login response');
@@ -935,17 +1294,231 @@ enum RecoveryAckResult { ok, authRejected, failed }
 class TwoFactorSetupResult {
   final TwoFactorSetup? setup;
   final bool challengeExpired;
+  final bool recentLoginRequired;
+  final bool alreadyEnrolled;
+  final bool disabled;
+  final ApiError? apiError;
 
   const TwoFactorSetupResult.success(TwoFactorSetup this.setup)
-      : challengeExpired = false;
+      : challengeExpired = false,
+        recentLoginRequired = false,
+        alreadyEnrolled = false,
+        disabled = false,
+        apiError = null;
 
   const TwoFactorSetupResult.expired()
       : setup = null,
-        challengeExpired = true;
+        challengeExpired = true,
+        recentLoginRequired = false,
+        alreadyEnrolled = false,
+        disabled = false,
+        apiError = null;
 
-  const TwoFactorSetupResult.failed()
+  const TwoFactorSetupResult.recentLoginRequired()
       : setup = null,
-        challengeExpired = false;
+        challengeExpired = false,
+        recentLoginRequired = true,
+        alreadyEnrolled = false,
+        disabled = false,
+        apiError = null;
+
+  const TwoFactorSetupResult.alreadyEnrolled()
+      : setup = null,
+        challengeExpired = false,
+        recentLoginRequired = false,
+        alreadyEnrolled = true,
+        disabled = false,
+        apiError = null;
+
+  const TwoFactorSetupResult.disabled()
+      : setup = null,
+        challengeExpired = false,
+        recentLoginRequired = false,
+        alreadyEnrolled = false,
+        disabled = true,
+        apiError = null;
+
+  const TwoFactorSetupResult.failed({this.apiError})
+      : setup = null,
+        challengeExpired = false,
+        recentLoginRequired = false,
+        alreadyEnrolled = false,
+        disabled = false;
+}
+
+/// Snapshot of `GET /api/v1/auth/2fa/status`.
+class TwoFactorStatus {
+  final bool available;
+  final bool mandatory;
+  final bool enrolled;
+  final bool challenge;
+  final int recoveryRemaining;
+  final bool recoverySaved;
+  final bool verificationRequired;
+
+  const TwoFactorStatus({
+    required this.available,
+    required this.mandatory,
+    required this.enrolled,
+    required this.challenge,
+    required this.recoveryRemaining,
+    required this.recoverySaved,
+    required this.verificationRequired,
+  });
+}
+
+enum TwoFactorStatusOutcome { loaded, unsupported, authRejected, failed }
+
+class TwoFactorStatusResult {
+  final TwoFactorStatusOutcome outcome;
+  final TwoFactorStatus? status;
+  final ApiError? apiError;
+
+  const TwoFactorStatusResult.loaded(TwoFactorStatus this.status)
+      : outcome = TwoFactorStatusOutcome.loaded,
+        apiError = null;
+
+  const TwoFactorStatusResult.unsupported()
+      : outcome = TwoFactorStatusOutcome.unsupported,
+        status = null,
+        apiError = null;
+
+  const TwoFactorStatusResult.authRejected(this.apiError)
+      : outcome = TwoFactorStatusOutcome.authRejected,
+        status = null;
+
+  const TwoFactorStatusResult.failed(this.apiError)
+      : outcome = TwoFactorStatusOutcome.failed,
+        status = null;
+}
+
+enum TwoFactorConfirmOutcome {
+  success,
+  invalidCode,
+  recentLoginRequired,
+  sessionExpired,
+  rateLimited,
+  noToken,
+  failed,
+}
+
+class TwoFactorConfirmResult {
+  final TwoFactorConfirmOutcome outcome;
+  final String? token;
+  final List<String> recoveryCodes;
+  final ApiError? apiError;
+
+  const TwoFactorConfirmResult.success({
+    required String this.token,
+    required this.recoveryCodes,
+  })  : outcome = TwoFactorConfirmOutcome.success,
+        apiError = null;
+
+  const TwoFactorConfirmResult.invalidCode()
+      : outcome = TwoFactorConfirmOutcome.invalidCode,
+        token = null,
+        recoveryCodes = const [],
+        apiError = null;
+
+  const TwoFactorConfirmResult.recentLoginRequired()
+      : outcome = TwoFactorConfirmOutcome.recentLoginRequired,
+        token = null,
+        recoveryCodes = const [],
+        apiError = null;
+
+  const TwoFactorConfirmResult.sessionExpired()
+      : outcome = TwoFactorConfirmOutcome.sessionExpired,
+        token = null,
+        recoveryCodes = const [],
+        apiError = null;
+
+  const TwoFactorConfirmResult.rateLimited(this.apiError)
+      : outcome = TwoFactorConfirmOutcome.rateLimited,
+        token = null,
+        recoveryCodes = const [];
+
+  const TwoFactorConfirmResult.noToken()
+      : outcome = TwoFactorConfirmOutcome.noToken,
+        token = null,
+        recoveryCodes = const [],
+        apiError = null;
+
+  const TwoFactorConfirmResult.failed(this.apiError)
+      : outcome = TwoFactorConfirmOutcome.failed,
+        token = null,
+        recoveryCodes = const [];
+}
+
+enum TwoFactorRecoveryCodesOutcome {
+  success,
+  recentLoginRequired,
+  authRejected,
+  failed,
+}
+
+class TwoFactorRecoveryCodesResult {
+  final TwoFactorRecoveryCodesOutcome outcome;
+  final List<String> recoveryCodes;
+  final ApiError? apiError;
+
+  const TwoFactorRecoveryCodesResult.success(this.recoveryCodes)
+      : outcome = TwoFactorRecoveryCodesOutcome.success,
+        apiError = null;
+
+  const TwoFactorRecoveryCodesResult.recentLoginRequired()
+      : outcome = TwoFactorRecoveryCodesOutcome.recentLoginRequired,
+        recoveryCodes = const [],
+        apiError = null;
+
+  const TwoFactorRecoveryCodesResult.authRejected(this.apiError)
+      : outcome = TwoFactorRecoveryCodesOutcome.authRejected,
+        recoveryCodes = const [];
+
+  const TwoFactorRecoveryCodesResult.failed(this.apiError)
+      : outcome = TwoFactorRecoveryCodesOutcome.failed,
+        recoveryCodes = const [];
+}
+
+enum TwoFactorDisableOutcome {
+  success,
+  recentLoginRequired,
+  mandatory,
+  authRejected,
+  noToken,
+  failed,
+}
+
+class TwoFactorDisableResult {
+  final TwoFactorDisableOutcome outcome;
+  final String? token;
+  final ApiError? apiError;
+
+  const TwoFactorDisableResult.success(String this.token)
+      : outcome = TwoFactorDisableOutcome.success,
+        apiError = null;
+
+  const TwoFactorDisableResult.recentLoginRequired()
+      : outcome = TwoFactorDisableOutcome.recentLoginRequired,
+        token = null,
+        apiError = null;
+
+  const TwoFactorDisableResult.mandatory()
+      : outcome = TwoFactorDisableOutcome.mandatory,
+        token = null,
+        apiError = null;
+
+  const TwoFactorDisableResult.authRejected(this.apiError)
+      : outcome = TwoFactorDisableOutcome.authRejected,
+        token = null;
+
+  const TwoFactorDisableResult.noToken()
+      : outcome = TwoFactorDisableOutcome.noToken,
+        token = null,
+        apiError = null;
+
+  const TwoFactorDisableResult.failed(this.apiError)
+      : outcome = TwoFactorDisableOutcome.failed,
+        token = null;
 }
 
 class SessionData {

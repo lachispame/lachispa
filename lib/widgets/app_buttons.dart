@@ -16,6 +16,7 @@ class AppPrimaryButton extends StatelessWidget {
     this.height = 52,
     this.borderRadius = 14,
     this.semanticLabel,
+    this.destructive = false,
   });
 
   final String label;
@@ -27,11 +28,17 @@ class AppPrimaryButton extends StatelessWidget {
   final double borderRadius;
   final String? semanticLabel;
 
+  /// Paints the button with [AppTokens.statusUnhealthy] instead of the accent
+  /// gradient, for irreversible actions such as disabling a security feature.
+  final bool destructive;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final enabled = onPressed != null && !isLoading;
     final radius = BorderRadius.circular(borderRadius);
+    final glow = destructive ? t.statusUnhealthy : t.accentSolid;
+    final foreground = destructive ? Colors.white : t.accentForeground;
 
     return Semantics(
       button: true,
@@ -42,14 +49,16 @@ class AppPrimaryButton extends StatelessWidget {
         child: Ink(
           height: height,
           decoration: BoxDecoration(
-            gradient: enabled ? t.accentGradient : null,
-            color: enabled ? null : t.surface,
+            gradient: enabled && !destructive ? t.accentGradient : null,
+            color: enabled
+                ? (destructive ? t.statusUnhealthy : null)
+                : t.surface,
             borderRadius: radius,
             border: enabled ? null : Border.all(color: t.outline),
             boxShadow: enabled
                 ? [
                     BoxShadow(
-                      color: t.accentSolid.withValues(alpha: 0.3),
+                      color: glow.withValues(alpha: 0.3),
                       blurRadius: 12,
                       offset: const Offset(0, 6),
                     ),
@@ -95,7 +104,7 @@ class AppPrimaryButton extends StatelessWidget {
                               icon,
                               size: 20,
                               color: enabled
-                                  ? t.accentForeground
+                                  ? foreground
                                   : t.textSecondary,
                             ),
                             const SizedBox(width: 8),
@@ -110,7 +119,7 @@ class AppPrimaryButton extends StatelessWidget {
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                   color: enabled
-                                      ? t.accentForeground
+                                      ? foreground
                                       : t.textSecondary,
                                 ),
                               ),

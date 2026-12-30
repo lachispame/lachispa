@@ -87,6 +87,24 @@ class WalletProvider extends ChangeNotifier {
   String get primaryBalanceFormatted => _primaryWallet?.balanceFormatted ?? '0 sats';
   String? get primaryWalletId => _primaryWallet?.id;
 
+  /// Synchronizes a rotated session JWT without clearing loaded wallets or
+  /// changing the selected wallet. Used when 2FA enrollment, disable, or
+  /// reauthentication replaces the active account token.
+  void updateSessionToken({
+    required String serverUrl,
+    required String authToken,
+    String? username,
+  }) {
+    if (_sessionServerUrl == null) return;
+    if (_sessionServerUrl != serverUrl) return;
+    if (username != null &&
+        _sessionUsername != null &&
+        _sessionUsername != username) {
+      return;
+    }
+    _sessionToken = authToken;
+  }
+
   /// Initialize user wallets with saved preference restoration
   Future<void> initializeWallets({
     required String serverUrl,
