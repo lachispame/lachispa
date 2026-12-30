@@ -127,25 +127,6 @@ class InvoiceService {
         _debugLog('[INVOICE_SERVICE] Original fiat: $originalFiatAmount $originalFiatCurrency (rate: $originalFiatRate)');
       }
 
-      // Embed fiat info in memo since LNBits does not preserve custom extra keys
-      // This guarantees the memo fallback parser in TransactionInfo finds the data
-      final String effectiveMemo;
-      if (originalFiatCurrency != null && originalFiatAmount != null) {
-        final fiatSuffix = '${originalFiatAmount.toStringAsFixed(2)} $originalFiatCurrency';
-        final alreadyFiatMemo = memo != null &&
-            RegExp('^\\d+(?:\\.\\d+)?\\s*${RegExp.escape(originalFiatCurrency)}\$')
-                .hasMatch(memo.trim());
-        if (alreadyFiatMemo) {
-          effectiveMemo = memo.trim();
-        } else if (memo != null && memo.trim().isNotEmpty) {
-          effectiveMemo = '$memo | $fiatSuffix';
-        } else {
-          effectiveMemo = fiatSuffix;
-        }
-      } else {
-        effectiveMemo = memo ?? '';
-      }
-
       final headers = {
         'X-API-KEY': adminKey,
         'Content-Type': 'application/json',
@@ -176,15 +157,15 @@ class InvoiceService {
       
       if (_isAndroid) {
         // Android-optimized endpoints tested manually
-        // Standard /api/v1/payments goes FIRST — same endpoint used by sendPayment(),
-        // proven to preserve memo+fiat data on LNBits.
+        // Standard /api/v1/payments goes first: LNbits stores the request
+        // `extra` there, which carries the original fiat amount.
         endpoints = [
           {
             'url': '$baseUrl/api/v1/payments',
             'data': {
               'out': false,
               'amount': amount,
-              'memo': effectiveMemo,
+              'memo': memo ?? '',
               'extra': extras,
             }
           },
@@ -193,7 +174,7 @@ class InvoiceService {
             'url': '$baseUrl/lnurlp/api/v1/invoice',
             'data': {
               'amount': (amount * 1000).toString(), // LNURLP expects msat as string
-              'description': effectiveMemo,
+              'description': memo ?? '',
               'currency': originalFiatCurrency.toUpperCase(),
               'fiat_amount': originalFiatAmount.toString(),
               'comment': comment ?? '',
@@ -205,7 +186,7 @@ class InvoiceService {
             'data': {
               'out': false,
               'amount': amount,
-              'memo': effectiveMemo,
+              'memo': memo ?? '',
               'fiat_currency': originalFiatCurrency.toUpperCase(),
               'fiat_amount': originalFiatAmount,
               'extra': comment != null && comment.isNotEmpty ? {'comment': comment} : null,
@@ -217,7 +198,7 @@ class InvoiceService {
             'data': {
               'out': false,
               'amount': amount,
-              'memo': effectiveMemo,
+              'memo': memo ?? '',
               'fiat_currency': originalFiatCurrency,
               'fiat_amount': originalFiatAmount,
               'fiat_rate': originalFiatRate,
@@ -230,7 +211,7 @@ class InvoiceService {
             'data': {
               'out': false,
               'amount': amount,
-              'memo': effectiveMemo,
+              'memo': memo ?? '',
               'currency': originalFiatCurrency,
               'currency_amount': originalFiatAmount,
               'extra': extras,
@@ -240,7 +221,7 @@ class InvoiceService {
             'url': '$baseUrl/api/v1/payments',
             'data': {
               'amount': amount,
-              'memo': effectiveMemo,
+              'memo': memo ?? '',
               'extra': extras,
             }
           },
@@ -249,7 +230,7 @@ class InvoiceService {
             'data': {
               'out': false,
               'amount': amount,
-              'description': effectiveMemo,
+              'description': memo ?? '',
               'extra': extras,
             }
           },
@@ -258,7 +239,7 @@ class InvoiceService {
             'data': {
               'out': false,
               'amount': amount,
-              'memo': effectiveMemo,
+              'memo': memo ?? '',
               'extra': extras,
             }
           },
@@ -266,7 +247,7 @@ class InvoiceService {
             'url': '$baseUrl/api/v1/payments',
             'data': {
               'amount': amount,
-              'description': effectiveMemo,
+              'description': memo ?? '',
               'unit': 'sat',
               'extra': extras,
             }
@@ -276,7 +257,7 @@ class InvoiceService {
             'data': {
               'out': false,
               'amount': amount,
-              'memo': effectiveMemo,
+              'memo': memo ?? '',
               'extra': extras,
             }
           },
@@ -284,7 +265,7 @@ class InvoiceService {
             'url': '$baseUrl/api/v1/invoices',
             'data': {
               'amount': amount,
-              'memo': effectiveMemo,
+              'memo': memo ?? '',
               'extra': extras,
             }
           },
@@ -292,21 +273,21 @@ class InvoiceService {
             'url': '$baseUrl/invoice',
             'data': {
               'amount': amount,
-              'memo': effectiveMemo,
+              'memo': memo ?? '',
               'extra': extras,
             }
           },
         ];
       } else {
         // Web/Desktop-optimized endpoints
-        // Standard /api/v1/payments goes FIRST for consistent memo preservation
+        // Standard /api/v1/payments goes first (see the Android list above)
         endpoints = [
           {
             'url': '$baseUrl/api/v1/payments',
             'data': {
               'out': false,
               'amount': amount,
-              'memo': effectiveMemo,
+              'memo': memo ?? '',
               'unit': 'sat',
               'extra': extras,
             }
@@ -316,7 +297,7 @@ class InvoiceService {
             'url': '$baseUrl/lnurlp/api/v1/invoice',
             'data': {
               'amount': (amount * 1000).toString(), // LNURLP expects msat as string
-              'description': effectiveMemo,
+              'description': memo ?? '',
               'currency': originalFiatCurrency.toUpperCase(),
               'fiat_amount': originalFiatAmount.toString(),
               'comment': comment ?? '',
@@ -328,7 +309,7 @@ class InvoiceService {
             'data': {
               'out': false,
               'amount': amount,
-              'memo': effectiveMemo,
+              'memo': memo ?? '',
               'unit': 'sat',
               'fiat_currency': originalFiatCurrency.toUpperCase(),
               'fiat_amount': originalFiatAmount,
@@ -340,7 +321,7 @@ class InvoiceService {
             'data': {
               'out': false,
               'amount': amount,
-              'memo': effectiveMemo,
+              'memo': memo ?? '',
               'unit': 'sat',
               'extra': extras,
             }
@@ -349,7 +330,7 @@ class InvoiceService {
             'url': '$baseUrl/api/v1/invoice',
             'data': {
               'amount': amount,
-              'memo': effectiveMemo,
+              'memo': memo ?? '',
               'unit': 'sat',
               'extra': extras,
             }
@@ -358,8 +339,8 @@ class InvoiceService {
             'url': '$baseUrl/api/v1/payments',
             'data': {
               'amount': amount,
-              'memo': effectiveMemo,
-              'description': effectiveMemo,
+              'memo': memo ?? '',
+              'description': memo ?? '',
               'extra': extras,
             }
           },

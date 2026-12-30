@@ -8,7 +8,7 @@ void main() {
         'payment_hash': 'h1',
         'wallet_id': 'w1',
         'amount': -50000000, // -50,000 sats
-        'memo': 'Payment to shop@lachispa.me | 25.00 CUP',
+        'memo': '25 CUP',
         'time': 1700000000,
         'pending': false,
       });
@@ -53,6 +53,7 @@ void main() {
         'Top 10 USA',
         'Factura 2026 INV pagada',
         '10.50 USD - Coffee',
+        'Coffee | 25.00 CUP',
       ]) {
         final tx = TransactionInfo.fromJson({
           'payment_hash': 'h4',

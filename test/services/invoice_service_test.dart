@@ -94,6 +94,48 @@ void main() {
     });
   });
 
+  group('InvoiceService.createInvoice fiat metadata (#117)', () {
+    test('sends the fiat amount in extra and leaves the memo untouched',
+        () async {
+      final bodies = <Map<String, dynamic>>[];
+      final paths = <String>[];
+      final adapter = FakeHttpClientAdapter((options) {
+        paths.add(options.uri.path);
+        bodies.add(Map<String, dynamic>.from(options.data as Map));
+        return jsonResponse(400, {'detail': 'Invalid amount'});
+      });
+      final service = InvoiceService(client: _clientWith(adapter));
+
+      await expectLater(
+        service.createInvoice(
+          serverUrl: 'https://lnbits.test',
+          adminKey: 'invoice-key',
+          amount: 50000,
+          memo: 'Coffee',
+          comment: 'Coffee',
+          originalFiatCurrency: 'CUP',
+          originalFiatAmount: 25,
+          originalFiatRate: 2000,
+        ),
+        throwsA(_apiError(ApiErrorKind.validation)),
+      );
+
+      expect(paths.first, '/api/v1/payments');
+      expect(bodies.first['memo'], 'Coffee');
+      expect(bodies.first['extra'], {
+        'fiat_currency': 'CUP',
+        'fiat_amount': 25.0,
+        'fiat_rate': 2000.0,
+        'btc_rate': 50000.0,
+        'comment': 'Coffee',
+      });
+      expect(
+        bodies.map((body) => body['memo'] ?? body['description']),
+        everyElement('Coffee'),
+      );
+    });
+  });
+
   group('InvoiceService.sendPayment errors', () {
     test('maps LNbits amountless rejection to amountlessInvoice', () async {
       final adapter = FakeHttpClientAdapter((options) {

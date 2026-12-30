@@ -137,14 +137,13 @@ class TransactionInfo {
       }
       
       // FALLBACK: Parse original fiat info from memo if LNBits doesn't provide it
-      // Only the two formats the app writes are accepted: the whole memo
-      // ("25 CUP") or the trailing suffix added by InvoiceService
-      // ("Coffee | 25.00 CUP"). Free text such as "Order 42 ABC" is not fiat.
+      // Only the format the receive screen writes is accepted: the whole
+      // memo ("25 CUP"). Free text such as "Order 42 ABC" is not fiat.
       if (originalFiatCurrency == null && originalFiatAmount == null) {
         final memo = json['memo']?.toString() ?? '';
         const nonFiatUnits = {'SAT', 'BTC'};
         for (final match
-            in RegExp(r'(?:^|\|\s*)(\d+(?:\.\d+)?)\s*([A-Z]{3})$').allMatches(memo.trim())) {
+            in RegExp(r'^(\d+(?:\.\d+)?)\s*([A-Z]{3})$').allMatches(memo.trim())) {
           final fiatAmount = double.tryParse(match.group(1) ?? '');
           final currency = match.group(2);
           if (fiatAmount != null &&
