@@ -49,8 +49,13 @@ class AppPrimaryButton extends StatelessWidget {
             boxShadow: enabled
                 ? [
                     BoxShadow(
-                      color: t.ctaShadow,
+                      color: t.accentSolid.withValues(alpha: 0.3),
                       blurRadius: 12,
+                      offset: const Offset(0, 6),
+                    ),
+                    BoxShadow(
+                      color: t.ctaShadow,
+                      blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
                   ]
@@ -93,16 +98,18 @@ class AppPrimaryButton extends StatelessWidget {
                             const SizedBox(width: 8),
                           ],
                           Flexible(
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: enabled
-                                    ? t.accentForeground
-                                    : t.textSecondary,
+                            child: ExcludeSemantics(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: enabled
+                                      ? t.accentForeground
+                                      : t.textSecondary,
+                                ),
                               ),
                             ),
                           ),
@@ -199,15 +206,17 @@ class AppSecondaryButton extends StatelessWidget {
                             const SizedBox(width: 8),
                           ],
                           Flexible(
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color:
-                                    enabled ? t.textPrimary : t.textSecondary,
+                            child: ExcludeSemantics(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color:
+                                      enabled ? t.textPrimary : t.textSecondary,
+                                ),
                               ),
                             ),
                           ),

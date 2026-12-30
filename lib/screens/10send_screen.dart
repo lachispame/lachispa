@@ -290,11 +290,6 @@ class _SendScreenState extends State<SendScreen> {
     );
   }
 
-  // ignore: unused_element
-  void _showSuccessSnackBar(String message) {
-    AppSnackBar.showSuccess(context, message);
-  }
-
   String _localizePaymentError(PaymentError e) {
     final l = AppLocalizations.of(context)!;
     switch (e.kind) {

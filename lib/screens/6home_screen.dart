@@ -66,7 +66,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   // Staggered animations
   late AnimationController _staggerController;
   late AnimationController _flashController;
-  late AnimationController _glowController;
   late final Ticker _sparkTicker;
   late AnimationController _celebrationController;
   late Animation<double> _headerAnimation;
@@ -75,7 +74,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   late Animation<double> _buttonsAnimation;
   late Animation<double> _bottomNavAnimation;
   late Animation<double> _flashAnimation;
-  late Animation<double> _glowAnimation;
   late Animation<double> _celebrationAnimation;
   
   // Spark effects system
@@ -83,10 +81,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   Duration _lastSparkElapsed = Duration.zero;
   final DepositSparkController _depositSpark = DepositSparkController();
   
-  // Interactive states
-  bool _sendButtonPressed = false;
-  bool _receiveButtonPressed = false;
-
   @override
   void initState() {
     super.initState();
@@ -137,12 +131,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       duration: const Duration(milliseconds: 300),
       vsync: this,
     );
-    
-    // Glow animation controller - 2000ms with reverse
-    _glowController = AnimationController(
-      duration: const Duration(milliseconds: 2000),
-      vsync: this,
-    )..repeat(reverse: true);
     
     // Celebration animation controller - 600ms
     _celebrationController = AnimationController(
@@ -200,15 +188,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       CurvedAnimation(parent: _flashController, curve: Curves.easeInOut),
     );
     
-    // Glow animation for title with variable blur 20-30px
-    _glowAnimation = Tween<double>(
-      begin: 0.3,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _glowController,
-      curve: Curves.easeInOut,
-    ));
-    
     // Celebration animation for balance card
     _celebrationAnimation = Tween<double>(
       begin: 1.0,
@@ -230,7 +209,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _autoRefreshTimer?.cancel();
     _staggerController.dispose();
     _flashController.dispose();
-    _glowController.dispose();
     _sparkTicker.dispose();
     _celebrationController.dispose();
     _depositSpark.dispose();
@@ -735,42 +713,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
 
   void _goToSend(BuildContext context) {
-    // Loading state with visual feedback
-    setState(() => _sendButtonPressed = true);
-    
-    // Actual navigation to send screen
-    Future.delayed(const Duration(milliseconds: 150), () {
-      if (mounted) {
-        setState(() => _sendButtonPressed = false);
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const SendScreen(),
-          ),
-        ).then((_) {
-          if (mounted) _loadRecentTransactions(force: true);
-        });
-      }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const SendScreen(),
+      ),
+    ).then((_) {
+      if (mounted) _loadRecentTransactions(force: true);
     });
   }
 
   void _goToReceive(BuildContext context) {
-    // Loading state with visual feedback
-    setState(() => _receiveButtonPressed = true);
-    
-    // Actual navigation to receive screen
-    Future.delayed(const Duration(milliseconds: 150), () {
-      if (mounted) {
-        setState(() => _receiveButtonPressed = false);
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const ReceiveScreen(),
-          ),
-        ).then((_) {
-          if (mounted) _loadRecentTransactions(force: true);
-        });
-      }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const ReceiveScreen(),
+      ),
+    ).then((_) {
+      if (mounted) _loadRecentTransactions(force: true);
     });
   }
 
@@ -1244,38 +1204,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           
           const Spacer(),
           
-          // 'LaChispa' title with animated glow (20-30px variable blur)
-          AnimatedBuilder(
-            animation: _glowAnimation,
-            builder: (context, child) {
-              return Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  'LaChispa',
-                  style: TextStyle(
-                                        fontSize: 40,
-                    fontWeight: FontWeight.bold,
-                    color: context.tokens.textPrimary,
-                  shadows: [
-                    Shadow(
-                      offset: const Offset(0, 0),
-                      blurRadius: 20 + (10 * _glowAnimation.value), // 20-30px blur
-                      color: context.tokens.accentSolid.withValues(
-                        alpha: 0.3 + (0.4 * _glowAnimation.value), // More intensity
-                      ),
-                    ),
-                    Shadow(
-                      offset: const Offset(0, 0),
-                      blurRadius: 10 + (5 * _glowAnimation.value), // Glow adicional
-                      color: context.tokens.accentSolid.withValues(
-                        alpha: 0.2 + (0.3 * _glowAnimation.value),
-                      ),
-                    ),
-                  ],
-                ),
-                ),
-              );
-            },
+          // 'LaChispa' title with a static glow (no idle animation loop)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              'LaChispa',
+              style: TextStyle(
+                fontSize: 40,
+                fontWeight: FontWeight.bold,
+                color: context.tokens.textPrimary,
+                shadows: [
+                  Shadow(
+                    offset: Offset.zero,
+                    blurRadius: 25,
+                    color: context.tokens.accentSolid.withValues(alpha: 0.5),
+                  ),
+                  Shadow(
+                    offset: Offset.zero,
+                    blurRadius: 12,
+                    color: context.tokens.accentSolid.withValues(alpha: 0.35),
+                  ),
+                ],
+              ),
+            ),
           ),
           
           const Spacer(),

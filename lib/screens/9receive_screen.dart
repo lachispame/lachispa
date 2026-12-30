@@ -742,9 +742,9 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
     setState(() {
       _generatedInvoice = null;
     });
-    _showAccentSnackBar(
-      icon: Icons.check_circle,
-      message: AppLocalizations.of(context)!.invoice_cleared_message,
+    AppSnackBar.showSuccess(
+      context,
+      AppLocalizations.of(context)!.invoice_cleared_message,
     );
   }
 
@@ -927,7 +927,10 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
   }
 
   void _showNfcUnavailable() {
-    _showInfoSnackBar(AppLocalizations.of(context)!.nfc_unavailable_message);
+    AppSnackBar.showInfo(
+      context,
+      AppLocalizations.of(context)!.nfc_unavailable_message,
+    );
   }
 
   Future<void> _activateNfc() async {
@@ -1331,10 +1334,9 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
         _isGeneratingInvoice = false;
       });
 
-      _showAccentSnackBar(
-        icon: Icons.check_circle,
-        message: AppLocalizations.of(context)!.invoice_generated_message,
-        backgroundColor: context.tokens.statusHealthy,
+      AppSnackBar.showSuccess(
+        context,
+        AppLocalizations.of(context)!.invoice_generated_message,
       );
 
       _startInvoicePaymentMonitoring(
@@ -1428,71 +1430,15 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
       setState(() {
         _generatedInvoice = null;
       });
-      _showInfoSnackBar(
+      AppSnackBar.showInfo(
+        context,
         AppLocalizations.of(context)!.invoice_monitoring_timeout_message,
       );
     });
   }
 
-  void _showAccentSnackBar({
-    required IconData icon,
-    required String message,
-    Color? backgroundColor,
-  }) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(icon, color: context.tokens.textPrimary, size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(fontWeight: FontWeight.w500),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: backgroundColor ?? context.tokens.accentSolid,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
   void _showErrorSnackBar(String message) {
     AppSnackBar.showError(context, message);
-  }
-
-  void _showInfoSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(Icons.info, color: context.tokens.textPrimary, size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(fontWeight: FontWeight.w500),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: context.tokens.accentSolid,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        duration: const Duration(seconds: 2),
-      ),
-    );
   }
 
   void _navigateToVoucherScreen() {

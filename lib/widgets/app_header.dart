@@ -121,7 +121,7 @@ class AppHeaderIconButton extends StatelessWidget {
                 child: Icon(
                   icon,
                   color: iconColor ?? t.textPrimary,
-                  size: 22,
+                  size: 24,
                 ),
               ),
             ),
@@ -131,7 +131,12 @@ class AppHeaderIconButton extends StatelessWidget {
     );
 
     if (tooltip != null && tooltip!.isNotEmpty) {
-      button = Tooltip(message: tooltip!, child: button);
+      // The Semantics label above already announces the tooltip text.
+      button = Tooltip(
+        message: tooltip!,
+        excludeFromSemantics: true,
+        child: button,
+      );
     }
 
     return button;

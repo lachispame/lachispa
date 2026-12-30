@@ -17,7 +17,8 @@ class AppSnackBar {
       context,
       message: message,
       icon: Icons.error_outline,
-      backgroundColor: t.statusUnhealthy.withValues(alpha: 0.92),
+      backgroundColor: t.statusUnhealthy,
+      foregroundColor: _foregroundFor(t.statusUnhealthy),
       duration: duration,
     );
   }
@@ -32,7 +33,10 @@ class AppSnackBar {
       context,
       message: message,
       icon: Icons.check_circle_outline,
-      backgroundColor: t.statusHealthy.withValues(alpha: 0.92),
+      backgroundColor: t.statusHealthy,
+      // The success green is light in every theme; white text is hard to
+      // read on it, so success uses a dark foreground.
+      foregroundColor: _darkForeground,
       duration: duration,
     );
   }
@@ -47,9 +51,20 @@ class AppSnackBar {
       context,
       message: message,
       icon: Icons.info_outline,
-      backgroundColor: t.accentSolid.withValues(alpha: 0.92),
+      backgroundColor: t.accentSolid,
+      foregroundColor: _foregroundFor(t.accentSolid),
       duration: duration,
     );
+  }
+
+  static const Color _darkForeground = Color(0xFF111827);
+
+  /// White text unless the background is too light for it: below a 3.5:1
+  /// contrast ratio against white (for example the Dark theme's error red)
+  /// the dark foreground is used instead.
+  static Color _foregroundFor(Color background) {
+    final contrastWithWhite = 1.05 / (background.computeLuminance() + 0.05);
+    return contrastWithWhite < 3.5 ? _darkForeground : Colors.white;
   }
 
   static void _show(
@@ -58,6 +73,7 @@ class AppSnackBar {
     required IconData icon,
     required Color backgroundColor,
     required Duration duration,
+    Color foregroundColor = Colors.white,
   }) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
@@ -66,13 +82,12 @@ class AppSnackBar {
       SnackBar(
         content: Row(
           children: [
-            // White foreground on saturated status/accent surface.
-            Icon(icon, color: Colors.white, size: 20),
+            Icon(icon, color: foregroundColor, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: foregroundColor),
                 overflow: TextOverflow.ellipsis,
                 maxLines: 3,
               ),

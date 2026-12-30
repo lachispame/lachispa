@@ -69,7 +69,11 @@ class AppCard extends StatelessWidget {
             onLongPress: onLongPress,
             child: Padding(
               padding: padding,
-              child: child,
+              // An explicit label replaces the child's own text, so screen
+              // readers do not announce both.
+              child: semanticLabel != null
+                  ? ExcludeSemantics(child: child)
+                  : child,
             ),
           ),
         ),
