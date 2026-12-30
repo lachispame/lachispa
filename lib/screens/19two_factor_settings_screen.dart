@@ -1413,6 +1413,7 @@ class _ReauthDialogState extends State<_ReauthDialog> {
                             ? l10n.two_factor_recovery_code_label
                             : l10n.two_factor_code_label,
                         helperText: l10n.two_factor_code_or_recovery_hint,
+                        helperMaxLines: 2,
                         helperStyle: TextStyle(
                           color: t.textSecondary,
                           fontSize: 12,

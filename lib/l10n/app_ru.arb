@@ -368,7 +368,7 @@
   "two_factor_instructions": "Введите 6-значный код из приложения-аутентификатора.",
   "two_factor_code_label": "Код",
   "two_factor_verify": "Подтвердить",
-  "two_factor_enrollment_title": "Настройка двухэтапной проверки",
+  "two_factor_enrollment_title": "Настройка проверки",
   "two_factor_enrollment_instructions": "Добавьте эту учётную запись в приложение-аутентификатор (Google Authenticator, Aegis и т. п.), затем введите сгенерированный код.",
   "two_factor_secret_label": "Ручной ключ",
   "two_factor_invalid_code": "Неверный код. Попробуйте снова.",

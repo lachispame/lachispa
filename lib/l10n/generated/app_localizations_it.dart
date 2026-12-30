@@ -1103,8 +1103,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get two_factor_verify => 'Verifica';
 
   @override
-  String get two_factor_enrollment_title =>
-      'Configura la verifica in due passaggi';
+  String get two_factor_enrollment_title => 'Configura la verifica';
 
   @override
   String get two_factor_enrollment_instructions =>

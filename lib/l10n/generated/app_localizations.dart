@@ -2073,7 +2073,7 @@ abstract class AppLocalizations {
   /// No description provided for @two_factor_enrollment_title.
   ///
   /// In es, this message translates to:
-  /// **'Configura la verificación en dos pasos'**
+  /// **'Configurar verificación'**
   String get two_factor_enrollment_title;
 
   /// No description provided for @two_factor_enrollment_instructions.

@@ -1077,7 +1077,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get two_factor_verify => 'Подтвердить';
 
   @override
-  String get two_factor_enrollment_title => 'Настройка двухэтапной проверки';
+  String get two_factor_enrollment_title => 'Настройка проверки';
 
   @override
   String get two_factor_enrollment_instructions =>

@@ -368,7 +368,7 @@
   "two_factor_instructions": "Saisissez le code à 6 chiffres de votre application d'authentification.",
   "two_factor_code_label": "Code",
   "two_factor_verify": "Vérifier",
-  "two_factor_enrollment_title": "Configurer la vérification en deux étapes",
+  "two_factor_enrollment_title": "Configurer la vérification",
   "two_factor_enrollment_instructions": "Ajoutez ce compte à votre application d'authentification (Google Authenticator, Aegis, etc.), puis saisissez le code généré.",
   "two_factor_secret_label": "Clé manuelle",
   "two_factor_invalid_code": "Code incorrect. Réessayez.",

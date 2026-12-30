@@ -1088,8 +1088,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get two_factor_verify => 'Verificar';
 
   @override
-  String get two_factor_enrollment_title =>
-      'Configurar a verificação em dois passos';
+  String get two_factor_enrollment_title => 'Configurar verificação';
 
   @override
   String get two_factor_enrollment_instructions =>
