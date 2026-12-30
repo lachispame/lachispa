@@ -1,16 +1,20 @@
 # Style Guide — LaChispa
 
-LaChispa ships a **token-driven** design system with **three themes**:
+LaChispa ships a **token-driven** design system with **four themes**, all
+selectable from Settings → Theme (`ThemeProvider`, `AppTheme` enum):
 
-| Theme    | Identity                                | State        |
-| -------- | --------------------------------------- | ------------ |
-| LaChispa | Cypherpunk · electric blue · sparks     | Implemented  |
-| Light    | Quiet trust · minimal fintech           | Spec only    |
-| Dark     | Sovereign tool · terminal-elegant       | Spec only    |
+| Theme     | Identity                                  | State        |
+| --------- | ----------------------------------------- | ------------ |
+| LaChispa  | Cypherpunk · electric blue · sparks       | Implemented (default) |
+| Light     | Quiet trust · minimal fintech             | Implemented  |
+| Dark      | Sovereign tool · terminal-elegant         | Implemented  |
+| Pizza Day | Bitcoin Pizza Day celebration · tomato & cheese | Implemented  |
 
-`accentSolid` (`#4C63F7`, the **Chispa blue**) is shared across all three themes
-to preserve brand identity. Themes vary in backgrounds, surfaces, text, and the
-behavior of the Spark/glass system — never in the primary accent.
+`accentSolid` (`#4C63F7`, the **Chispa blue**) is shared by LaChispa, Light and
+Dark to preserve brand identity. Those themes vary in backgrounds, surfaces,
+text, and the behavior of the Spark/glass system — never in the primary
+accent. **Pizza Day is the one deliberate exception**: a celebration theme
+whose accent is tomato (`#BB3E00`).
 
 Tokens live in `lib/theme/app_tokens.dart` (the `AppTokens` extension) and are
 applied to a theme through `lib/theme/themes.dart`. This document is the
@@ -26,7 +30,7 @@ The same family is used across all three themes.
 | Role          | Size | Weight        | Notes                                  |
 | ------------- | ---- | ------------- | -------------------------------------- |
 | Display title | 48px | Bold (700)    | Hero balances, splash                  |
-| Section title | 24px | SemiBold (600)| Screen headers                         |
+| Screen header | 22px | Bold (700)    | `AppHeader`; single line (§ Text length) |
 | Subtitle      | 18px | Medium (500)  | Sub-headers, list group titles         |
 | Body          | 16px | Medium (500)  | Default copy                           |
 | Body small    | 14px | Regular (400) | Secondary copy, captions               |
@@ -44,33 +48,35 @@ non-significant digits render at `textTertiary`; significant digits at
 
 The 21 tokens defined in `AppTokens`. Use these names — never hard-code colors.
 
-| Token                | LaChispa (current)           | Light (spec)             | Dark (spec)              |
-| -------------------- | ---------------------------- | ------------------------ | ------------------------ |
-| `scaffoldBase`       | `#0F1419`                    | `#F7F7F5`                | `#0B0B0C`                |
-| `backgroundGradient` | `#0F1419 → #1A1D47 → #2D3FE7` (diagonal) | solid `#F7F7F5` (no gradient) | solid `#0B0B0C` (no gradient) |
-| `surface`            | `#FFFFFF` @ 5% (glass)       | `#FFFFFF`                | `#141416`                |
-| `dialogBackground`   | `#1A1D47`                    | `#FFFFFF`                | `#1C1C1F`                |
-| `inputFill`          | `#FFFFFF` @ 5%               | `#FFFFFF`                | `#1C1C1F`                |
-| `outline`            | `#FFFFFF` @ 10%              | `#E5E5E0`                | `#2A2A2E`                |
-| `outlineStrong`      | `#FFFFFF` @ 18%              | `#D1D1CC`                | `#3A3A3E`                |
-| `textPrimary`        | `#FFFFFF`                    | `#0D0D0D`                | `#F5F5F5`                |
-| `textSecondary`      | `#FFFFFF` @ 55%              | `#6B6B6B`                | `#9A9A9A`                |
-| `textTertiary`       | `#FFFFFF` @ 45%              | `#9A9A9A`                | `#6B6B6E`                |
-| `textAccent`         | `#6B7FFF`                    | `#3B4FE0`                | `#7E92FF`                |
-| `accentSolid`        | `#4C63F7`                    | `#4C63F7`                | `#4C63F7`                |
-| `accentBright`       | `#5B73FF`                    | `#6B7FFF`                | `#7E92FF`                |
-| `accentForeground`   | `#FFFFFF`                    | `#FFFFFF`                | `#FFFFFF`                |
-| `accentGradient`     | `#2D3FE7 → #4C63F7`          | `#3B4FE0 → #4C63F7`      | `#2D3FE7 → #5B73FF`      |
-| `statusHealthy`      | `#4ADE80`                    | `#10B981`                | `#3BD671`                |
-| `statusUnhealthy`    | `#EF4444`                    | `#DC2626`                | `#FF5C5C`                |
-| `statusWarning`      | `#FFA726`                    | `#D97706`                | `#FFB454`                |
-| `statusWarningSoft`  | `#FFCC80`                    | `#FED7AA`                | `#7A5A2E`                |
-| `statusChecking`     | `#FFFFFF` @ 25%              | `#0D0D0D` @ 20%          | `#FFFFFF` @ 20%          |
-| `ctaShadow`          | `#000000` @ 35%              | `#0D0D0D` @ 8%           | `#000000` @ 60%          |
+| Token                | LaChispa                     | Light                    | Dark                     | Pizza Day                |
+| -------------------- | ---------------------------- | ------------------------ | ------------------------ | ------------------------ |
+| `scaffoldBase`       | `#0F1419`                    | `#F7F7F5`                | `#0B0B0C`                | `#FFF0A0`                |
+| `backgroundGradient` | `#0F1419 → #1A1D47 → #2D3FE7` (diagonal) | solid `#F7F7F5` | solid `#0B0B0C`     | solid `#FFF0A0`          |
+| `surface`            | `#FFFFFF` @ 5% (glass)       | `#FFFFFF`                | `#141416`                | `#FFF1D7`                |
+| `dialogBackground`   | `#1A1D47`                    | `#FFFFFF`                | `#1C1C1F`                | `#FFF1D7`                |
+| `inputFill`          | `#FFFFFF` @ 5%               | `#FFFFFF`                | `#1C1C1F`                | `#FFF1D7`                |
+| `outline`            | `#FFFFFF` @ 10%              | `#E5E5E0`                | `#2A2A2E`                | `#F7AD45`                |
+| `outlineStrong`      | `#FFFFFF` @ 18%              | `#D1D1CC`                | `#3A3A3E`                | `#BB3E00`                |
+| `textPrimary`        | `#FFFFFF`                    | `#0D0D0D`                | `#F5F5F5`                | `#2A1500`                |
+| `textSecondary`      | `#FFFFFF` @ 55%              | `#6B6B6B`                | `#9A9A9A`                | `#7A3500`                |
+| `textTertiary`       | `#FFFFFF` @ 45%              | `#9A9A9A`                | `#6B6B6E`                | `#AA5500`                |
+| `textAccent`         | `#6B7FFF`                    | `#3B4FE0`                | `#7E92FF`                | `#BB3E00`                |
+| `accentSolid`        | `#4C63F7`                    | `#4C63F7`                | `#4C63F7`                | `#BB3E00`                |
+| `accentBright`       | `#5B73FF`                    | `#6B7FFF`                | `#7E92FF`                | `#5F8D37`                |
+| `accentForeground`   | `#FFFFFF`                    | `#FFFFFF`                | `#FFFFFF`                | `#FFF1D7`                |
+| `accentGradient`     | `#2D3FE7 → #4C63F7`          | solid `#4C63F7`          | `#2D3FE7 → #5B73FF`      | `#BB3E00 → #F7AD45`      |
+| `statusHealthy`      | `#4ADE80`                    | `#10B981`                | `#3BD671`                | `#5F8D37`                |
+| `statusUnhealthy`    | `#EF4444`                    | `#DC2626`                | `#FF5C5C`                | `#8B0000`                |
+| `statusWarning`      | `#FFA726`                    | `#D97706`                | `#FFB454`                | `#F7AD45`                |
+| `statusWarningSoft`  | `#FFCC80`                    | `#FED7AA`                | `#7A5A2E`                | `#FFDDA0`                |
+| `statusChecking`     | `#FFFFFF` @ 25%              | `#0D0D0D` @ 20%          | `#FFFFFF` @ 20%          | `#F7AD45` @ 20%          |
+| `ctaShadow`          | `#000000` @ 35%              | `#0D0D0D` @ 8%           | `#000000` @ 60%          | `#000000` @ 20%          |
 
-Status colors are tuned per theme so that contrast against `surface` stays
-≥ 4.5:1 for text and ≥ 3:1 for non-text UI. Hue stays semantically constant
-(green=ok, red=fail, orange=warn).
+Status colors should be tuned per theme so that contrast against `surface`
+stays ≥ 4.5:1 for text and ≥ 3:1 for non-text UI. Hue stays semantically
+constant (green=ok, red=fail, orange=warn). Light and Pizza Day do not meet
+every target yet (shared `#FFFFFF` / `#FFF1D7` surfaces, low-contrast Pizza Day
+outline and status colors); see issue #193.
 
 ---
 
@@ -96,8 +102,9 @@ intimidate. White space does the heavy lifting.
 - Background is **flat** `#F7F7F5` — no gradient.
 - Surfaces are **opaque** `#FFFFFF` with a 1px `outline` border. No glass.
 - Shadows: barely visible (`ctaShadow` @ 8%), only on elevated CTAs.
-- Spark system is **disabled** in Light. (White-on-white sparks are noise,
-  not signal.) Reintroduce only as a brief one-shot during success states.
+- Target: Spark system **disabled** in Light (white-on-white sparks are
+  noise, not signal), reintroduced only as a brief one-shot during success
+  states. Not implemented yet: see § Spark System → Per-theme behavior.
 - CTAs are solid `accentSolid` with white text. No glow.
 - Border radius: **16px** (consistent with LaChispa).
 
@@ -110,17 +117,67 @@ a deliberate flat-layered system with high typographic contrast.
   surface elevation (`surface` < `dialogBackground` < CTA), not shadows.
 - Surfaces are opaque (`#141416`, `#1C1C1F`) with a visible 1px `outline`
   (`#2A2A2E`).
-- Spark system is **muted**: half the spawn rate of LaChispa, 50% opacity,
-  reuses `accentBright`. Off by default; opt-in via settings.
-- CTAs use `accentSolid` with a soft `accentBright` outer glow on press.
+- Target: Spark system **muted** (half the spawn rate of LaChispa, 50%
+  opacity, `accentBright`), off by default and opt-in via settings. Not
+  implemented yet: see § Spark System → Per-theme behavior.
+- CTAs use `accentGradient` (`#2D3FE7 → #5B73FF`) like every
+  `AppPrimaryButton`.
 - Border radius: **16px**.
+
+### Pizza Day — “tomato · cheese · celebration”
+
+**Identity:** a playful celebration theme for Bitcoin Pizza Day (Laszlo's
+10,000 BTC pizzas). It is the only theme that replaces the Chispa blue.
+
+- Background is **flat** cheese yellow `#FFF0A0`; surfaces, dialogs and inputs
+  are opaque cream `#FFF1D7` with a cheese-gold `outline` (`#F7AD45`).
+- Accent is tomato: `accentSolid` `#BB3E00`, CTAs use the
+  `#BB3E00 → #F7AD45` gradient with a cream label (`#FFF1D7`).
+- Payment celebrations use **pizza particles instead of sparks**
+  (`isPizzaDayTheme` in `lib/widgets/payment_celebration.dart`, and the deposit
+  effect in `lib/screens/6home_screen.dart`). This is the only place widget
+  code branches on the theme name; everything else reads tokens.
 
 ---
 
 ## Components
 
 All components use the **same structure** across themes. Only token values
-change. Never branch on theme name in widget code — read tokens.
+change. Never branch on theme name in widget code — read tokens. (The single
+exception is the Pizza Day celebration effect, see § Themes → Pizza Day.)
+
+### Buttons
+
+Use the shared components in `lib/widgets/app_buttons.dart`; they already apply
+the tokens, haptics, focus, semantics and loading state:
+
+- **`AppPrimaryButton`** — the main action. `accentGradient` fill,
+  `accentForeground` label (16px SemiBold), glow per theme. Pass
+  `destructive: true` for irreversible actions (disable a security feature,
+  delete): `statusUnhealthy` fill with a white label. `isLoading` swaps the
+  label for a spinner and blocks taps.
+- **`AppSecondaryButton`** — secondary actions and Cancel. `surface` fill with
+  an `outline` border, same height and radius as the primary.
+- Do not build actions from bare `TextButton`, `FilledButton` or
+  `OutlinedButton` in screens or dialogs. A plain `TextButton` is only for an
+  inline link inside content (e.g. “Use a recovery code”).
+
+Layout:
+
+| Case                         | Layout                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| One action                   | Full width.                                                            |
+| Cancel + confirm pair        | One row, equal widths (`Expanded`), 12px gap: secondary (Cancel) left, primary right. |
+| A label does not fit in half | Stack both at full width, primary on top, 8px gap. **Never truncate a button label.** |
+| Two peer actions (Send / Receive) | One row, equal widths, 16px gap (see § Send / Receive).           |
+
+Heights: 56px for the main screen CTAs (Home Send / Receive), 52px by default,
+48px inside dialogs.
+
+Reference implementations: Home Send / Receive
+(`lib/screens/6home_screen.dart`), Lightning Address Cancel / Connect
+(`lib/screens/7ln_address_screen.dart`) and the 2FA settings dialogs
+(`_DialogButtons` in `lib/screens/19two_factor_settings_screen.dart`).
 
 ### Balance widget
 
@@ -167,6 +224,20 @@ change. Never branch on theme name in widget code — read tokens.
 - Border radius: 16px.
 - 1px `outline` border in Dark and Light; no border in LaChispa (the surface
   contrast is sufficient).
+- **Actions follow § Buttons**, not Material's defaults. Material's
+  `AlertDialog` lays `actions` out as compact buttons aligned to the right,
+  with Cancel as plain text; that is not part of this system.
+  - A single acknowledgement (“I've saved them”) is one full-width
+    `AppPrimaryButton`.
+  - A confirmation is Cancel (`AppSecondaryButton`) + confirm
+    (`AppPrimaryButton`, `destructive` when irreversible) at equal width,
+    stacking when a label does not fit.
+  - Implementation note: `AlertDialog.actions` is an `OverflowBar` with
+    loosened constraints, so wrap the buttons in
+    `SizedBox(width: double.infinity)` to take the dialog's full width.
+    `AlertDialog` sizes itself with `IntrinsicWidth`, which rules out
+    `LayoutBuilder`; estimate the available width from the screen instead
+    (see `_DialogButtons`).
 
 ---
 
@@ -205,6 +276,10 @@ The Spark particle system is part of LaChispa's identity. Specs:
   `SparkPainter` with auto-removal of dead particles.
 
 ### Per-theme behavior
+
+**Current state:** LaChispa, Light and Dark render the same sparks (Home
+deposit sparks, payment celebrations); Pizza Day replaces them with pizza
+particles. The table below is the **target**, not yet implemented.
 
 | Theme    | Default state | Spawn rate | Opacity |
 | -------- | ------------- | ---------- | ------- |
@@ -279,8 +354,50 @@ microinteractions become instantaneous state changes — never silent failures.
   `MediaQuery.disableAnimations`. Spark system is fully suppressed.
 - **Color is never the only signal:** transaction status uses both color and
   iconography; errors use color, icon, and helper text.
-- **Localization:** string lengths can grow ~30% in Spanish. CTAs and labels
-  must reflow without truncation.
+- **Localization:** the app ships 7 locales (`es`, `en`, `de`, `fr`, `it`,
+  `pt`, `ru`). Strings grow well beyond English: German, Russian, French and
+  Portuguese are usually the longest, not Spanish. CTAs and labels must reflow
+  without truncation; see § Text length and copy.
+
+---
+
+## Text length and copy
+
+### Length
+
+- **Check every new screen and string in ES and at least one long locale
+  (DE or RU)** before opening a pull request. Truncation found in review of
+  PR #190 only showed up in DE, RU, FR and PT.
+- **Single-line elements** truncate with an ellipsis, so their strings must
+  fit:
+  - `AppHeader` titles (22px Bold, `maxLines: 1`) and `AppBar` titles: about
+    **25 characters** at most on a phone ~390 logical px wide with a back
+    button. “Verificación en dos pasos” fits; “Configura la verificación en dos
+    pasos” does not.
+  - Button labels: keep them short (“Disable”, not “Disable two-step
+    verification”, inside a confirmation dialog); the dialog layout stacks
+    when needed, but a label must never be cut.
+- **Multi-line elements** must be allowed to wrap: set `helperMaxLines` /
+  `errorMaxLines` on `InputDecoration` (2 is usually enough) instead of
+  relying on the single-line default.
+- When a string does not fit, **shorten it in every locale** rather than
+  truncating or shrinking the font. Keep the locale's established term
+  (FR “Vérification en 2 étapes” keeps “étapes”; PT “Verificação em 2 passos”
+  keeps “passos”).
+
+### Copy
+
+- A message describes **what the user is doing now**. If nothing is being
+  changed, do not say “to complete this change”: a rejected status card says
+  “Confirm your identity to see your two-step verification status”.
+- When a card or dialog offers one specific way forward (e.g. a “Confirm
+  identity” button), its message must lead to that action; do not show a raw
+  API error that contradicts it (“Session expired, sign in again”).
+- **One term per concept per locale.** Do not mix “two-step verification”
+  and “two-factor authentication” in English, or their equivalents in other
+  locales; titles, buttons and messages use the same term.
+- `app_es.arb` is the template; every new key goes into all 7 ARB files and
+  the generated files are committed (see `INTERNATIONALIZATION.md`).
 
 ---
 
@@ -316,18 +433,28 @@ Never read raw `Color` constants in widget code — go through `context.tokens`.
 
 ### Hardcoded color audit
 
-These files still hard-code colors and must migrate to tokens before the
-multi-theme rollout:
+Literal colors that remain on purpose:
 
-- `lib/screens/8settings_screen.dart:613-615` (internal gradient)
-- `lib/screens/3server_settings_screen.dart:578-579` (direct refs)
-- `lib/screens/9receive_screen.dart:1046` (`#1A1D47` → `dialogBackground`)
+- Particle painters (`SparkPainter` in `lib/screens/6home_screen.dart` and the
+  painter in `lib/screens/3server_settings_screen.dart`): the spark colors are
+  intrinsic to the effect and painted without a `BuildContext`.
+- Pizza Day particles in `lib/screens/6home_screen.dart` (cheese / tomato).
+- The paper receipt in `lib/screens/payment_result_screen.dart` and the
+  snackbar foreground in `lib/widgets/app_snackbar.dart`, which are designed
+  to look the same in every theme.
+
+Still to migrate to tokens:
+
+- `lib/screens/voucher_scan_screen.dart`: two focused borders hard-code the
+  Chispa blue (`Color(0xFF4C63F7)`) instead of `t.accentSolid`, so Pizza Day
+  shows blue there.
 
 ---
 
 ## Rollout Strategy
 
-When introducing Light or Dark, apply the new tokens to **one screen first**
-(home / balance is the canonical pilot), validate visually against this spec,
-then propagate. Don't ship a half-themed app — every screen reads tokens, so
-the only thing gating a clean switch is the three hard-coded files above.
+When introducing a new theme or a token change, apply it to **one screen
+first** (home / balance is the canonical pilot), validate visually against this
+spec in all four themes, then propagate. Don't ship a half-themed app — every
+screen reads tokens, so the only thing gating a clean switch is the remaining
+hard-coded colors listed above.
