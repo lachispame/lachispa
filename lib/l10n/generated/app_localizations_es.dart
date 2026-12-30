@@ -601,6 +601,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get payment_result_receipt_caption => 'Comprobante de pago';
 
   @override
+  String get payment_error_network =>
+      'Error de conexión. Revisa tu historial antes de reintentar.';
+
+  @override
+  String get payment_error_timeout =>
+      'Tiempo de espera agotado. Revisa tu historial antes de reintentar.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Error desconocido ($code)';
   }

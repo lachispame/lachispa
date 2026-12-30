@@ -596,6 +596,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payment_result_receipt_caption => 'Payment receipt';
 
   @override
+  String get payment_error_network =>
+      'Connection error. Check your history before retrying.';
+
+  @override
+  String get payment_error_timeout =>
+      'Request timed out. Check your history before retrying.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Unknown error ($code)';
   }

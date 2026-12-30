@@ -1212,6 +1212,18 @@ abstract class AppLocalizations {
   /// **'Comprobante de pago'**
   String get payment_result_receipt_caption;
 
+  /// No description provided for @payment_error_network.
+  ///
+  /// In es, this message translates to:
+  /// **'Error de conexión. Revisa tu historial antes de reintentar.'**
+  String get payment_error_network;
+
+  /// No description provided for @payment_error_timeout.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempo de espera agotado. Revisa tu historial antes de reintentar.'**
+  String get payment_error_timeout;
+
   /// No description provided for @payment_error_unknown.
   ///
   /// In es, this message translates to:

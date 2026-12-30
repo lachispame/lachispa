@@ -920,14 +920,15 @@ class InvoiceService {
             continue;
           }
 
-          // Any other server response (400/401/402/520/...) is definitive —
-          // the server parsed our request and rejected it. Stop retrying.
-          if (e is DioException && e.response != null) {
+          // Any other DioException (server response like 400/401/402/520/...
+          // or transport-level error without response such as timeout or
+          // connectionError) must stop immediately: retrying other paths on
+          // the same server masks timeouts and risks duplicate payment sends.
+          if (e is DioException) {
             throw PaymentError.fromDio(e);
           }
 
-          // Network/timeout/unknown: try the next endpoint.
-          continue;
+          rethrow;
         }
       }
       

@@ -13,6 +13,8 @@ enum PaymentErrorKind {
   amountlessInvoice,
   lnurlOrDecodeError,
   serverError,
+  networkError,
+  timeout,
   unknown,
 }
 
@@ -77,6 +79,23 @@ class PaymentError implements Exception {
     if (status == 400) {
       return PaymentError(PaymentErrorKind.lnurlOrDecodeError,
           rawDetail: detail, statusCode: status);
+    }
+    if (status == null) {
+      switch (e.type) {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+          return PaymentError(PaymentErrorKind.timeout,
+              rawDetail: detail, statusCode: status);
+        case DioExceptionType.connectionError:
+          return PaymentError(PaymentErrorKind.networkError,
+              rawDetail: detail, statusCode: status);
+        case DioExceptionType.badCertificate:
+        case DioExceptionType.badResponse:
+        case DioExceptionType.cancel:
+        case DioExceptionType.unknown:
+          break;
+      }
     }
     return PaymentError(PaymentErrorKind.unknown,
         rawDetail: detail, statusCode: status);
