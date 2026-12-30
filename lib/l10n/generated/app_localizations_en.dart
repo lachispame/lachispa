@@ -1075,7 +1075,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get two_factor_verify => 'Verify';
 
   @override
-  String get two_factor_enrollment_title => 'Set up two-step verification';
+  String get two_factor_enrollment_title => 'Set up verification';
 
   @override
   String get two_factor_enrollment_instructions =>
@@ -1292,4 +1292,179 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invoice_cleared_from_history => 'Invoice hidden from history';
+
+  @override
+  String get two_factor_settings_subtitle =>
+      'Protect your account with an authenticator app';
+
+  @override
+  String get two_factor_status_enabled => 'Enabled';
+
+  @override
+  String get two_factor_status_disabled => 'Disabled';
+
+  @override
+  String get two_factor_status_unavailable => 'Unavailable on this server';
+
+  @override
+  String get two_factor_unavailable_description =>
+      'This LNbits server does not have two-step verification enabled or runs an older version.';
+
+  @override
+  String get two_factor_disabled_description =>
+      'Add an extra layer of security to your account. When signing in you will be asked for a temporary code from your authenticator app (Google Authenticator, Aegis, etc.).';
+
+  @override
+  String get two_factor_enabled_description =>
+      'Your account is protected with two-step verification.';
+
+  @override
+  String get two_factor_mandatory_notice =>
+      'This server requires two-step verification and it cannot be disabled.';
+
+  @override
+  String two_factor_recovery_remaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recovery codes left',
+      one: '1 recovery code left',
+      zero: 'No recovery codes left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get two_factor_recovery_not_saved_warning =>
+      'You have not yet confirmed that you saved your recovery codes. Regenerate your recovery codes to save and confirm them.';
+
+  @override
+  String get two_factor_enable_button => 'Enable two-step verification';
+
+  @override
+  String get two_factor_disable_button => 'Disable two-step verification';
+
+  @override
+  String get two_factor_regenerate_recovery_button =>
+      'Regenerate recovery codes';
+
+  @override
+  String get two_factor_open_authenticator_button =>
+      'Open in authenticator app';
+
+  @override
+  String get two_factor_open_authenticator_error =>
+      'No authenticator app found on this device. Copy the manual key instead.';
+
+  @override
+  String get two_factor_copy_secret => 'Copy key';
+
+  @override
+  String get two_factor_secret_copied => 'Key copied to clipboard';
+
+  @override
+  String get two_factor_copy_recovery_codes => 'Copy codes';
+
+  @override
+  String get two_factor_recovery_codes_copied =>
+      'Recovery codes copied to clipboard';
+
+  @override
+  String get two_factor_enabled_success =>
+      'Two-step verification enabled successfully.';
+
+  @override
+  String get two_factor_disabled_success => 'Two-step verification disabled.';
+
+  @override
+  String get two_factor_disable_confirm_title =>
+      'Disable two-step verification?';
+
+  @override
+  String get two_factor_disable_confirm_message =>
+      'Your account will no longer ask for verification codes when signing in and your current recovery codes will stop working.';
+
+  @override
+  String get two_factor_regenerate_confirm_title =>
+      'Regenerate recovery codes?';
+
+  @override
+  String get two_factor_regenerate_confirm_message =>
+      '10 new codes will be generated and your previous codes will no longer be valid.';
+
+  @override
+  String get two_factor_reauth_title => 'Confirm your identity';
+
+  @override
+  String get two_factor_reauth_password_message =>
+      'For your security, enter your current password to continue.';
+
+  @override
+  String get two_factor_reauth_password_and_code_message =>
+      'For your security, enter your current password and a code from your authenticator app.';
+
+  @override
+  String get two_factor_reauth_invalid_password =>
+      'Incorrect password. Please try again.';
+
+  @override
+  String get two_factor_already_enrolled =>
+      'Two-step verification is already enabled on this account.';
+
+  @override
+  String get two_factor_recovery_ack_expired_notice =>
+      'Two-step verification is now enabled, but confirmation timed out. Make sure you saved your recovery codes.';
+
+  @override
+  String get two_factor_status_load_error =>
+      'Could not check two-step verification status.';
+
+  @override
+  String get two_factor_disable_confirm_action => 'Disable';
+
+  @override
+  String get two_factor_regenerate_confirm_action => 'Regenerate';
+
+  @override
+  String get two_factor_recovery_saved_button => 'I\'ve saved them';
+
+  @override
+  String get two_factor_recovery_saved_checkbox =>
+      'I have saved these codes in a safe place';
+
+  @override
+  String get two_factor_paste_code => 'Paste code';
+
+  @override
+  String get two_factor_code_or_recovery_hint =>
+      '6-digit code or recovery code';
+
+  @override
+  String get two_factor_reauth_required_error =>
+      'Please confirm your identity again to complete this change.';
+
+  @override
+  String get two_factor_enrollment_code_expired_hint =>
+      'If the code keeps failing, the setup key may have expired (5 min). Generate a new key and try again.';
+
+  @override
+  String get two_factor_restart_enrollment_button => 'Generate new key';
+
+  @override
+  String get two_factor_unpersisted_session_warning =>
+      'Your updated session could not be saved on this device. Retry to avoid being signed out on next launch.';
+
+  @override
+  String get two_factor_save_session_retry_button => 'Save session';
+
+  @override
+  String get two_factor_session_saved_success =>
+      'Session saved on this device.';
+
+  @override
+  String get two_factor_status_reauth_button => 'Confirm identity';
+
+  @override
+  String get two_factor_status_reauth_message =>
+      'Confirm your identity to see your two-step verification status.';
 }

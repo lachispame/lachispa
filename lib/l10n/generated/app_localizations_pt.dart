@@ -1075,7 +1075,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'A sua sessão já não é válida. Inicie sessão novamente.';
 
   @override
-  String get two_factor_title => 'Verificação em dois passos';
+  String get two_factor_title => 'Verificação em 2 passos';
 
   @override
   String get two_factor_instructions =>
@@ -1088,8 +1088,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get two_factor_verify => 'Verificar';
 
   @override
-  String get two_factor_enrollment_title =>
-      'Configurar a verificação em dois passos';
+  String get two_factor_enrollment_title => 'Configurar verificação';
 
   @override
   String get two_factor_enrollment_instructions =>
@@ -1312,4 +1311,182 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get invoice_cleared_from_history => 'Fatura ocultada do histórico';
+
+  @override
+  String get two_factor_settings_subtitle =>
+      'Proteja sua conta com um aplicativo autenticador';
+
+  @override
+  String get two_factor_status_enabled => 'Ativada';
+
+  @override
+  String get two_factor_status_disabled => 'Desativada';
+
+  @override
+  String get two_factor_status_unavailable => 'Indisponível neste servidor';
+
+  @override
+  String get two_factor_unavailable_description =>
+      'Este servidor LNbits não tem a verificação em dois passos ativada ou usa uma versão anterior.';
+
+  @override
+  String get two_factor_disabled_description =>
+      'Adicione uma camada extra de segurança à sua conta. Ao fazer login será solicitado um código temporário do seu aplicativo autenticador (Google Authenticator, Aegis, etc.).';
+
+  @override
+  String get two_factor_enabled_description =>
+      'Sua conta está protegida com verificação em dois passos.';
+
+  @override
+  String get two_factor_mandatory_notice =>
+      'Este servidor exige a verificação em dois passos e ela não pode ser desativada.';
+
+  @override
+  String two_factor_recovery_remaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count códigos de recuperação restantes',
+      one: '1 código de recuperação restante',
+      zero: 'Nenhum código de recuperação restante',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get two_factor_recovery_not_saved_warning =>
+      'Você ainda não confirmou que salvou seus códigos de recuperação. Regenere seus códigos para salvá-los e confirmá-los.';
+
+  @override
+  String get two_factor_enable_button => 'Ativar verificação em dois passos';
+
+  @override
+  String get two_factor_disable_button =>
+      'Desativar verificação em dois passos';
+
+  @override
+  String get two_factor_regenerate_recovery_button =>
+      'Regenerar códigos de recuperação';
+
+  @override
+  String get two_factor_open_authenticator_button =>
+      'Abrir no aplicativo autenticador';
+
+  @override
+  String get two_factor_open_authenticator_error =>
+      'Nenhum aplicativo autenticador encontrado. Copie a chave manual.';
+
+  @override
+  String get two_factor_copy_secret => 'Copiar chave';
+
+  @override
+  String get two_factor_secret_copied =>
+      'Chave copiada para a área de transferência';
+
+  @override
+  String get two_factor_copy_recovery_codes => 'Copiar códigos';
+
+  @override
+  String get two_factor_recovery_codes_copied =>
+      'Códigos de recuperação copiados para a área de transferência';
+
+  @override
+  String get two_factor_enabled_success =>
+      'Verificação em dois passos ativada com sucesso.';
+
+  @override
+  String get two_factor_disabled_success =>
+      'Verificação em dois passos desativada.';
+
+  @override
+  String get two_factor_disable_confirm_title =>
+      'Desativar a verificação em dois passos?';
+
+  @override
+  String get two_factor_disable_confirm_message =>
+      'Sua conta deixará de pedir códigos de verificação ao entrar e seus códigos de recuperação atuais deixarão de funcionar.';
+
+  @override
+  String get two_factor_regenerate_confirm_title =>
+      'Regenerar códigos de recuperação?';
+
+  @override
+  String get two_factor_regenerate_confirm_message =>
+      'Serão gerados 10 novos códigos e os códigos anteriores deixarão de ser válidos.';
+
+  @override
+  String get two_factor_reauth_title => 'Confirme sua identidade';
+
+  @override
+  String get two_factor_reauth_password_message =>
+      'Por segurança, digite sua senha atual para continuar.';
+
+  @override
+  String get two_factor_reauth_password_and_code_message =>
+      'Por segurança, digite sua senha atual e um código do seu aplicativo autenticador.';
+
+  @override
+  String get two_factor_reauth_invalid_password =>
+      'Senha incorreta. Tente novamente.';
+
+  @override
+  String get two_factor_already_enrolled =>
+      'A verificação em dois passos já está ativada nesta conta.';
+
+  @override
+  String get two_factor_recovery_ack_expired_notice =>
+      'A verificação em dois passos está ativa, mas a confirmação expirou. Certifique-se de ter salvo os códigos.';
+
+  @override
+  String get two_factor_status_load_error =>
+      'Não foi possível consultar o estado da verificação em dois passos.';
+
+  @override
+  String get two_factor_disable_confirm_action => 'Desativar';
+
+  @override
+  String get two_factor_regenerate_confirm_action => 'Regenerar';
+
+  @override
+  String get two_factor_recovery_saved_button => 'Já guardei';
+
+  @override
+  String get two_factor_recovery_saved_checkbox =>
+      'Guardei estes códigos em um lugar seguro';
+
+  @override
+  String get two_factor_paste_code => 'Colar código';
+
+  @override
+  String get two_factor_code_or_recovery_hint =>
+      'Código de 6 dígitos ou código de recuperação';
+
+  @override
+  String get two_factor_reauth_required_error =>
+      'Confirme sua identidade novamente para concluir esta alteração.';
+
+  @override
+  String get two_factor_enrollment_code_expired_hint =>
+      'Se o código continuar falhando, a chave de configuração pode ter expirado (5 min). Gere uma nova chave e tente novamente.';
+
+  @override
+  String get two_factor_restart_enrollment_button => 'Gerar nova chave';
+
+  @override
+  String get two_factor_unpersisted_session_warning =>
+      'Não foi possível salvar sua sessão atualizada neste dispositivo. Tente novamente para evitar sair ao reabrir o app.';
+
+  @override
+  String get two_factor_save_session_retry_button => 'Salvar sessão';
+
+  @override
+  String get two_factor_session_saved_success =>
+      'Sessão salva neste dispositivo.';
+
+  @override
+  String get two_factor_status_reauth_button => 'Confirmar identidade';
+
+  @override
+  String get two_factor_status_reauth_message =>
+      'Confirme sua identidade para ver o status da verificação em dois passos.';
 }

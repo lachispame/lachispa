@@ -37,6 +37,7 @@ class _FakeWalletService extends WalletService {
   int balanceCalls = 0;
   String? lastReadKey;
   String? lastBalanceWalletId;
+  String? lastAuthToken;
   String adminKeyAfterRotation = 'new-admin';
   Completer<List<WalletInfo>>? pendingReload;
   Completer<WalletBalance>? pendingBalance;
@@ -48,6 +49,7 @@ class _FakeWalletService extends WalletService {
     required String authToken,
   }) async {
     listCalls++;
+    lastAuthToken = authToken;
     if (failListOnce && listCalls == 1) {
       throw WalletException('Network error');
     }
@@ -307,6 +309,25 @@ void main() {
       );
 
       expect(service.listCalls, 2);
+    });
+
+    test('updateSessionToken updates reload token without clearing wallets',
+        () async {
+      final service = _FakeWalletService();
+      final provider = await _initializedProvider(service);
+      final selectedBefore = provider.primaryWallet?.id;
+
+      provider.updateSessionToken(
+        serverUrl: 'https://lnbits.test',
+        authToken: 'rotated-mfa-jwt',
+        username: 'alice',
+      );
+
+      expect(provider.wallets, hasLength(2));
+      expect(provider.primaryWallet?.id, selectedBefore);
+
+      await provider.reloadWallets();
+      expect(service.lastAuthToken, 'rotated-mfa-jwt');
     });
   });
 }

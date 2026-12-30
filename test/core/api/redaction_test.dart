@@ -184,5 +184,34 @@ void main() {
         'Invoice created for 1000 sats',
       );
     });
+
+    test('redacts otpauth provisioning URIs and recovery_codes', () {
+      final redactedUri = redactText(
+        'uri=otpauth://totp/LNbits:alice?secret=JBSWY3DPEHPK3PXP&issuer=LNbits',
+      );
+      expect(redactedUri, isNot(contains('JBSWY3DPEHPK3PXP')));
+      expect(redactedUri, contains(redactedPlaceholder));
+
+      final redactedMap = redactForLog({
+        'recovery_codes': ['code-1', 'code-2'],
+        'enrolled': true,
+      }) as Map<String, dynamic>;
+      expect(redactedMap['recovery_codes'], redactedPlaceholder);
+      expect(redactedMap['enrolled'], true);
+
+      final redactedDartText = redactText(
+        '{recovery_codes: [code-1, code-2], enrolled: true}',
+      );
+      expect(redactedDartText, isNot(contains('code-1')));
+      expect(redactedDartText, isNot(contains('code-2')));
+      expect(redactedDartText, contains('enrolled: true'));
+
+      final redactedJsonText = redactText(
+        '{"recovery_codes": ["code-1", "code-2"], "enrolled": true}',
+      );
+      expect(redactedJsonText, isNot(contains('code-1')));
+      expect(redactedJsonText, isNot(contains('code-2')));
+      expect(redactedJsonText, contains('"enrolled": true'));
+    });
   });
 }

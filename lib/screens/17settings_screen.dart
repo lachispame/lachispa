@@ -10,6 +10,7 @@ import '../widgets/app_header.dart';
 import '7ln_address_screen.dart';
 import '16currency_settings_screen.dart';
 import '18language_selection_screen.dart';
+import '19two_factor_settings_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -114,6 +115,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           title: AppLocalizations.of(context)!.theme_selector_title,
                           subtitle: _themeLabel(context, themeProvider.current),
                           onTap: () => _showThemeSelector(themeProvider),
+                        );
+                      },
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Two-Factor Authentication
+                    _buildSettingsItem(
+                      t: t,
+                      icon: Icons.security,
+                      iconColor: t.accentSolid,
+                      title: AppLocalizations.of(context)!.two_factor_title,
+                      subtitle: AppLocalizations.of(context)!
+                          .two_factor_settings_subtitle,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                const TwoFactorSettingsScreen(),
+                          ),
                         );
                       },
                     ),

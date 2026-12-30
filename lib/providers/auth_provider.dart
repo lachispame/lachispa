@@ -6,7 +6,21 @@ import '../services/auth_service.dart';
 import '../providers/server_provider.dart';
 
 export '../services/auth_service.dart'
-    show LoginFailureReason, RecoveryAckResult, SessionEndReason, TwoFactorSetup;
+    show
+        LoginFailureReason,
+        RecoveryAckResult,
+        SessionEndReason,
+        TwoFactorConfirmOutcome,
+        TwoFactorConfirmResult,
+        TwoFactorDisableOutcome,
+        TwoFactorDisableResult,
+        TwoFactorRecoveryCodesOutcome,
+        TwoFactorRecoveryCodesResult,
+        TwoFactorSetup,
+        TwoFactorSetupResult,
+        TwoFactorStatus,
+        TwoFactorStatusOutcome,
+        TwoFactorStatusResult;
 
 class AuthProvider with ChangeNotifier {
   final AuthService _authService;
@@ -21,6 +35,8 @@ class AuthProvider with ChangeNotifier {
   LoginFailureReason? _failureReason;
   SessionData? _sessionData;
   SessionEndReason? _sessionEndReason;
+  int _sessionGeneration = 0;
+  bool _hasUnpersistedSessionToken = false;
 
   // Pending two-factor login state.
   String? _twoFactorChallenge;
@@ -48,6 +64,7 @@ class AuthProvider with ChangeNotifier {
   TwoFactorSetup? get twoFactorSetup => _twoFactorSetup;
   int? get activeTwoFactorAttemptId => _activeTwoFactorAttemptId;
   SessionData? get sessionData => _sessionData;
+  bool get hasUnpersistedSessionToken => _hasUnpersistedSessionToken;
   String? get currentUser => _sessionData?.username;
   String? get currentServer => _sessionData?.serverUrl;
   
@@ -70,9 +87,13 @@ class AuthProvider with ChangeNotifier {
           print('[AUTH_PROVIDER] Session rejected by server: ${validation.endReason}');
           _sessionEndReason = validation.endReason;
           await _authService.logout();
+          _sessionGeneration++;
+          _hasUnpersistedSessionToken = false;
           _sessionData = null;
           _isLoggedIn = false;
         } else if (validation.isValid) {
+          _sessionGeneration++;
+          _hasUnpersistedSessionToken = false;
           _sessionData = session;
           _isLoggedIn = true;
           if (kDebugMode) {
@@ -80,6 +101,8 @@ class AuthProvider with ChangeNotifier {
           }
         } else {
           // Unreachable: keep the session instead of logging the user out.
+          _sessionGeneration++;
+          _hasUnpersistedSessionToken = false;
           _sessionData = session;
           _isLoggedIn = true;
           if (kDebugMode) {
@@ -94,6 +117,8 @@ class AuthProvider with ChangeNotifier {
       _errorMessage = 'Error initializing session';
       // Clear potentially corrupted session
       await _authService.logout();
+      _sessionGeneration++;
+      _hasUnpersistedSessionToken = false;
       _sessionData = null;
       _isLoggedIn = false;
     } finally {
@@ -130,6 +155,8 @@ class AuthProvider with ChangeNotifier {
           username: result.username!,
         );
         
+        _sessionGeneration++;
+        _hasUnpersistedSessionToken = false;
         _sessionData = SessionData(
           token: result.token!,
           userId: result.userId!,
@@ -174,6 +201,8 @@ class AuthProvider with ChangeNotifier {
     
     try {
       await _authService.logout();
+      _sessionGeneration++;
+      _hasUnpersistedSessionToken = false;
       _sessionData = null;
       _isLoggedIn = false;
       _sessionEndReason = null;
@@ -231,6 +260,8 @@ class AuthProvider with ChangeNotifier {
           username: result.username!,
         );
         
+        _sessionGeneration++;
+        _hasUnpersistedSessionToken = false;
         _sessionData = SessionData(
           token: result.token!,
           userId: result.userId!,
@@ -413,6 +444,8 @@ class AuthProvider with ChangeNotifier {
           serverUrl: result.serverUrl!,
           username: result.username!,
         );
+        _sessionGeneration++;
+        _hasUnpersistedSessionToken = false;
         _sessionData = SessionData(
           token: result.token!,
           userId: result.userId!,
@@ -482,11 +515,310 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  bool _isSameActiveSession(
+    SessionData expectedSession,
+    int expectedGeneration,
+  ) {
+    final current = _sessionData;
+    return _sessionGeneration == expectedGeneration &&
+        current != null &&
+        current.username == expectedSession.username &&
+        current.serverUrl == expectedSession.serverUrl;
+  }
+
+  /// Replaces the active session token in memory and secure storage without
+  /// touching wallet keys or unrelated local preferences.
+  ///
+  /// Bound to [expectedSession] and [expectedGeneration] so a delayed response
+  /// completing after logout or account switch cannot overwrite a newer
+  /// session. Retains the rotated token in memory even if secure storage
+  /// fails, marking [hasUnpersistedSessionToken] so callers can retry
+  /// persistence without repeating the server mutation.
+  Future<bool> _replaceSessionToken(
+    String newToken, {
+    required SessionData expectedSession,
+    required int expectedGeneration,
+  }) async {
+    if (!_isSameActiveSession(expectedSession, expectedGeneration)) {
+      return false;
+    }
+
+    final updated = SessionData(
+      token: newToken,
+      userId: expectedSession.userId,
+      serverUrl: expectedSession.serverUrl,
+      username: expectedSession.username,
+      loginTime: DateTime.now(),
+    );
+    _sessionData = updated;
+    notifyListeners();
+
+    try {
+      await _authService.saveSession(
+        token: updated.token,
+        userId: updated.userId,
+        serverUrl: updated.serverUrl,
+        username: updated.username,
+      );
+      if (!_isSameActiveSession(expectedSession, expectedGeneration)) {
+        // Another account logged in (or user logged out) while the write was
+        // in flight; restore storage to match the current active state.
+        await _reconcileStorageWithCurrentSession();
+        return false;
+      }
+      _hasUnpersistedSessionToken = false;
+      return true;
+    } catch (e) {
+      if (_isSameActiveSession(expectedSession, expectedGeneration)) {
+        _hasUnpersistedSessionToken = true;
+        notifyListeners();
+      }
+      if (kDebugMode) {
+        print('[AUTH_PROVIDER] Failed to persist rotated session token: $e');
+      }
+      return true;
+    }
+  }
+
+  Future<void> _reconcileStorageWithCurrentSession() async {
+    final current = _sessionData;
+    try {
+      if (current == null) {
+        await _authService.logout();
+      } else {
+        await _authService.saveSession(
+          token: current.token,
+          userId: current.userId,
+          serverUrl: current.serverUrl,
+          username: current.username,
+        );
+      }
+    } catch (_) {}
+  }
+
+  /// Retries persisting the in-memory session token after a storage failure
+  /// without repeating any completed server mutation.
+  Future<bool> retryPersistSession() async {
+    final session = _sessionData;
+    final generation = _sessionGeneration;
+    if (session == null) return false;
+    try {
+      await _authService.saveSession(
+        token: session.token,
+        userId: session.userId,
+        serverUrl: session.serverUrl,
+        username: session.username,
+      );
+      if (!_isSameActiveSession(session, generation)) {
+        await _reconcileStorageWithCurrentSession();
+        return false;
+      }
+      _hasUnpersistedSessionToken = false;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Fetches the 2FA status for the current authenticated session.
+  Future<TwoFactorStatusResult> fetchTwoFactorStatus() async {
+    final session = _sessionData;
+    if (session == null) {
+      return const TwoFactorStatusResult.authRejected(null);
+    }
+    return _authService.getTwoFactorStatus(session.token, session.serverUrl);
+  }
+
+  /// Refreshes the authenticated session's `auth_time` (and `mfa_time` when
+  /// [totpCode] is supplied) so LNbits accepts sensitive 2FA changes without
+  /// logging the user out.
+  ///
+  /// Never clears the active session on wrong password, wrong code, or network
+  /// errors.
+  Future<ReauthResult> reauthenticateForSecurity({
+    required String password,
+    String? totpCode,
+  }) async {
+    final session = _sessionData;
+    final generation = _sessionGeneration;
+    if (session == null) {
+      return const ReauthResult.failed();
+    }
+
+    final loginResult = await _authService.login(
+      serverUrl: session.serverUrl,
+      username: session.username,
+      password: password,
+    );
+
+    if (!_isSameActiveSession(session, generation)) {
+      return const ReauthResult.failed();
+    }
+
+    if (loginResult.isSuccess && loginResult.token != null) {
+      final applied = await _replaceSessionToken(
+        loginResult.token!,
+        expectedSession: session,
+        expectedGeneration: generation,
+      );
+      return applied
+          ? const ReauthResult.success()
+          : const ReauthResult.failed();
+    }
+
+    if (loginResult.requiresTwoFactor && loginResult.challengeToken != null) {
+      final code = totpCode?.trim() ?? '';
+      if (code.isEmpty) {
+        return const ReauthResult.twoFactorCodeRequired();
+      }
+      final verifyResult = await _authService.verifyTwoFactor(
+        challengeToken: loginResult.challengeToken!,
+        serverUrl: session.serverUrl,
+        username: session.username,
+        code: code,
+        enroll: false,
+      );
+      if (!_isSameActiveSession(session, generation)) {
+        return const ReauthResult.failed();
+      }
+      if (verifyResult.isSuccess && verifyResult.token != null) {
+        final applied = await _replaceSessionToken(
+          verifyResult.token!,
+          expectedSession: session,
+          expectedGeneration: generation,
+        );
+        return applied
+            ? const ReauthResult.success()
+            : const ReauthResult.failed();
+      }
+      if (verifyResult.failureReason ==
+          LoginFailureReason.twoFactorInvalidCode) {
+        return const ReauthResult.invalidTwoFactorCode();
+      }
+      return ReauthResult.failed(apiError: verifyResult.apiError);
+    }
+
+    if (loginResult.apiError?.kind == ApiErrorKind.unauthenticated) {
+      return const ReauthResult.invalidPassword();
+    }
+    return ReauthResult.failed(apiError: loginResult.apiError);
+  }
+
+  /// Starts voluntary TOTP enrollment for the current authenticated session.
+  Future<TwoFactorSetupResult> startAuthenticatedTwoFactorSetup() async {
+    final session = _sessionData;
+    if (session == null) {
+      return const TwoFactorSetupResult.expired();
+    }
+    return _authService.beginAuthenticatedTwoFactorSetup(
+      session.token,
+      session.serverUrl,
+    );
+  }
+
+  /// Confirms voluntary TOTP enrollment and persists the rotated JWT returned
+  /// by LNbits immediately so the current session stays valid.
+  Future<TwoFactorConfirmResult> confirmAuthenticatedTwoFactor(
+    String code,
+  ) async {
+    final session = _sessionData;
+    final generation = _sessionGeneration;
+    if (session == null) {
+      return const TwoFactorConfirmResult.failed(null);
+    }
+    final result = await _authService.confirmAuthenticatedTwoFactor(
+      token: session.token,
+      serverUrl: session.serverUrl,
+      code: code,
+    );
+    if (result.outcome == TwoFactorConfirmOutcome.success &&
+        result.token != null) {
+      final applied = await _replaceSessionToken(
+        result.token!,
+        expectedSession: session,
+        expectedGeneration: generation,
+      );
+      if (!applied) {
+        return const TwoFactorConfirmResult.failed(null);
+      }
+    }
+    return result;
+  }
+
+  /// Regenerates 10 recovery codes for the current authenticated session.
+  Future<TwoFactorRecoveryCodesResult> regenerateTwoFactorRecoveryCodes() async {
+    final session = _sessionData;
+    if (session == null) {
+      return const TwoFactorRecoveryCodesResult.authRejected(null);
+    }
+    return _authService.regenerateTwoFactorRecoveryCodes(
+      session.token,
+      session.serverUrl,
+    );
+  }
+
+  /// Disables 2FA and persists the rotated JWT returned by LNbits immediately.
+  Future<TwoFactorDisableResult> disableTwoFactor() async {
+    final session = _sessionData;
+    final generation = _sessionGeneration;
+    if (session == null) {
+      return const TwoFactorDisableResult.authRejected(null);
+    }
+    final result = await _authService.disableTwoFactor(
+      session.token,
+      session.serverUrl,
+    );
+    if (result.outcome == TwoFactorDisableOutcome.success &&
+        result.token != null) {
+      final applied = await _replaceSessionToken(
+        result.token!,
+        expectedSession: session,
+        expectedGeneration: generation,
+      );
+      if (!applied) {
+        return const TwoFactorDisableResult.failed(null);
+      }
+    }
+    return result;
+  }
+
   void _clearError() {
     _errorMessage = null;
     _apiError = null;
     _failureReason = null;
   }
+}
+
+enum ReauthOutcome {
+  success,
+  invalidPassword,
+  twoFactorCodeRequired,
+  invalidTwoFactorCode,
+  failed,
+}
+
+class ReauthResult {
+  final ReauthOutcome outcome;
+  final ApiError? apiError;
+
+  const ReauthResult.success()
+      : outcome = ReauthOutcome.success,
+        apiError = null;
+
+  const ReauthResult.invalidPassword()
+      : outcome = ReauthOutcome.invalidPassword,
+        apiError = null;
+
+  const ReauthResult.twoFactorCodeRequired()
+      : outcome = ReauthOutcome.twoFactorCodeRequired,
+        apiError = null;
+
+  const ReauthResult.invalidTwoFactorCode()
+      : outcome = ReauthOutcome.invalidTwoFactorCode,
+        apiError = null;
+
+  const ReauthResult.failed({this.apiError}) : outcome = ReauthOutcome.failed;
 }
 
 /// Factory for creating AuthProvider with proper dependency injection

@@ -393,4 +393,293 @@ void main() {
       expect(result, RecoveryAckResult.failed);
     });
   });
+
+  group('AuthService.getTwoFactorStatus', () {
+    test('parses 200 status payload', () async {
+      final fixture = _authServiceWith(200, {
+        'available': true,
+        'mandatory': false,
+        'enrolled': true,
+        'challenge': false,
+        'recovery_remaining': 8,
+        'recovery_saved': true,
+        'verification_required': true,
+      });
+
+      final result = await fixture.service.getTwoFactorStatus(
+        'session-jwt',
+        'https://lnbits.test',
+      );
+
+      expect(result.outcome, TwoFactorStatusOutcome.loaded);
+      expect(result.status!.available, isTrue);
+      expect(result.status!.mandatory, isFalse);
+      expect(result.status!.enrolled, isTrue);
+      expect(result.status!.recoveryRemaining, 8);
+      expect(result.status!.recoverySaved, isTrue);
+      expect(result.status!.verificationRequired, isTrue);
+      expect(
+        fixture.adapter.requests.single.headers['Authorization'],
+        'Bearer session-jwt',
+      );
+    });
+
+    test('returns unsupported on 404 (LNbits 1.6.x)', () async {
+      final fixture = _authServiceWith(404, {'detail': 'Not Found'});
+
+      final result = await fixture.service.getTwoFactorStatus(
+        'session-jwt',
+        'https://lnbits.test',
+      );
+
+      expect(result.outcome, TwoFactorStatusOutcome.unsupported);
+    });
+
+    test('returns authRejected on 401', () async {
+      final fixture = _authServiceWith(401, {'detail': 'Please log in again.'});
+
+      final result = await fixture.service.getTwoFactorStatus(
+        'session-jwt',
+        'https://lnbits.test',
+      );
+
+      expect(result.outcome, TwoFactorStatusOutcome.authRejected);
+    });
+  });
+
+  group('AuthService.beginAuthenticatedTwoFactorSetup', () {
+    test('returns setup on 200', () async {
+      final fixture = _authServiceWith(200, {
+        'secret': 'JBSWY3DPEHPK3PXP',
+        'uri': 'otpauth://totp/LNbits:alice?secret=JBSWY3DPEHPK3PXP',
+      });
+
+      final result = await fixture.service.beginAuthenticatedTwoFactorSetup(
+        'fresh-jwt',
+        'https://lnbits.test',
+      );
+
+      expect(result.setup, isNotNull);
+      expect(result.setup!.secret, 'JBSWY3DPEHPK3PXP');
+      expect(result.recentLoginRequired, isFalse);
+    });
+
+    test('returns recentLoginRequired on 401 with token-expired header',
+        () async {
+      final fixture = _authServiceWith(
+        401,
+        {'detail': 'Please log in again before changing account security.'},
+        headers: {
+          'token-expired': ['true'],
+        },
+      );
+
+      final result = await fixture.service.beginAuthenticatedTwoFactorSetup(
+        'stale-jwt',
+        'https://lnbits.test',
+      );
+
+      expect(result.recentLoginRequired, isTrue);
+      expect(result.setup, isNull);
+    });
+
+    test('returns alreadyEnrolled on 409', () async {
+      final fixture = _authServiceWith(
+        409,
+        {'detail': 'An authenticator is already enrolled.'},
+      );
+
+      final result = await fixture.service.beginAuthenticatedTwoFactorSetup(
+        'fresh-jwt',
+        'https://lnbits.test',
+      );
+
+      expect(result.alreadyEnrolled, isTrue);
+    });
+
+    test('returns disabled on 403 when 2FA is disabled', () async {
+      final fixture = _authServiceWith(
+        403,
+        {'detail': 'Two factor authentication is disabled.'},
+      );
+
+      final result = await fixture.service.beginAuthenticatedTwoFactorSetup(
+        'fresh-jwt',
+        'https://lnbits.test',
+      );
+
+      expect(result.disabled, isTrue);
+    });
+  });
+
+  group('AuthService.confirmAuthenticatedTwoFactor', () {
+    test('returns rotated access_token and recovery codes on 200', () async {
+      final fixture = _authServiceWith(200, {
+        'access_token': 'rotated-jwt',
+        'token_type': 'bearer',
+        'recovery_codes': ['code-1', 'code-2'],
+      });
+
+      final result = await fixture.service.confirmAuthenticatedTwoFactor(
+        token: 'fresh-jwt',
+        serverUrl: 'https://lnbits.test',
+        code: '123456',
+      );
+
+      expect(result.outcome, TwoFactorConfirmOutcome.success);
+      expect(result.token, 'rotated-jwt');
+      expect(result.recoveryCodes, ['code-1', 'code-2']);
+    });
+
+    test('returns noToken when 200 response omits access_token', () async {
+      final fixture = _authServiceWith(200, {'recovery_codes': ['code-1']});
+
+      final result = await fixture.service.confirmAuthenticatedTwoFactor(
+        token: 'fresh-jwt',
+        serverUrl: 'https://lnbits.test',
+        code: '123456',
+      );
+
+      expect(result.outcome, TwoFactorConfirmOutcome.noToken);
+    });
+
+    test('distinguishes invalid code from recentLoginRequired on 401',
+        () async {
+      final invalidFixture = _authServiceWith(
+        401,
+        {'detail': 'Invalid or already used code.'},
+      );
+      final invalidResult =
+          await invalidFixture.service.confirmAuthenticatedTwoFactor(
+        token: 'fresh-jwt',
+        serverUrl: 'https://lnbits.test',
+        code: '000000',
+      );
+      expect(invalidResult.outcome, TwoFactorConfirmOutcome.invalidCode);
+
+      final expiredFixture = _authServiceWith(
+        401,
+        {'detail': 'Please log in again before changing account security.'},
+        headers: {
+          'token-expired': ['true'],
+        },
+      );
+      final expiredResult =
+          await expiredFixture.service.confirmAuthenticatedTwoFactor(
+        token: 'stale-jwt',
+        serverUrl: 'https://lnbits.test',
+        code: '123456',
+      );
+      expect(
+        expiredResult.outcome,
+        TwoFactorConfirmOutcome.recentLoginRequired,
+      );
+
+      final securityChangedFixture = _authServiceWith(
+        401,
+        {'detail': 'Account security changed. Please log in again.'},
+      );
+      final securityChangedResult =
+          await securityChangedFixture.service.confirmAuthenticatedTwoFactor(
+        token: 'stale-jwt',
+        serverUrl: 'https://lnbits.test',
+        code: '123456',
+      );
+      expect(
+        securityChangedResult.outcome,
+        TwoFactorConfirmOutcome.sessionExpired,
+      );
+    });
+
+    test('returns rateLimited on 429', () async {
+      final fixture = _authServiceWith(
+        429,
+        {'detail': 'Too many codes. Try again later.'},
+      );
+
+      final result = await fixture.service.confirmAuthenticatedTwoFactor(
+        token: 'fresh-jwt',
+        serverUrl: 'https://lnbits.test',
+        code: '123456',
+      );
+
+      expect(result.outcome, TwoFactorConfirmOutcome.rateLimited);
+    });
+  });
+
+  group('AuthService.regenerateTwoFactorRecoveryCodes', () {
+    test('returns recovery codes on 200', () async {
+      final fixture = _authServiceWith(200, {
+        'recovery_codes': ['new-1', 'new-2'],
+      });
+
+      final result = await fixture.service.regenerateTwoFactorRecoveryCodes(
+        'fresh-jwt',
+        'https://lnbits.test',
+      );
+
+      expect(result.outcome, TwoFactorRecoveryCodesOutcome.success);
+      expect(result.recoveryCodes, ['new-1', 'new-2']);
+    });
+
+    test('returns recentLoginRequired on 401 fresh verification error',
+        () async {
+      final fixture = _authServiceWith(
+        401,
+        {'detail': 'Fresh two factor verification required.'},
+      );
+
+      final result = await fixture.service.regenerateTwoFactorRecoveryCodes(
+        'stale-jwt',
+        'https://lnbits.test',
+      );
+
+      expect(
+        result.outcome,
+        TwoFactorRecoveryCodesOutcome.recentLoginRequired,
+      );
+    });
+  });
+
+  group('AuthService.disableTwoFactor', () {
+    test('returns rotated access_token on 200', () async {
+      final fixture = _authServiceWith(200, {
+        'access_token': 'post-disable-jwt',
+        'token_type': 'bearer',
+      });
+
+      final result = await fixture.service.disableTwoFactor(
+        'fresh-jwt',
+        'https://lnbits.test',
+      );
+
+      expect(result.outcome, TwoFactorDisableOutcome.success);
+      expect(result.token, 'post-disable-jwt');
+    });
+
+    test('returns mandatory on 403', () async {
+      final fixture = _authServiceWith(
+        403,
+        {'detail': 'Two factor authentication is mandatory.'},
+      );
+
+      final result = await fixture.service.disableTwoFactor(
+        'fresh-jwt',
+        'https://lnbits.test',
+      );
+
+      expect(result.outcome, TwoFactorDisableOutcome.mandatory);
+    });
+
+    test('returns noToken when 200 omits access_token', () async {
+      final fixture = _authServiceWith(200, {'status': 'ok'});
+
+      final result = await fixture.service.disableTwoFactor(
+        'fresh-jwt',
+        'https://lnbits.test',
+      );
+
+      expect(result.outcome, TwoFactorDisableOutcome.noToken);
+    });
+  });
 }

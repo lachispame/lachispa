@@ -141,9 +141,20 @@ class _LaChispaAppState extends State<LaChispaApp> {
           update: (_, serverProvider, previous) => LNAddressService(serverProvider.selectedServer),
         ),
         
-        ChangeNotifierProxyProvider<WalletService, WalletProvider>(
+        ChangeNotifierProxyProvider2<WalletService, AuthProvider, WalletProvider>(
           create: (context) => WalletProvider(context.read<WalletService>()),
-          update: (_, walletService, previous) => previous ?? WalletProvider(walletService),
+          update: (_, walletService, authProvider, previous) {
+            final provider = previous ?? WalletProvider(walletService);
+            final session = authProvider.sessionData;
+            if (session != null) {
+              provider.updateSessionToken(
+                serverUrl: session.serverUrl,
+                authToken: session.token,
+                username: session.username,
+              );
+            }
+            return provider;
+          },
         ),
         ChangeNotifierProxyProvider2<LNAddressService, ServerProvider, LNAddressProvider>(
           create: (context) {
