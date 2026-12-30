@@ -1171,15 +1171,15 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: t.outline),
+                  borderSide: BorderSide(color: t.outlineStrong, width: 1.2),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: t.outline),
+                  borderSide: BorderSide(color: t.outlineStrong, width: 1.2),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: t.accentSolid),
+                  borderSide: BorderSide(color: t.accentSolid, width: 1.8),
                 ),
               ),
               validator: (value) {
@@ -1336,6 +1336,8 @@ class _ReauthDialogState extends State<_ReauthDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = context.tokens;
+    final dialogInputFill =
+        t.inputFill == t.dialogBackground ? t.scaffoldBase : t.inputFill;
 
     return PopScope(
       canPop: !_isSubmitting,
@@ -1374,18 +1376,21 @@ class _ReauthDialogState extends State<_ReauthDialog> {
                       labelText: l10n.password_label,
                       labelStyle: TextStyle(color: t.textSecondary),
                       filled: true,
-                      fillColor: t.inputFill,
+                      fillColor: dialogInputFill,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: t.outline),
+                        borderSide:
+                            BorderSide(color: t.outlineStrong, width: 1.2),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: t.outline),
+                        borderSide:
+                            BorderSide(color: t.outlineStrong, width: 1.2),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: t.accentSolid),
+                        borderSide:
+                            BorderSide(color: t.accentSolid, width: 1.8),
                       ),
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -1439,19 +1444,22 @@ class _ReauthDialogState extends State<_ReauthDialog> {
                         ),
                         labelStyle: TextStyle(color: t.textSecondary),
                         filled: true,
-                        fillColor: t.inputFill,
+                        fillColor: dialogInputFill,
                         counterText: '',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: t.outline),
+                          borderSide:
+                              BorderSide(color: t.outlineStrong, width: 1.2),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: t.outline),
+                          borderSide:
+                              BorderSide(color: t.outlineStrong, width: 1.2),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: t.accentSolid),
+                          borderSide:
+                              BorderSide(color: t.accentSolid, width: 1.8),
                         ),
                       ),
                       validator: (value) {
