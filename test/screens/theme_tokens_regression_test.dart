@@ -131,4 +131,46 @@ void main() {
       );
     }
   });
+
+  group('Light theme input and dialog contrast regression (#193)', () {
+    double contrastRatio(Color a, Color b) {
+      final l1 = a.computeLuminance();
+      final l2 = b.computeLuminance();
+      final lighter = l1 > l2 ? l1 : l2;
+      final darker = l1 > l2 ? l2 : l1;
+      return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    test('inputFill is visually distinct from dialogBackground and surface', () {
+      expect(lightTokens.inputFill, isNot(equals(lightTokens.dialogBackground)));
+      expect(lightTokens.inputFill, isNot(equals(lightTokens.surface)));
+    });
+
+    test('text and outline tokens meet contrast targets in light theme', () {
+      expect(
+        contrastRatio(lightTokens.textPrimary, lightTokens.inputFill),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrastRatio(lightTokens.textSecondary, lightTokens.inputFill),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrastRatio(lightTokens.textSecondary, lightTokens.dialogBackground),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrastRatio(lightTokens.textTertiary, lightTokens.surface),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrastRatio(lightTokens.outline, lightTokens.surface),
+        greaterThanOrEqualTo(1.5),
+      );
+      expect(
+        contrastRatio(lightTokens.outlineStrong, lightTokens.inputFill),
+        greaterThanOrEqualTo(2.0),
+      );
+    });
+  });
 }

@@ -76,11 +76,11 @@ const AppTokens lightTokens = AppTokens(
   ),
   scaffoldBase: Color(0xFFF7F7F5),
   surface: Color(0xFFFFFFFF),
-  outline: Color(0xFFE5E5E0),
-  outlineStrong: Color(0xFFD1D1CC),
+  outline: Color(0xFFCECEC7),
+  outlineStrong: Color(0xFFA8A8A0),
   textPrimary: Color(0xFF0D0D0D),
-  textSecondary: Color(0xFF6B6B6B),
-  textTertiary: Color(0xFF9A9A9A),
+  textSecondary: Color(0xFF595959),
+  textTertiary: Color(0xFF737373),
   textAccent: Color(0xFF3B4FE0),
   // Light theme renders accents as flat solids — same color repeated so the
   // shared accentGradient API still works without showing a gradient.
@@ -99,7 +99,7 @@ const AppTokens lightTokens = AppTokens(
   statusWarningSoft: Color(0xFFFED7AA),
   ctaShadow: Color(0x140D0D0D),          // ink @ 0.08
   dialogBackground: Color(0xFFFFFFFF),
-  inputFill: Color(0xFFFFFFFF),
+  inputFill: Color(0xFFEFEFEB),
 );
 
 ThemeData lightTheme() {
