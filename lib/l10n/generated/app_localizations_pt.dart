@@ -601,6 +601,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get payment_result_receipt_caption => 'Comprovante de pagamento';
 
   @override
+  String get payment_error_network =>
+      'Erro de ligação. Verifique o seu histórico antes de tentar novamente.';
+
+  @override
+  String get payment_error_timeout =>
+      'Tempo limite excedido. Verifique o seu histórico antes de tentar novamente.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Erro desconhecido ($code)';
   }
@@ -1256,23 +1264,39 @@ class AppLocalizationsPt extends AppLocalizations {
   String get history_now_label => 'Agora';
 
   @override
-  String get history_date_label => 'Data';
+  String get history_today_header => 'Hoje';
 
   @override
-  String get history_description_label => 'Descrição';
+  String get history_yesterday_header => 'Ontem';
 
   @override
-  String get history_hash_label => 'Hash';
+  String get recent_activity_title => 'Atividade recente';
 
   @override
-  String get history_fee_label => 'Taxa';
+  String get recent_activity_empty => 'Ainda não há transações recentes';
 
   @override
-  String get history_original_rate_label => 'Taxa original';
+  String get recent_activity_error =>
+      'Não foi possível carregar a atividade recente';
 
   @override
-  String get history_wallet_amount_label => 'Valor na carteira';
+  String get retry_button => 'Tentar novamente';
 
   @override
-  String get history_wallet_rate_label => 'Taxa da carteira';
+  String get transaction_detail_date => 'Data';
+
+  @override
+  String get transaction_detail_original_amount => 'Valor original';
+
+  @override
+  String get transaction_detail_original_rate => 'Taxa original';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Valor na carteira';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Taxa da carteira';
+
+  @override
+  String get transaction_detail_fee => 'Comissão';
 }

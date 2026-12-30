@@ -24,7 +24,7 @@ void main() {
         'payment_hash': 'h2',
         'wallet_id': 'w1',
         'amount': 10000000, // 10,000 sats
-        'memo': '10.50 USD - Coffee',
+        'memo': '10.50 USD',
         'time': 1700000000.5,
         'pending': false,
       });
@@ -45,6 +45,49 @@ void main() {
 
       expect(tx.originalFiatCurrency, isNull);
       expect(tx.originalFiatAmount, isNull);
+    });
+
+    test('ignores number + uppercase word in free-text memos', () {
+      for (final memo in [
+        'Pedido 42 ABC',
+        'Top 10 USA',
+        'Factura 2026 INV pagada',
+        '10.50 USD - Coffee',
+      ]) {
+        final tx = TransactionInfo.fromJson({
+          'payment_hash': 'h4',
+          'wallet_id': 'w1',
+          'amount': 5000000,
+          'memo': memo,
+          'time': 1700000000,
+          'pending': false,
+        });
+
+        expect(tx.originalFiatCurrency, isNull, reason: memo);
+        expect(tx.originalFiatAmount, isNull, reason: memo);
+      }
+    });
+
+    test('prefers extra.fiat_* over the memo', () {
+      final tx = TransactionInfo.fromJson({
+        'payment_hash': 'h5',
+        'wallet_id': 'w1',
+        'amount': -50000000,
+        'memo': 'Gracias',
+        'time': 1700000000,
+        'pending': false,
+        'extra': {
+          'comment': 'Gracias',
+          'fiat_currency': 'CUP',
+          'fiat_amount': 25.0,
+          'fiat_rate': 2000.0,
+        },
+      });
+
+      expect(tx.originalFiatCurrency, 'CUP');
+      expect(tx.originalFiatAmount, 25.0);
+      expect(tx.originalFiatRate, 2000.0);
+      expect(tx.comment, 'Gracias');
     });
   });
 }

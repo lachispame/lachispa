@@ -79,3 +79,8 @@ style.md
 test_app/
 libviejo/
 docs/lnbits*
+
+# Web smoke test (Playwright)
+test/web/smoke/node_modules/
+!test/web/smoke/package.json
+!test/web/smoke/package-lock.json

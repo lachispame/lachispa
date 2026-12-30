@@ -1212,6 +1212,18 @@ abstract class AppLocalizations {
   /// **'Comprobante de pago'**
   String get payment_result_receipt_caption;
 
+  /// No description provided for @payment_error_network.
+  ///
+  /// In es, this message translates to:
+  /// **'Error de conexión. Revisa tu historial antes de reintentar.'**
+  String get payment_error_network;
+
+  /// No description provided for @payment_error_timeout.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempo de espera agotado. Revisa tu historial antes de reintentar.'**
+  String get payment_error_timeout;
+
   /// No description provided for @payment_error_unknown.
   ///
   /// In es, this message translates to:
@@ -2322,59 +2334,89 @@ abstract class AppLocalizations {
   /// **'Error al cargar la imagen'**
   String get error_loading_image;
 
-  /// No description provided for @history_then_label.
+  /// Etiqueta del valor fiat al momento de la transacción
   ///
   /// In es, this message translates to:
   /// **'Entonces'**
   String get history_then_label;
 
-  /// No description provided for @history_now_label.
+  /// Etiqueta del valor fiat actual de la transacción
   ///
   /// In es, this message translates to:
   /// **'Ahora'**
   String get history_now_label;
 
-  /// No description provided for @history_date_label.
+  /// Encabezado de sección en el historial para las transacciones de hoy
+  ///
+  /// In es, this message translates to:
+  /// **'Hoy'**
+  String get history_today_header;
+
+  /// Encabezado de sección en el historial para las transacciones de ayer
+  ///
+  /// In es, this message translates to:
+  /// **'Ayer'**
+  String get history_yesterday_header;
+
+  /// Title of the recent activity preview section on Home
+  ///
+  /// In es, this message translates to:
+  /// **'Actividad reciente'**
+  String get recent_activity_title;
+
+  /// Empty state for the recent activity preview
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay transacciones recientes'**
+  String get recent_activity_empty;
+
+  /// Error state for the recent activity preview
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar la actividad reciente'**
+  String get recent_activity_error;
+
+  /// Generic retry action
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get retry_button;
+
+  /// Label for the transaction date in the detail sheet
   ///
   /// In es, this message translates to:
   /// **'Fecha'**
-  String get history_date_label;
+  String get transaction_detail_date;
 
-  /// No description provided for @history_description_label.
+  /// Label for the original fiat amount in the detail sheet
   ///
   /// In es, this message translates to:
-  /// **'Descripción'**
-  String get history_description_label;
+  /// **'Monto original'**
+  String get transaction_detail_original_amount;
 
-  /// No description provided for @history_hash_label.
+  /// Label for the original fiat rate in the detail sheet
   ///
   /// In es, this message translates to:
-  /// **'Hash'**
-  String get history_hash_label;
+  /// **'Tasa original'**
+  String get transaction_detail_original_rate;
 
-  /// No description provided for @history_fee_label.
+  /// Label for the wallet fiat amount in the detail sheet
+  ///
+  /// In es, this message translates to:
+  /// **'Monto en billetera'**
+  String get transaction_detail_wallet_amount;
+
+  /// Label for the wallet fiat rate in the detail sheet
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa en billetera'**
+  String get transaction_detail_wallet_rate;
+
+  /// Label for the transaction fee in the detail sheet
   ///
   /// In es, this message translates to:
   /// **'Comisión'**
-  String get history_fee_label;
-
-  /// No description provided for @history_original_rate_label.
-  ///
-  /// In es, this message translates to:
-  /// **'Tasa Original'**
-  String get history_original_rate_label;
-
-  /// No description provided for @history_wallet_amount_label.
-  ///
-  /// In es, this message translates to:
-  /// **'Monto en Wallet'**
-  String get history_wallet_amount_label;
-
-  /// No description provided for @history_wallet_rate_label.
-  ///
-  /// In es, this message translates to:
-  /// **'Tasa en Wallet'**
-  String get history_wallet_rate_label;
+  String get transaction_detail_fee;
 }
 
 class _AppLocalizationsDelegate

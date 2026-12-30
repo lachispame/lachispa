@@ -598,6 +598,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get payment_result_receipt_caption => 'Квитанция об оплате';
 
   @override
+  String get payment_error_network =>
+      'Ошибка подключения. Проверьте историю перед повторной попыткой.';
+
+  @override
+  String get payment_error_timeout =>
+      'Превышено время ожидания. Проверьте историю перед повторной попыткой.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Неизвестная ошибка ($code)';
   }
@@ -1243,23 +1251,39 @@ class AppLocalizationsRu extends AppLocalizations {
   String get history_now_label => 'Сейчас';
 
   @override
-  String get history_date_label => 'Дата';
+  String get history_today_header => 'Сегодня';
 
   @override
-  String get history_description_label => 'Описание';
+  String get history_yesterday_header => 'Вчера';
 
   @override
-  String get history_hash_label => 'Хэш';
+  String get recent_activity_title => 'Недавняя активность';
 
   @override
-  String get history_fee_label => 'Комиссия';
+  String get recent_activity_empty => 'Пока нет недавних транзакций';
 
   @override
-  String get history_original_rate_label => 'Оригинальный курс';
+  String get recent_activity_error =>
+      'Не удалось загрузить недавнюю активность';
 
   @override
-  String get history_wallet_amount_label => 'Сумма в кошельке';
+  String get retry_button => 'Повторить';
 
   @override
-  String get history_wallet_rate_label => 'Курс кошелька';
+  String get transaction_detail_date => 'Дата';
+
+  @override
+  String get transaction_detail_original_amount => 'Исходная сумма';
+
+  @override
+  String get transaction_detail_original_rate => 'Исходный курс';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Сумма в кошельке';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Курс в кошельке';
+
+  @override
+  String get transaction_detail_fee => 'Комиссия';
 }

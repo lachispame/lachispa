@@ -601,6 +601,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get payment_result_receipt_caption => 'Comprobante de pago';
 
   @override
+  String get payment_error_network =>
+      'Error de conexión. Revisa tu historial antes de reintentar.';
+
+  @override
+  String get payment_error_timeout =>
+      'Tiempo de espera agotado. Revisa tu historial antes de reintentar.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Error desconocido ($code)';
   }
@@ -1257,23 +1265,38 @@ class AppLocalizationsEs extends AppLocalizations {
   String get history_now_label => 'Ahora';
 
   @override
-  String get history_date_label => 'Fecha';
+  String get history_today_header => 'Hoy';
 
   @override
-  String get history_description_label => 'Descripción';
+  String get history_yesterday_header => 'Ayer';
 
   @override
-  String get history_hash_label => 'Hash';
+  String get recent_activity_title => 'Actividad reciente';
 
   @override
-  String get history_fee_label => 'Comisión';
+  String get recent_activity_empty => 'Aún no hay transacciones recientes';
 
   @override
-  String get history_original_rate_label => 'Tasa Original';
+  String get recent_activity_error => 'No se pudo cargar la actividad reciente';
 
   @override
-  String get history_wallet_amount_label => 'Monto en Wallet';
+  String get retry_button => 'Reintentar';
 
   @override
-  String get history_wallet_rate_label => 'Tasa en Wallet';
+  String get transaction_detail_date => 'Fecha';
+
+  @override
+  String get transaction_detail_original_amount => 'Monto original';
+
+  @override
+  String get transaction_detail_original_rate => 'Tasa original';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Monto en billetera';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Tasa en billetera';
+
+  @override
+  String get transaction_detail_fee => 'Comisión';
 }

@@ -610,6 +610,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get payment_result_receipt_caption => 'Ricevuta di pagamento';
 
   @override
+  String get payment_error_network =>
+      'Errore di connessione. Controlla la cronologia prima di riprovare.';
+
+  @override
+  String get payment_error_timeout =>
+      'Tempo scaduto. Controlla la cronologia prima di riprovare.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Errore sconosciuto ($code)';
   }
@@ -1272,23 +1280,39 @@ class AppLocalizationsIt extends AppLocalizations {
   String get history_now_label => 'Ora';
 
   @override
-  String get history_date_label => 'Data';
+  String get history_today_header => 'Oggi';
 
   @override
-  String get history_description_label => 'Descrizione';
+  String get history_yesterday_header => 'Ieri';
 
   @override
-  String get history_hash_label => 'Hash';
+  String get recent_activity_title => 'Attività recente';
 
   @override
-  String get history_fee_label => 'Commissione';
+  String get recent_activity_empty => 'Ancora nessuna transazione recente';
 
   @override
-  String get history_original_rate_label => 'Tasso originale';
+  String get recent_activity_error =>
+      'Impossibile caricare l\'attività recente';
 
   @override
-  String get history_wallet_amount_label => 'Importo nel portafoglio';
+  String get retry_button => 'Riprova';
 
   @override
-  String get history_wallet_rate_label => 'Tasso del portafoglio';
+  String get transaction_detail_date => 'Data';
+
+  @override
+  String get transaction_detail_original_amount => 'Importo originale';
+
+  @override
+  String get transaction_detail_original_rate => 'Tasso originale';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Importo del portafoglio';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Tasso del portafoglio';
+
+  @override
+  String get transaction_detail_fee => 'Commissione';
 }

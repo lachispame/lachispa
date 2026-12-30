@@ -610,6 +610,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get payment_result_receipt_caption => 'Reçu de paiement';
 
   @override
+  String get payment_error_network =>
+      'Erreur de connexion. Vérifiez votre historique avant de réessayer.';
+
+  @override
+  String get payment_error_timeout =>
+      'Délai d\'attente dépassé. Vérifiez votre historique avant de réessayer.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Erreur inconnue ($code)';
   }
@@ -1272,23 +1280,40 @@ class AppLocalizationsFr extends AppLocalizations {
   String get history_now_label => 'Maintenant';
 
   @override
-  String get history_date_label => 'Date';
+  String get history_today_header => 'Aujourd\'hui';
 
   @override
-  String get history_description_label => 'Description';
+  String get history_yesterday_header => 'Hier';
 
   @override
-  String get history_hash_label => 'Hash';
+  String get recent_activity_title => 'Activité récente';
 
   @override
-  String get history_fee_label => 'Frais';
+  String get recent_activity_empty =>
+      'Aucune transaction récente pour l\'instant';
 
   @override
-  String get history_original_rate_label => 'Taux d\'origine';
+  String get recent_activity_error =>
+      'Impossible de charger l\'activité récente';
 
   @override
-  String get history_wallet_amount_label => 'Montant du portefeuille';
+  String get retry_button => 'Réessayer';
 
   @override
-  String get history_wallet_rate_label => 'Taux du portefeuille';
+  String get transaction_detail_date => 'Date';
+
+  @override
+  String get transaction_detail_original_amount => 'Montant d\'origine';
+
+  @override
+  String get transaction_detail_original_rate => 'Taux d\'origine';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Montant du portefeuille';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Taux du portefeuille';
+
+  @override
+  String get transaction_detail_fee => 'Frais';
 }

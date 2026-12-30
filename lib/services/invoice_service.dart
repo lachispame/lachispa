@@ -132,7 +132,12 @@ class InvoiceService {
       final String effectiveMemo;
       if (originalFiatCurrency != null && originalFiatAmount != null) {
         final fiatSuffix = '${originalFiatAmount.toStringAsFixed(2)} $originalFiatCurrency';
-        if (memo != null && memo.trim().isNotEmpty) {
+        final alreadyFiatMemo = memo != null &&
+            RegExp('^\\d+(?:\\.\\d+)?\\s*${RegExp.escape(originalFiatCurrency)}\$')
+                .hasMatch(memo.trim());
+        if (alreadyFiatMemo) {
+          effectiveMemo = memo.trim();
+        } else if (memo != null && memo.trim().isNotEmpty) {
           effectiveMemo = '$memo | $fiatSuffix';
         } else {
           effectiveMemo = fiatSuffix;
@@ -773,13 +778,23 @@ class InvoiceService {
       final int? amountMsat = amount != null ? amount * 1000 : null;
       final String? trimmedMemo = memo?.trim();
       final bool hasMemo = trimmedMemo != null && trimmedMemo.isNotEmpty;
+      // Fiat metadata uses the same keys LNbits writes for fiat invoices
+      // (read back by TransactionInfo) and is merged with the caller's extra
+      // so keys such as `comment` are kept.
+      final bool hasFiat = originalFiatCurrency != null &&
+          originalFiatAmount != null &&
+          originalFiatAmount > 0;
+      final double? fiatRate = hasFiat
+          ? (originalFiatRate ??
+              (amount != null ? amount / originalFiatAmount : null))
+          : null;
       final Map<String, dynamic> mergedExtra = {
         if (extra != null) ...extra,
-        if (originalFiatCurrency != null)
-          'original_fiat_currency': originalFiatCurrency,
-        if (originalFiatAmount != null)
-          'original_fiat_amount': originalFiatAmount,
-        if (originalFiatRate != null) 'original_fiat_rate': originalFiatRate,
+        if (hasFiat) 'fiat_currency': originalFiatCurrency,
+        if (hasFiat) 'fiat_amount': originalFiatAmount,
+        if (fiatRate != null && fiatRate > 0) 'fiat_rate': fiatRate,
+        if (fiatRate != null && fiatRate > 0)
+          'btc_rate': 100000000 / fiatRate,
       };
       final bool hasExtra = mergedExtra.isNotEmpty;
 
@@ -908,19 +923,6 @@ class InvoiceService {
         ];
       }
 
-      // Build extras with original fiat data if provided
-      final Map<String, dynamic>? extras;
-      if (originalFiatCurrency != null && originalFiatAmount != null && amount != null) {
-        extras = {
-          'fiat_currency': originalFiatCurrency,
-          'fiat_amount': originalFiatAmount,
-          'fiat_rate': amount / originalFiatAmount,
-          'btc_rate': (originalFiatAmount / amount) * 100000000,
-        };
-      } else {
-        extras = null;
-      }
-
       Exception? lastException;
       
       // Try each endpoint until one works
@@ -928,7 +930,6 @@ class InvoiceService {
         final endpoint = endpoints[i];
         final url = endpoint['url'] as String;
         final data = endpoint['data'] as Map<String, dynamic>;
-        if (extras != null) data['extra'] = extras;
         
         try {
           _debugLog('[INVOICE_SERVICE] Trying endpoint $url (${i + 1}/${endpoints.length})');
@@ -962,14 +963,15 @@ class InvoiceService {
             continue;
           }
 
-          // Any other server response (400/401/402/520/...) is definitive —
-          // the server parsed our request and rejected it. Stop retrying.
-          if (e is DioException && e.response != null) {
+          // Any other DioException (server response like 400/401/402/520/...
+          // or transport-level error without response such as timeout or
+          // connectionError) must stop immediately: retrying other paths on
+          // the same server masks timeouts and risks duplicate payment sends.
+          if (e is DioException) {
             throw PaymentError.fromDio(e);
           }
 
-          // Network/timeout/unknown: try the next endpoint.
-          continue;
+          rethrow;
         }
       }
       
@@ -1086,15 +1088,7 @@ class InvoiceService {
       if (originalFiatCurrency != null && originalFiatAmount != null) {
         extras['fiat_currency'] = originalFiatCurrency;
         extras['fiat_amount'] = originalFiatAmount;
-        extras['fiat_rate'] = originalFiatRate;
-      }
-
-      // Embed fiat in description so the memo fallback parser in TransactionInfo can recover it
-      final String effectiveDescription;
-      if (originalFiatCurrency != null && originalFiatAmount != null) {
-        effectiveDescription = 'Payment to $lightningAddress | ${originalFiatAmount!.toStringAsFixed(2)} $originalFiatCurrency';
-      } else {
-        effectiveDescription = 'Payment to $lightningAddress';
+        if (originalFiatRate != null) extras['fiat_rate'] = originalFiatRate;
       }
 
       final response = await _dio.post(

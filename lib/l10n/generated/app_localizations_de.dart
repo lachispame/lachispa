@@ -610,6 +610,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get payment_result_receipt_caption => 'Zahlungsbeleg';
 
   @override
+  String get payment_error_network =>
+      'Verbindungsfehler. Prüfe deinen Verlauf, bevor du es erneut versuchst.';
+
+  @override
+  String get payment_error_timeout =>
+      'Zeitüberschreitung der Anfrage. Prüfe deinen Verlauf, bevor du es erneut versuchst.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Unbekannter Fehler ($code)';
   }
@@ -1270,23 +1278,39 @@ class AppLocalizationsDe extends AppLocalizations {
   String get history_now_label => 'Jetzt';
 
   @override
-  String get history_date_label => 'Datum';
+  String get history_today_header => 'Heute';
 
   @override
-  String get history_description_label => 'Beschreibung';
+  String get history_yesterday_header => 'Gestern';
 
   @override
-  String get history_hash_label => 'Hash';
+  String get recent_activity_title => 'Letzte Aktivität';
 
   @override
-  String get history_fee_label => 'Gebühr';
+  String get recent_activity_empty => 'Noch keine letzten Transaktionen';
 
   @override
-  String get history_original_rate_label => 'Originalkurs';
+  String get recent_activity_error =>
+      'Letzte Aktivität konnte nicht geladen werden';
 
   @override
-  String get history_wallet_amount_label => 'Wallet-Betrag';
+  String get retry_button => 'Erneut versuchen';
 
   @override
-  String get history_wallet_rate_label => 'Wallet-Kurs';
+  String get transaction_detail_date => 'Datum';
+
+  @override
+  String get transaction_detail_original_amount => 'Ursprünglicher Betrag';
+
+  @override
+  String get transaction_detail_original_rate => 'Ursprünglicher Kurs';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Wallet-Betrag';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Wallet-Kurs';
+
+  @override
+  String get transaction_detail_fee => 'Gebühr';
 }

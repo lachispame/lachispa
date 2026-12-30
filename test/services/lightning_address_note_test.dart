@@ -206,6 +206,38 @@ void main() {
     );
 
     test(
+      'sendPayment keeps extra.comment when fiat metadata is attached (#117)',
+      () async {
+        Map<String, dynamic>? postedBody;
+        final adapter = FakeHttpClientAdapter((options) {
+          postedBody = Map<String, dynamic>.from(options.data as Map);
+          return jsonResponse(201, {'payment_hash': 'hashfiat'});
+        });
+
+        final service = InvoiceService(client: _clientWith(adapter));
+        await service.sendPayment(
+          serverUrl: 'https://lnbits.test',
+          adminKey: 'admin-key',
+          bolt11: 'lnbc100n1p3testinvoice0000000000',
+          memo: 'Pago de café',
+          extra: const {'comment': 'Pago de café'},
+          originalFiatCurrency: 'CUP',
+          originalFiatAmount: 25,
+          originalFiatRate: 2000,
+        );
+
+        expect(postedBody!['memo'], 'Pago de café');
+        expect(postedBody!['extra'], {
+          'comment': 'Pago de café',
+          'fiat_currency': 'CUP',
+          'fiat_amount': 25.0,
+          'fiat_rate': 2000.0,
+          'btc_rate': 50000.0,
+        });
+      },
+    );
+
+    test(
       'sendPayment omits memo and extra when not provided or blank',
       () async {
         Map<String, dynamic>? postedBody;

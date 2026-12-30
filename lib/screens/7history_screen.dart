@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import '../core/utils/sats_formatter.dart';
-import 'package:flutter/services.dart';
+import '../core/utils/transaction_day_grouper.dart';
 import 'package:provider/provider.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'dart:async';
-import 'dart:math' as math;
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
+import '../providers/currency_settings_provider.dart';
 import '../models/transaction_info.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
-import '../services/yadio_service.dart';
+import '../widgets/app_header.dart';
+import '../widgets/transaction_detail_sheet.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -20,13 +20,10 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMixin {
-  late AnimationController _glowController;
   late AnimationController _staggerController;
-  late Animation<double> _glowAnimation;
   late Animation<double> _headerAnimation;
   late Animation<double> _listAnimation;
   
-  final YadioService _yadioService = YadioService();
   List<TransactionInfo> _transactions = [];
   bool _isLoading = true;
   bool _hasError = false;
@@ -49,25 +46,11 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
   }
 
   void _setupAnimations() {
-    // Glow animation for title effect
-    _glowController = AnimationController(
-      duration: const Duration(milliseconds: 2000),
-      vsync: this,
-    )..repeat(reverse: true);
-
-    // Staggered animation controller for entrance effects
+    // Staggered animation controller for snappy entrance effects
     _staggerController = AnimationController(
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 260),
       vsync: this,
     );
-
-    _glowAnimation = Tween<double>(
-      begin: 0.3,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _glowController,
-      curve: Curves.easeInOut,
-    ));
 
     // Header animation timing
     _headerAnimation = Tween<double>(
@@ -75,7 +58,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
       end: 1.0,
     ).animate(CurvedAnimation(
       parent: _staggerController,
-      curve: const Interval(0.0, 0.3, curve: Curves.easeOutCubic),
+      curve: const Interval(0.0, 0.5, curve: Curves.easeOutCubic),
     ));
 
     // List animation timing
@@ -84,7 +67,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
       end: 1.0,
     ).animate(CurvedAnimation(
       parent: _staggerController,
-      curve: const Interval(0.2, 0.8, curve: Curves.easeOutCubic),
+      curve: const Interval(0.2, 1.0, curve: Curves.easeOutCubic),
     ));
   }
 
@@ -94,7 +77,6 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
 
   @override
   void dispose() {
-    _glowController.dispose();
     _staggerController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -242,102 +224,33 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
   }
 
   Widget _buildHeader(AppTokens t) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      child: Row(
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              color: t.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: t.outline,
+    return AppHeader(
+      title: AppLocalizations.of(context)!.history_title,
+      trailing: _isLoading
+          ? Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: t.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: t.outline),
               ),
-            ),
-            child: IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: Icon(
-                Icons.arrow_back_ios,
-                color: t.textPrimary,
-                size: 20,
-              ),
-              padding: const EdgeInsets.all(12),
-              constraints: const BoxConstraints(
-                minWidth: 48,
-                minHeight: 48,
-              ),
-            ),
-          ),
-
-          const SizedBox(width: 16),
-
-          Expanded(
-            child: AnimatedBuilder(
-              animation: _glowAnimation,
-              builder: (context, child) {
-                return Container(
-                  decoration: BoxDecoration(
-                    boxShadow: [
-                      BoxShadow(
-                        color: t.accentSolid.withValues(alpha: _glowAnimation.value * 0.3),
-                        blurRadius: 20,
-                        spreadRadius: 2,
-                      ),
-                    ],
+              child: Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(t.textPrimary),
                   ),
-                  child: Text(
-                    AppLocalizations.of(context)!.history_title,
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      color: t.textPrimary,
-                      shadows: [
-                        Shadow(
-                          color: t.accentSolid.withValues(alpha: _glowAnimation.value * 0.8),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-
-          Container(
-            decoration: BoxDecoration(
-              color: t.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: t.outline,
+                ),
               ),
+            )
+          : AppHeaderIconButton(
+              icon: Icons.refresh,
+              enableHaptics: true,
+              onPressed: _loadTransactions,
             ),
-            child: IconButton(
-              onPressed: _isLoading ? null : _loadTransactions,
-              icon: _isLoading
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(t.textPrimary),
-                      ),
-                    )
-                  : Icon(
-                      Icons.refresh,
-                      color: t.textPrimary,
-                      size: 20,
-                    ),
-              padding: const EdgeInsets.all(12),
-              constraints: const BoxConstraints(
-                minWidth: 48,
-                minHeight: 48,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -429,75 +342,6 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
         return AppLocalizations.of(context)!.received_label;
       case TransactionFilter.outgoing:
         return AppLocalizations.of(context)!.sent_label;
-    }
-  }
-
-  /// Determine appropriate icon for transaction based on status and type
-  IconData _getTransactionIcon(TransactionInfo transaction) {
-    // Show pending icon for pending transactions regardless of type
-    if (transaction.isPending) {
-      return Icons.access_time;
-    }
-    
-    // Show error icon for failed transactions
-    if (transaction.isFailed) {
-      return Icons.error_outline;
-    }
-    
-    // Show arrow based on direction for completed transactions
-    if (transaction.isIncoming) {
-      return Icons.arrow_downward_rounded;
-    } else {
-      return Icons.arrow_upward_rounded;
-    }
-  }
-
-  /// Get transaction status label based on status and type
-  String _getTransactionStatusLabel(TransactionInfo transaction) {
-    if (transaction.isPending) {
-      return AppLocalizations.of(context)!.pending_label;
-    }
-    
-    if (transaction.isFailed) {
-      return AppLocalizations.of(context)!.failed_label;
-    }
-    
-    // For completed transactions, show direction
-    return transaction.isIncoming 
-        ? AppLocalizations.of(context)!.received_label 
-        : AppLocalizations.of(context)!.sent_label;
-  }
-
-  /// Get transaction status for details modal
-  String _getTransactionStatus(TransactionInfo transaction) {
-    if (transaction.isPending) {
-      return AppLocalizations.of(context)!.pending_label;
-    }
-    
-    if (transaction.isFailed) {
-      return AppLocalizations.of(context)!.failed_label;
-    }
-    
-    return AppLocalizations.of(context)!.valid_status;
-  }
-
-  /// Determine appropriate color for transaction based on status and type
-  Color _getTransactionIconColor(TransactionInfo transaction, AppTokens t) {
-    // Show warning color for pending transactions regardless of type
-    if (transaction.isPending) {
-      return t.statusWarning;
-    }
-
-    // Show error color for failed transactions
-    if (transaction.isFailed) {
-      return t.statusUnhealthy;
-    }
-
-    // Show color based on direction for completed transactions
-    if (transaction.isIncoming) {
-      return t.statusHealthy;
-    } else {
-      return t.statusUnhealthy;
     }
   }
 
@@ -600,53 +444,75 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
       );
     }
 
+    final groupedItems = buildGroupedHistoryItems(filteredTransactions);
+    final l10n = AppLocalizations.of(context)!;
+    final localeTag = Localizations.localeOf(context).toLanguageTag();
+    final now = DateTime.now();
+
     return RefreshIndicator(
       onRefresh: _loadTransactions,
       color: t.accentSolid,
       child: ListView.builder(
         controller: _scrollController,
         padding: const EdgeInsets.all(24),
-        itemCount: filteredTransactions.length,
+        itemCount: groupedItems.length,
         itemBuilder: (context, index) {
-          final transaction = filteredTransactions[index];
-          return _buildTransactionCard(transaction, index, t);
+          final item = groupedItems[index];
+          return switch (item) {
+            HistoryDayHeaderItem(:final localDay, :final isFirstGroup) =>
+              _buildDaySectionHeader(
+                formatTransactionDayHeader(
+                  localDay: localDay,
+                  now: now,
+                  todayLabel: l10n.history_today_header,
+                  yesterdayLabel: l10n.history_yesterday_header,
+                  locale: localeTag,
+                ),
+                isFirstGroup,
+                t,
+              ),
+            HistoryTransactionItem(:final transaction) =>
+              _buildTransactionCard(transaction, index, t, localeTag),
+          };
         },
       ),
     );
   }
 
   Future<void> _fetchCurrentRates() async {
-    final currencies = <String>{};
-    for (final tx in _transactions) {
-      if (tx.originalFiatCurrency != null) {
-        currencies.add(tx.originalFiatCurrency!);
-      } else if (tx.fiatCurrency != null) {
-        currencies.add(tx.fiatCurrency!);
-      }
-    }
+    final currencies = transactionFiatCurrencies(_transactions);
     if (currencies.isEmpty) return;
 
-    try {
-      final rates = await _yadioService.getExchangeRates(currencies: currencies);
-      if (mounted) setState(() => _currentRates = rates);
-    } catch (e) {
-      print('[HISTORY] Error fetching rates: $e');
-    }
+    // Rates come from the LNbits server through the provider, which caches them.
+    final rates =
+        await context.read<CurrencySettingsProvider>().ratesFor(currencies);
+    if (mounted) setState(() => _currentRates = rates);
   }
 
-  double? _getCurrentFiatValue(TransactionInfo tx, String currency) {
-    final btcUsd = _currentRates['BTC'];
-    final currencyPerUsd = _currentRates[currency];
-    if (btcUsd == null || currencyPerUsd == null) return null;
+  /// Value of [tx] today in [currency]; null while the rate is not available.
+  double? _getCurrentFiatValue(TransactionInfo tx, String currency) =>
+      currentFiatValueOf(tx, currency, _currentRates);
 
-    final sats = tx.amountSats.abs();
-    final btcValue = sats / 100000000.0;
-    final usdValue = btcValue * btcUsd;
-    return usdValue * currencyPerUsd;
+  Widget _buildDaySectionHeader(String label, bool isFirstGroup, AppTokens t) {
+    return Padding(
+      padding: EdgeInsets.only(top: isFirstGroup ? 0 : 8, bottom: 12),
+      child: Semantics(
+        header: true,
+        child: Text(
+          label,
+          style: TextStyle(
+            color: t.textSecondary,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.4,
+          ),
+        ),
+      ),
+    );
   }
 
-  Widget _buildTransactionCard(TransactionInfo transaction, int index, AppTokens t) {
-    final iconColor = _getTransactionIconColor(transaction, t);
+  Widget _buildTransactionCard(TransactionInfo transaction, int index, AppTokens t, String localeTag) {
+    final iconColor = transactionColorFor(transaction, t);
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -657,7 +523,11 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
         ),
       ),
       child: InkWell(
-        onTap: () => _showTransactionDetails(transaction),
+        onTap: () => showTransactionDetailsSheet(
+          context,
+          transaction,
+          currentFiatValue: _getCurrentFiatValue,
+        ),
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -672,7 +542,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
-                  _getTransactionIcon(transaction),
+                  transactionIconFor(transaction),
                   color: iconColor,
                   size: 24,
                 ),
@@ -696,7 +566,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      transaction.formattedDate,
+                      formatTransactionTime(timestamp: transaction.timestamp, locale: localeTag),
                       style: TextStyle(
                         color: t.textSecondary,
                         fontSize: 12,
@@ -793,270 +663,6 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
     );
   }
 
-  void _showTransactionDetails(TransactionInfo transaction) {
-    final t = context.tokens;
-    final iconColor = _getTransactionIconColor(transaction, t);
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.7,
-        maxChildSize: 0.9,
-        minChildSize: 0.5,
-        builder: (context, scrollController) => Container(
-          decoration: BoxDecoration(
-            color: t.dialogBackground,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(20),
-              topRight: Radius.circular(20),
-            ),
-          ),
-          child: SingleChildScrollView(
-            controller: scrollController,
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: iconColor.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    _getTransactionIcon(transaction),
-                    color: iconColor,
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _getTransactionStatusLabel(transaction),
-                        style: TextStyle(
-                          color: t.textPrimary,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            SatsFormatter.formatSignedWithUnit(
-                              transaction.amountSats,
-                              isIncoming: transaction.type == TransactionType.incoming,
-                            ),
-                            style: TextStyle(
-                              color: iconColor,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: const [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          if (transaction.originalFiatAmount != null && transaction.originalFiatCurrency != null) ...[
-                            Text(
-                              '${AppLocalizations.of(context)!.history_then_label}: ${transaction.originalFiatAmount!.toStringAsFixed(2)} ${transaction.originalFiatCurrency}',
-                              style: TextStyle(
-                                color: t.textSecondary,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w400,
-                                fontFeatures: const [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                            Text(
-                              '${AppLocalizations.of(context)!.history_now_label}: ${_getCurrentFiatValue(transaction, transaction.originalFiatCurrency!)?.toStringAsFixed(2) ?? '...'} ${transaction.originalFiatCurrency}',
-                              style: TextStyle(
-                                color: iconColor.withValues(alpha: 0.8),
-                                fontSize: 18,
-                                fontWeight: FontWeight.w500,
-                                fontFeatures: const [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ] else if (transaction.fiatAmount != null && transaction.fiatCurrency != null) ...[
-                            Text(
-                              '${AppLocalizations.of(context)!.history_then_label}: ${transaction.fiatAmount!.toStringAsFixed(2)} ${transaction.fiatCurrency}',
-                              style: TextStyle(
-                                color: t.textSecondary,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w400,
-                                fontFeatures: const [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                            Text(
-                              '${AppLocalizations.of(context)!.history_now_label}: ${_getCurrentFiatValue(transaction, transaction.fiatCurrency!)?.toStringAsFixed(2) ?? '...'} ${transaction.fiatCurrency}',
-                              style: TextStyle(
-                                color: iconColor.withValues(alpha: 0.8),
-                                fontSize: 18,
-                                fontWeight: FontWeight.w500,
-                                fontFeatures: const [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 24),
-
-            if (transaction.invoice != null && transaction.invoice!.isNotEmpty) ...[
-              _buildInvoiceQRSection(transaction, t),
-              const SizedBox(height: 24),
-            ],
-
-            _buildDetailRow(t, AppLocalizations.of(context)!.history_date_label, transaction.formattedDate),
-            _buildDetailRow(t, AppLocalizations.of(context)!.history_description_label, transaction.displayMemo.isEmpty ? AppLocalizations.of(context)!.no_description_text : transaction.displayMemo),
-            if (transaction.originalFiatAmount != null && transaction.originalFiatCurrency != null) ...[
-              _buildDetailRow(t, AppLocalizations.of(context)!.history_then_label, '${transaction.originalFiatAmount!.toStringAsFixed(2)} ${transaction.originalFiatCurrency}'),
-              _buildDetailRow(t, AppLocalizations.of(context)!.history_now_label, '${_getCurrentFiatValue(transaction, transaction.originalFiatCurrency!)?.toStringAsFixed(2) ?? '...'} ${transaction.originalFiatCurrency}'),
-              if (transaction.originalFiatRate != null)
-                _buildDetailRow(t, AppLocalizations.of(context)!.history_original_rate_label, '${transaction.originalFiatRate!.toStringAsFixed(4)} sats/${transaction.originalFiatCurrency}'),
-            ] else if (transaction.fiatAmount != null && transaction.fiatCurrency != null) ...[
-              _buildDetailRow(t, AppLocalizations.of(context)!.history_then_label, '${transaction.fiatAmount!.toStringAsFixed(2)} ${transaction.fiatCurrency}'),
-              _buildDetailRow(t, AppLocalizations.of(context)!.history_now_label, '${_getCurrentFiatValue(transaction, transaction.fiatCurrency!)?.toStringAsFixed(2) ?? '...'} ${transaction.fiatCurrency}'),
-              if (transaction.fiatRate != null)
-                _buildDetailRow(t, AppLocalizations.of(context)!.history_wallet_rate_label, '${transaction.fiatRate!.toStringAsFixed(2)} sats/${transaction.fiatCurrency}'),
-            ],
-            if (transaction.paymentHash != null)
-              _buildDetailRow(t, AppLocalizations.of(context)!.history_hash_label, transaction.paymentHash!, copyable: true),
-            if (transaction.fee != null)
-              _buildDetailRow(t, AppLocalizations.of(context)!.history_fee_label, '${(transaction.fee! / 1000).toStringAsFixed(3)} sats'),
-            _buildDetailRow(t, AppLocalizations.of(context)!.invoice_status_label, _getTransactionStatus(transaction)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInvoiceQRSection(TransactionInfo transaction, AppTokens t) {
-    final invoice = transaction.invoice!;
-    final l = AppLocalizations.of(context)!;
-    return Column(
-      children: [
-        Center(
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: t.outlineStrong),
-            ),
-            child: QrImageView(
-              data: invoice,
-              version: QrVersions.auto,
-              // Cap at 300 on wide screens; shrink to fit narrow phones (sheet
-              // padding 24*2 + container padding 8*2 = 64 logical pixels reserved).
-              size: math.min(300.0, MediaQuery.of(context).size.width - 64),
-              backgroundColor: Colors.white,
-              errorCorrectionLevel: QrErrorCorrectLevel.H,
-              eyeStyle: const QrEyeStyle(
-                eyeShape: QrEyeShape.square,
-                color: Colors.black,
-              ),
-              dataModuleStyle: const QrDataModuleStyle(
-                dataModuleShape: QrDataModuleShape.square,
-                color: Colors.black,
-              ),
-              embeddedImage: const AssetImage('Logo/chispalogoredondo.png'),
-              embeddedImageStyle: const QrEmbeddedImageStyle(
-                size: Size(60, 60),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: () => _copyInvoice(invoice),
-            icon: Icon(Icons.copy, size: 18, color: t.textPrimary),
-            label: Text(
-              l.copy_invoice_button,
-              style: TextStyle(
-                color: t.textPrimary,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            style: OutlinedButton.styleFrom(
-              side: BorderSide(color: t.outlineStrong, width: 1),
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _copyInvoice(String invoice) async {
-    await Clipboard.setData(ClipboardData(text: invoice));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppLocalizations.of(context)!.invoice_copied_message),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
-  Widget _buildDetailRow(AppTokens t, String label, String value, {bool copyable = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 100,
-            child: Text(
-              label,
-              style: TextStyle(
-                color: t.textSecondary,
-                fontSize: 14,
-              ),
-            ),
-          ),
-          Expanded(
-            child: GestureDetector(
-              onTap: copyable ? () {
-                // TODO: Implement clipboard copy
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(AppLocalizations.of(context)!.address_copied_message)),
-                );
-              } : null,
-              child: Text(
-                value,
-                style: TextStyle(
-                  color: t.textPrimary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  decoration: copyable ? TextDecoration.underline : null,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 enum TransactionFilter {
