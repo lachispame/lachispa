@@ -8,6 +8,7 @@ import '../providers/wallet_provider.dart';
 import '../models/transaction_info.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/app_header.dart';
 import '../widgets/transaction_detail_sheet.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -18,9 +19,7 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMixin {
-  late AnimationController _glowController;
   late AnimationController _staggerController;
-  late Animation<double> _glowAnimation;
   late Animation<double> _headerAnimation;
   late Animation<double> _listAnimation;
   
@@ -45,25 +44,11 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
   }
 
   void _setupAnimations() {
-    // Glow animation for title effect
-    _glowController = AnimationController(
-      duration: const Duration(milliseconds: 2000),
-      vsync: this,
-    )..repeat(reverse: true);
-
-    // Staggered animation controller for entrance effects
+    // Staggered animation controller for snappy entrance effects
     _staggerController = AnimationController(
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 260),
       vsync: this,
     );
-
-    _glowAnimation = Tween<double>(
-      begin: 0.3,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _glowController,
-      curve: Curves.easeInOut,
-    ));
 
     // Header animation timing
     _headerAnimation = Tween<double>(
@@ -71,7 +56,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
       end: 1.0,
     ).animate(CurvedAnimation(
       parent: _staggerController,
-      curve: const Interval(0.0, 0.3, curve: Curves.easeOutCubic),
+      curve: const Interval(0.0, 0.5, curve: Curves.easeOutCubic),
     ));
 
     // List animation timing
@@ -80,7 +65,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
       end: 1.0,
     ).animate(CurvedAnimation(
       parent: _staggerController,
-      curve: const Interval(0.2, 0.8, curve: Curves.easeOutCubic),
+      curve: const Interval(0.2, 1.0, curve: Curves.easeOutCubic),
     ));
   }
 
@@ -90,7 +75,6 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
 
   @override
   void dispose() {
-    _glowController.dispose();
     _staggerController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -237,102 +221,33 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
   }
 
   Widget _buildHeader(AppTokens t) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      child: Row(
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              color: t.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: t.outline,
+    return AppHeader(
+      title: AppLocalizations.of(context)!.history_title,
+      trailing: _isLoading
+          ? Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: t.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: t.outline),
               ),
-            ),
-            child: IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: Icon(
-                Icons.arrow_back_ios,
-                color: t.textPrimary,
-                size: 20,
-              ),
-              padding: const EdgeInsets.all(12),
-              constraints: const BoxConstraints(
-                minWidth: 48,
-                minHeight: 48,
-              ),
-            ),
-          ),
-
-          const SizedBox(width: 16),
-
-          Expanded(
-            child: AnimatedBuilder(
-              animation: _glowAnimation,
-              builder: (context, child) {
-                return Container(
-                  decoration: BoxDecoration(
-                    boxShadow: [
-                      BoxShadow(
-                        color: t.accentSolid.withValues(alpha: _glowAnimation.value * 0.3),
-                        blurRadius: 20,
-                        spreadRadius: 2,
-                      ),
-                    ],
+              child: Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(t.textPrimary),
                   ),
-                  child: Text(
-                    AppLocalizations.of(context)!.history_title,
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      color: t.textPrimary,
-                      shadows: [
-                        Shadow(
-                          color: t.accentSolid.withValues(alpha: _glowAnimation.value * 0.8),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-
-          Container(
-            decoration: BoxDecoration(
-              color: t.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: t.outline,
+                ),
               ),
+            )
+          : AppHeaderIconButton(
+              icon: Icons.refresh,
+              enableHaptics: true,
+              onPressed: _loadTransactions,
             ),
-            child: IconButton(
-              onPressed: _isLoading ? null : _loadTransactions,
-              icon: _isLoading
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(t.textPrimary),
-                      ),
-                    )
-                  : Icon(
-                      Icons.refresh,
-                      color: t.textPrimary,
-                      size: 20,
-                    ),
-              padding: const EdgeInsets.all(12),
-              constraints: const BoxConstraints(
-                minWidth: 48,
-                minHeight: 48,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/utils/sats_formatter.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
@@ -16,6 +17,7 @@ import '../providers/theme_provider.dart';
 import '../services/app_info_service.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/app_buttons.dart';
 import '../widgets/qr_scanner_widget.dart';
 import '../widgets/transaction_detail_sheet.dart';
 import '7history_screen.dart';
@@ -64,7 +66,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   // Staggered animations
   late AnimationController _staggerController;
   late AnimationController _flashController;
-  late AnimationController _glowController;
   late final Ticker _sparkTicker;
   late AnimationController _celebrationController;
   late Animation<double> _headerAnimation;
@@ -73,7 +74,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   late Animation<double> _buttonsAnimation;
   late Animation<double> _bottomNavAnimation;
   late Animation<double> _flashAnimation;
-  late Animation<double> _glowAnimation;
   late Animation<double> _celebrationAnimation;
   
   // Spark effects system
@@ -81,10 +81,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   Duration _lastSparkElapsed = Duration.zero;
   final DepositSparkController _depositSpark = DepositSparkController();
   
-  // Interactive states
-  bool _sendButtonPressed = false;
-  bool _receiveButtonPressed = false;
-
   @override
   void initState() {
     super.initState();
@@ -121,9 +117,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
   
   void _setupAnimations() {
-    // Staggered animation controller - 1600ms duration
+    // Staggered animation controller - snappy entrance (<= 300ms)
     _staggerController = AnimationController(
-      duration: const Duration(milliseconds: 1600),
+      duration: const Duration(milliseconds: 280),
       vsync: this,
     );
     
@@ -135,12 +131,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       duration: const Duration(milliseconds: 300),
       vsync: this,
     );
-    
-    // Glow animation controller - 2000ms with reverse
-    _glowController = AnimationController(
-      duration: const Duration(milliseconds: 2000),
-      vsync: this,
-    )..repeat(reverse: true);
     
     // Celebration animation controller - 600ms
     _celebrationController = AnimationController(
@@ -198,15 +188,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       CurvedAnimation(parent: _flashController, curve: Curves.easeInOut),
     );
     
-    // Glow animation for title with variable blur 20-30px
-    _glowAnimation = Tween<double>(
-      begin: 0.3,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _glowController,
-      curve: Curves.easeInOut,
-    ));
-    
     // Celebration animation for balance card
     _celebrationAnimation = Tween<double>(
       begin: 1.0,
@@ -228,7 +209,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _autoRefreshTimer?.cancel();
     _staggerController.dispose();
     _flashController.dispose();
-    _glowController.dispose();
     _sparkTicker.dispose();
     _celebrationController.dispose();
     _depositSpark.dispose();
@@ -583,6 +563,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       print('[HOME_SCREEN] Only sats available, no toggle needed');
       return;
     }
+
+    HapticFeedback.selectionClick();
     
     _flashController.forward().then((_) {
       setState(() {
@@ -731,42 +713,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
 
   void _goToSend(BuildContext context) {
-    // Loading state with visual feedback
-    setState(() => _sendButtonPressed = true);
-    
-    // Actual navigation to send screen
-    Future.delayed(const Duration(milliseconds: 150), () {
-      if (mounted) {
-        setState(() => _sendButtonPressed = false);
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const SendScreen(),
-          ),
-        ).then((_) {
-          if (mounted) _loadRecentTransactions(force: true);
-        });
-      }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const SendScreen(),
+      ),
+    ).then((_) {
+      if (mounted) _loadRecentTransactions(force: true);
     });
   }
 
   void _goToReceive(BuildContext context) {
-    // Loading state with visual feedback
-    setState(() => _receiveButtonPressed = true);
-    
-    // Actual navigation to receive screen
-    Future.delayed(const Duration(milliseconds: 150), () {
-      if (mounted) {
-        setState(() => _receiveButtonPressed = false);
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const ReceiveScreen(),
-          ),
-        ).then((_) {
-          if (mounted) _loadRecentTransactions(force: true);
-        });
-      }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const ReceiveScreen(),
+      ),
+    ).then((_) {
+      if (mounted) _loadRecentTransactions(force: true);
     });
   }
 
@@ -1240,38 +1204,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           
           const Spacer(),
           
-          // 'LaChispa' title with animated glow (20-30px variable blur)
-          AnimatedBuilder(
-            animation: _glowAnimation,
-            builder: (context, child) {
-              return Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  'LaChispa',
-                  style: TextStyle(
-                                        fontSize: 40,
-                    fontWeight: FontWeight.bold,
-                    color: context.tokens.textPrimary,
-                  shadows: [
-                    Shadow(
-                      offset: const Offset(0, 0),
-                      blurRadius: 20 + (10 * _glowAnimation.value), // 20-30px blur
-                      color: context.tokens.accentSolid.withValues(
-                        alpha: 0.3 + (0.4 * _glowAnimation.value), // More intensity
-                      ),
-                    ),
-                    Shadow(
-                      offset: const Offset(0, 0),
-                      blurRadius: 10 + (5 * _glowAnimation.value), // Glow adicional
-                      color: context.tokens.accentSolid.withValues(
-                        alpha: 0.2 + (0.3 * _glowAnimation.value),
-                      ),
-                    ),
-                  ],
-                ),
-                ),
-              );
-            },
+          // 'LaChispa' title with a static glow (no idle animation loop)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              'LaChispa',
+              style: TextStyle(
+                fontSize: 40,
+                fontWeight: FontWeight.bold,
+                color: context.tokens.textPrimary,
+                shadows: [
+                  Shadow(
+                    offset: Offset.zero,
+                    blurRadius: 25,
+                    color: context.tokens.accentSolid.withValues(alpha: 0.5),
+                  ),
+                  Shadow(
+                    offset: Offset.zero,
+                    blurRadius: 12,
+                    color: context.tokens.accentSolid.withValues(alpha: 0.35),
+                  ),
+                ],
+              ),
+            ),
           ),
           
           const Spacer(),
@@ -1440,9 +1395,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                             builder: (context, child) {
                               return Opacity(
                                 opacity: _isRefreshing ? 0.5 : _flashAnimation.value,
-                                child: GestureDetector(
-                                  onTap: _toggleCurrency,
-                                  child: Consumer2<WalletProvider, CurrencySettingsProvider>(
+                                child: Semantics(
+                                  button: true,
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(16),
+                                      onTap: _toggleCurrency,
+                                      child: Consumer2<WalletProvider, CurrencySettingsProvider>(
                                     builder: (context, walletProvider, currencyProvider, child) {
                                       final balance = walletProvider.primaryBalance;
                                       final displaySequence = currencyProvider.displaySequence;
@@ -1513,6 +1473,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                     },
                                   ),
                                 ),
+                                ),
+                                ),
                               );
                             },
                           ),
@@ -1553,128 +1515,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
   
   Widget _buildActionButtons(BuildContext context, bool isMobile) {
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Container(
         width: double.infinity,
         constraints: const BoxConstraints(maxWidth: 400),
         child: Row(
           children: [
-            // Send button with interactive states
             Expanded(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
+              child: AppPrimaryButton(
+                label: l10n.send_button,
+                icon: Icons.north_east,
                 height: 56,
-                transform: Matrix4.identity()
-                  ..scale(_sendButtonPressed ? 0.95 : 1.0),
-                decoration: BoxDecoration(
-                  gradient: context.tokens.accentGradient,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: context.tokens.accentSolid.withValues(
-                        alpha: _sendButtonPressed ? 0.5 : 0.3,
-                      ),
-                      blurRadius: _sendButtonPressed ? 8 : 12,
-                      offset: Offset(0, _sendButtonPressed ? 3 : 6),
-                    ),
-                    BoxShadow(
-                      color: context.tokens.ctaShadow,
-                      blurRadius: _sendButtonPressed ? 6 : 10,
-                      offset: Offset(0, _sendButtonPressed ? 2 : 4),
-                    ),
-                  ],
-                ),
-                child: GestureDetector(
-                  onTapDown: (_) => setState(() => _sendButtonPressed = true),
-                  onTapUp: (_) => setState(() => _sendButtonPressed = false),
-                  onTapCancel: () => setState(() => _sendButtonPressed = false),
-                  onTap: () => _goToSend(context),
-                  child: Container(
-                    width: double.infinity,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          AppLocalizations.of(context)!.send_button,
-                          style: TextStyle(
-                                                        fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: context.tokens.accentForeground,
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        Icon(
-                          Icons.north_east,
-                          color: context.tokens.accentForeground,
-                          size: 20,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                borderRadius: 16,
+                onPressed: () => _goToSend(context),
               ),
             ),
             const SizedBox(width: 16),
-            // Receive button with interactive states
             Expanded(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
+              child: AppSecondaryButton(
+                label: l10n.receive_button,
+                icon: Icons.south_east,
                 height: 56,
-                transform: Matrix4.identity()
-                  ..scale(_receiveButtonPressed ? 0.95 : 1.0),
-                decoration: BoxDecoration(
-                  color: _receiveButtonPressed
-                      ? context.tokens.outline
-                      : context.tokens.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: context.tokens.outlineStrong,
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: context.tokens.ctaShadow,
-                      blurRadius: _receiveButtonPressed ? 6 : 10,
-                      offset: Offset(0, _receiveButtonPressed ? 2 : 4),
-                    ),
-                  ],
-                ),
-                child: GestureDetector(
-                  onTapDown: (_) => setState(() => _receiveButtonPressed = true),
-                  onTapUp: (_) => setState(() => _receiveButtonPressed = false),
-                  onTapCancel: () => setState(() => _receiveButtonPressed = false),
-                  onTap: () => _goToReceive(context),
-                  child: Container(
-                    width: double.infinity,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.south_east,
-                          color: context.tokens.textPrimary,
-                          size: 20,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          AppLocalizations.of(context)!.receive_button,
-                          style: TextStyle(
-                                                        fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: context.tokens.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                borderRadius: 16,
+                onPressed: () => _goToReceive(context),
               ),
             ),
           ],
