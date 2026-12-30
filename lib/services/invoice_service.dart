@@ -1001,7 +1001,17 @@ class InvoiceService {
   /// [lightningAddress] - Target Lightning Address (user@domain.com)
   /// [amountSats] - Amount in satoshis
   /// [comment] - Optional comment
-  /// 
+  /// [invoiceKey] - Wallet invoice key, used only to decode the payee's
+  ///   invoice in the client-side flow; the admin key is used when absent
+  ///
+  /// `POST /api/v1/payments/lnurl` changed its body in LNbits 1.3: it takes
+  /// `res` or `lnurl` and has no field for client metadata. The legacy body
+  /// sent here (`callback`, `description_hash`, `description`) is answered
+  /// with 400 `Missing LNURL or LnurlPayResponse data.` before LNbits contacts
+  /// the payee. In that case the LNURL-pay flow is completed by the client and
+  /// the invoice is paid through `POST /api/v1/payments`, which stores `extra`
+  /// (comment and original fiat amount).
+  ///
   /// Returns payment data
   Future<Map<String, dynamic>> sendPaymentToLightningAddress({
     required String serverUrl,
@@ -1009,10 +1019,14 @@ class InvoiceService {
     required String lightningAddress,
     required int amountSats,
     String? comment,
+    String? invoiceKey,
     String? originalFiatCurrency,
     double? originalFiatAmount,
     double? originalFiatRate,
   }) async {
+    // Set once the pay request is fetched and validated, so the client-side
+    // flow can reuse it.
+    Map<String, dynamic>? payRequest;
     try {
       _debugLog('[INVOICE_SERVICE] 🚀 Sending payment to Lightning Address using native LNBits API');
       _debugLog('[INVOICE_SERVICE] Address: $lightningAddress');
@@ -1063,6 +1077,8 @@ class InvoiceService {
         throw Exception('Maximum amount: ${maxSendable ~/ 1000} sats');
       }
       
+      payRequest = metadata;
+
       // Calculate description_hash according to LNURL-pay protocol
       final metadataString = metadata['metadata'] as String;
       final bytes = utf8.encode(metadataString);
@@ -1084,13 +1100,6 @@ class InvoiceService {
       _debugLog('[INVOICE_SERVICE] - Description hash: ${hash.toString()}');
       
       // Step 2: Use native LNBits endpoint /api/v1/payments/lnurl
-      final extras = <String, dynamic>{};
-      if (originalFiatCurrency != null && originalFiatAmount != null) {
-        extras['fiat_currency'] = originalFiatCurrency;
-        extras['fiat_amount'] = originalFiatAmount;
-        if (originalFiatRate != null) extras['fiat_rate'] = originalFiatRate;
-      }
-
       final response = await _dio.post(
         '$baseUrl/api/v1/payments/lnurl',
         data: {
@@ -1099,7 +1108,6 @@ class InvoiceService {
           'amount': amountMsat,
           if (lnurlComment.isNotEmpty) 'comment': lnurlComment,
           'description': paymentDescription,
-          if (extras.isNotEmpty) 'extra': extras,
         },
         options: Options(
           headers: {
@@ -1118,6 +1126,24 @@ class InvoiceService {
       }
     } catch (e) {
       _debugLog('[INVOICE_SERVICE] ❌ Error sending payment to Lightning Address: $e');
+
+      // LNbits 1.3+ rejected the legacy body: nothing was paid, so complete
+      // the flow here.
+      if (payRequest != null && _isLegacyLnurlBodyRejected(e)) {
+        _debugLog('[INVOICE_SERVICE] 🔄 Legacy LNURL body rejected, paying through the callback');
+        return await _payLnurlPayRequest(
+          payRequest: payRequest,
+          serverUrl: serverUrl,
+          adminKey: adminKey,
+          invoiceKey: invoiceKey,
+          lightningAddress: lightningAddress,
+          amountSats: amountSats,
+          comment: comment,
+          originalFiatCurrency: originalFiatCurrency,
+          originalFiatAmount: originalFiatAmount,
+          originalFiatRate: originalFiatRate,
+        );
+      }
       
       // Fallback: Try manual method if native endpoint fails
       if (e.toString().contains('404') || e.toString().contains('405')) {
@@ -1136,6 +1162,91 @@ class InvoiceService {
       
       rethrow;
     }
+  }
+
+  /// Detail LNbits 1.3+ answers when `POST /api/v1/payments/lnurl` receives
+  /// neither `res` nor `lnurl`. It is the first check of the handler, before
+  /// the payee is contacted or anything is paid.
+  static const String _legacyLnurlBodyRejectedDetail =
+      'Missing LNURL or LnurlPayResponse data';
+
+  /// Matches on the response body rather than the status code, because a
+  /// proxy in front of LNbits can replace the 400.
+  bool _isLegacyLnurlBodyRejected(Object error) {
+    final detail = error is DioException
+        ? ApiError.extractDetail(error.response?.data)
+        : null;
+    return (detail ?? error.toString())
+        .contains(_legacyLnurlBodyRejectedDetail);
+  }
+
+  /// Completes an LNURL-pay request (LUD-06) on the client: asks the payee's
+  /// callback for an invoice, checks that it is for the requested amount and
+  /// pays it through `POST /api/v1/payments`.
+  Future<Map<String, dynamic>> _payLnurlPayRequest({
+    required Map<String, dynamic> payRequest,
+    required String serverUrl,
+    required String adminKey,
+    required String lightningAddress,
+    required int amountSats,
+    String? invoiceKey,
+    String? comment,
+    String? originalFiatCurrency,
+    double? originalFiatAmount,
+    double? originalFiatRate,
+  }) async {
+    final amountMsat = amountSats * 1000;
+    final trimmedComment = comment?.trim() ?? '';
+    final lnurlComment = _sanitizeLnurlComment(
+      trimmedComment,
+      payRequest['commentAllowed'],
+    );
+
+    final callbackResponse = await _dio.get(
+      payRequest['callback'] as String,
+      queryParameters: {
+        'amount': amountMsat.toString(),
+        if (lnurlComment.isNotEmpty) 'comment': lnurlComment,
+      },
+    );
+    final callbackData = callbackResponse.data;
+    if (callbackData is! Map) {
+      throw Exception('Error generating invoice from Lightning Address');
+    }
+    if (callbackData['status'] == 'ERROR') {
+      throw Exception(
+        'Lightning Address error: ${callbackData['reason'] ?? 'unknown'}',
+      );
+    }
+    final bolt11 = callbackData['pr'];
+    if (bolt11 is! String || bolt11.isEmpty) {
+      throw Exception('Error generating invoice from Lightning Address');
+    }
+
+    // LUD-06: the invoice must be for exactly the amount the user confirmed.
+    final decoded = await decodeBolt11(
+      serverUrl: serverUrl,
+      invoiceKey: invoiceKey ?? adminKey,
+      bolt11: bolt11,
+    );
+    if (decoded.amount != BigInt.from(amountMsat)) {
+      throw Exception(
+        'Lightning Address returned an invoice for a different amount',
+      );
+    }
+
+    return sendPayment(
+      serverUrl: serverUrl,
+      adminKey: adminKey,
+      bolt11: bolt11,
+      memo: trimmedComment.isNotEmpty
+          ? trimmedComment
+          : 'Payment to $lightningAddress',
+      extra: trimmedComment.isNotEmpty ? {'comment': trimmedComment} : null,
+      originalFiatCurrency: originalFiatCurrency,
+      originalFiatAmount: originalFiatAmount,
+      originalFiatRate: originalFiatRate,
+    );
   }
 
   /// Manual fallback method for Lightning Address

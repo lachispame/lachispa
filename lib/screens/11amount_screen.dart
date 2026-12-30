@@ -590,6 +590,7 @@ class _AmountScreenState extends State<AmountScreen> {
         lightningAddress: widget.destination,
         amountSats: satsAmount,
         comment: comment,
+        invoiceKey: wallet.inKey,
         originalFiatCurrency: originalFiatCurrency,
         originalFiatAmount: originalFiatAmount,
         originalFiatRate: originalFiatRate,
