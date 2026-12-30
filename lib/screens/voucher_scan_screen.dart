@@ -8,6 +8,7 @@ import '../services/invoice_service.dart';
 import '../models/wallet_info.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
+import '../theme/readable_foreground.dart';
 import '../widgets/universal_screen_wrapper.dart';
 import '../widgets/qr_scanner_widget.dart';
 
@@ -1010,8 +1011,8 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
             child: Text(
               AppLocalizations.of(context).continue_button,
               style: TextStyle(
-                color: context.tokens.textPrimary,
-                                fontWeight: FontWeight.w600,
+                color: readableForegroundOn(context.tokens.statusHealthy),
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
