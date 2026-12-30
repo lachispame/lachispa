@@ -26,9 +26,9 @@ LaChispa is a modern mobile application developed in Flutter that allows you to 
 - **💼 Wallet Management**: Support for multiple wallets with automatic selection
 - **⚡ Lightning Payments**: Send and receive instant Lightning payments (including NFC BoltCard charging, SlideToPay confirmation, and dedicated payment receipts)
 - **📧 Lightning Address**: Create and manage personalized Lightning Addresses
-- **🎯 Multiple Formats**: Support for BOLT11, LNURL, Lightning Address, and LNURL-withdraw vouchers (plus QR scanning from camera or gallery)
+- **🎯 Multiple Formats**: Support for BOLT11, LNURL, Lightning Address, and LNURL-withdraw vouchers (camera QR scanning, plus gallery QR scanning on Android and iOS)
 - **💱 Currency Conversion**: Integration with Yadio.io for USD, CUP, EUR and additional fiat currencies alongside sats, including historical vs. current fiat value on transactions
-- **📊 Complete History**: Day-grouped transaction history, recent activity on Home, invoice QR detail sheet, and local invoice hiding
+- **📊 Complete History**: Day-grouped transaction history, recent activity on Home, invoice QR detail sheet, and local pending-invoice hiding
 - **🌍 7 Languages & 4 Themes**: Localized in Spanish, English, German, French, Italian, Portuguese and Russian, with LaChispa, Light, Dark and Pizza Day themes
 - **🌐 Multiplatform**: Android, iOS, Web, Windows, macOS and Linux
 
@@ -50,7 +50,7 @@ LaChispa is a modern mobile application developed in Flutter that allows you to 
 
 ### Frontend
 - **Flutter 3.47.9**: Cross-platform framework
-- **Dart 3.13+**: Programming language
+- **Dart `>=3.11.5 <4.0.0`** (tested with 3.13.7): Programming language
 - **Provider**: State management
 - **QR Flutter**: QR code generation
 - **Mobile Scanner**: QR code scanning
