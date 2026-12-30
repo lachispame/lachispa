@@ -1091,7 +1091,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Votre session n\'est plus valide. Veuillez vous reconnecter.';
 
   @override
-  String get two_factor_title => 'Vérification en deux étapes';
+  String get two_factor_title => 'Vérification en 2 étapes';
 
   @override
   String get two_factor_instructions =>

@@ -1075,7 +1075,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'A sua sessão já não é válida. Inicie sessão novamente.';
 
   @override
-  String get two_factor_title => 'Verificação em dois passos';
+  String get two_factor_title => 'Verificação em 2 passos';
 
   @override
   String get two_factor_instructions =>
