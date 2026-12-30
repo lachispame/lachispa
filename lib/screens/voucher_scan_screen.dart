@@ -347,9 +347,9 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
           child: OutlinedButton.icon(
             onPressed: _showManualInputDialog,
             style: OutlinedButton.styleFrom(
-              foregroundColor: context.tokens.accentForeground,
+              foregroundColor: context.tokens.textPrimary,
               side: BorderSide(
-                color: context.tokens.textTertiary,
+                color: context.tokens.outlineStrong,
                 width: 1.5,
               ),
               padding: const EdgeInsets.symmetric(vertical: 16),
@@ -576,6 +576,7 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: context.tokens.accentSolid,
+              foregroundColor: context.tokens.accentForeground,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -583,8 +584,8 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
             child: Text(
               AppLocalizations.of(context)!.process_button,
               style: TextStyle(
-                color: context.tokens.textPrimary,
-                                fontWeight: FontWeight.w600,
+                color: context.tokens.accentForeground,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -625,6 +626,7 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
               backgroundColor: context.tokens.accentSolid,
+              foregroundColor: context.tokens.accentForeground,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -632,8 +634,8 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
             child: Text(
               'OK',
               style: TextStyle(
-                color: context.tokens.textPrimary,
-                                fontWeight: FontWeight.w600,
+                color: context.tokens.accentForeground,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -858,6 +860,7 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: context.tokens.accentSolid,
+              foregroundColor: context.tokens.accentForeground,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -865,8 +868,8 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
             child: Text(
               AppLocalizations.of(context)!.voucher_claim_button,
               style: TextStyle(
-                color: context.tokens.textPrimary,
-                                fontWeight: FontWeight.w600,
+                color: context.tokens.accentForeground,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
