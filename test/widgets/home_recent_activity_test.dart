@@ -72,6 +72,7 @@ class _FakeWalletService extends WalletService {
   final Map<String, _TransactionsHandler> handlers = {};
   final List<int?> requestedLimits = [];
   int balanceMsat = 1000000;
+  Future<void> Function()? balanceGate;
 
   @override
   Future<List<WalletInfo>> getUserWallets({
@@ -89,6 +90,8 @@ class _FakeWalletService extends WalletService {
     required String walletId,
     required String apiKey,
   }) async {
+    final gate = balanceGate;
+    if (gate != null) await gate();
     return WalletBalance(
       id: walletId,
       name: 'Wallet $walletId',
@@ -559,6 +562,55 @@ void main() {
     await _disposeHome(tester);
   });
 
+  testWidgets(
+      'pull-to-refresh reads recent activity after the balance so a deposit '
+      'arriving during the gesture is included', (tester) async {
+    final service = _FakeWalletService(wallets: [_wallet('w1')]);
+    var deposited = false;
+    var calls = 0;
+    service.handlers['w1'] = () async {
+      calls++;
+      return [
+        if (deposited)
+          _tx(id: 'deposit', memo: 'New deposit', amountMsat: 2000000),
+        _tx(id: 'first', memo: 'First payment', amountMsat: 1000000),
+      ];
+    };
+    final provider = await _initializedProvider(service);
+    final authProvider = _LoggedInAuthProvider();
+
+    await _pumpHome(tester, provider, authProvider: authProvider);
+    expect(calls, 1);
+    expect(find.text('New deposit'), findsNothing);
+
+    // The balance response is held; the deposit lands while it is in flight.
+    final balanceResponse = Completer<void>();
+    service.balanceGate = () => balanceResponse.future;
+
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, 300),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    // No activity request starts before the balance read answers.
+    expect(calls, 1);
+
+    deposited = true;
+    service.balanceMsat = 3000000;
+    service.balanceGate = null;
+    balanceResponse.complete();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(calls, 2);
+    expect(find.text('3,000 sats'), findsOneWidget);
+    expect(find.text('New deposit'), findsOneWidget);
+
+    await _disposeHome(tester);
+  });
+
   testWidgets('failed pull-to-refresh keeps rows and shows an error snackbar',
       (tester) async {
     final service = _FakeWalletService(wallets: [_wallet('w1')]);
@@ -587,7 +639,14 @@ void main() {
     expect(find.text('First payment'), findsOneWidget);
     // The error banner (with Retry) stays next to the cached rows, and the
     // SnackBar also informs about the failed manual refresh.
-    expect(find.text('Could not load recent activity'), findsWidgets);
+    expect(find.text('Could not load recent activity'), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.text('Could not load recent activity'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Retry'), findsOneWidget);
 
     await _disposeHome(tester);

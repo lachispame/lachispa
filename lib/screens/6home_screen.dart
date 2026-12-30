@@ -501,13 +501,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     return activeWalletId == walletId;
   }
 
-  /// Pull-to-refresh: updates the balance and the recent activity together,
+  /// Pull-to-refresh: updates the balance and then the recent activity,
   /// keeping the last known balance visible while it runs.
+  ///
+  /// The activity is read after the balance so a deposit detected by the
+  /// balance read is always included, with a single transactions request.
+  /// A failed balance read does not skip the activity read.
   Future<void> _handlePullToRefresh() async {
-    await Future.wait<void>([
-      _refreshBalance(reloadRecentOnDeposit: false),
-      _loadRecentTransactions(force: true, showFailureFeedback: true),
-    ]);
+    await _refreshBalance(reloadRecentOnDeposit: false);
+    if (!mounted) return;
+    await _loadRecentTransactions(force: true, showFailureFeedback: true);
   }
 
 
