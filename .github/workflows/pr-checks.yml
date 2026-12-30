@@ -77,6 +77,13 @@ jobs:
       - name: Test
         run: flutter test
 
+      # The runner is on UTC, which has no DST. Re-run the history date tests
+      # in a timezone with a 23-hour day so the DST case is actually exercised.
+      - name: Test history dates across a DST transition
+        run: flutter test test/core/utils/transaction_day_grouper_test.dart
+        env:
+          TZ: America/New_York
+
   build-android:
     name: Build release APK (debug-signed, arm64-v8a)
     runs-on: ubuntu-latest

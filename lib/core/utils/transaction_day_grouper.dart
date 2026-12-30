@@ -100,3 +100,37 @@ String formatTransactionDayHeader({
     return DateFormat.yMMMd().format(day);
   }
 }
+
+/// Formats the local time of [timestamp] as `HH:mm` for [locale], falling back
+/// to the default locale when [locale] has no date symbols loaded.
+String formatTransactionTime({
+  required DateTime timestamp,
+  required String locale,
+}) {
+  final local = timestamp.toLocal();
+  try {
+    return DateFormat.Hm(locale).format(local);
+  } catch (_) {
+    return DateFormat.Hm().format(local);
+  }
+}
+
+/// Formats [timestamp] as its day header (see [formatTransactionDayHeader])
+/// followed by its local time, e.g. `Ayer 23:30` or `10 dic 2026 12:00`.
+String formatTransactionDateTime({
+  required DateTime timestamp,
+  required DateTime now,
+  required String todayLabel,
+  required String yesterdayLabel,
+  required String locale,
+}) {
+  final local = timestamp.toLocal();
+  final day = formatTransactionDayHeader(
+    localDay: DateTime(local.year, local.month, local.day),
+    now: now,
+    todayLabel: todayLabel,
+    yesterdayLabel: yesterdayLabel,
+    locale: locale,
+  );
+  return '$day ${formatTransactionTime(timestamp: timestamp, locale: locale)}';
+}

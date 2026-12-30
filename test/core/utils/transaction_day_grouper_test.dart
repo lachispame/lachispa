@@ -209,5 +209,91 @@ void main() {
         'Hoy',
       );
     });
+
+    test('formats the card time in local time', () {
+      final local = DateTime(2026, 6, 15, 0, 5);
+
+      expect(
+        formatTransactionTime(timestamp: local.toUtc(), locale: 'en'),
+        '00:05',
+      );
+      // Spanish uses `H:mm`, without a leading zero.
+      expect(
+        formatTransactionTime(timestamp: local.toUtc(), locale: 'es'),
+        '0:05',
+      );
+    });
+
+    test('falls back to a formatted time for an invalid locale', () {
+      expect(
+        formatTransactionTime(
+          timestamp: DateTime(2026, 6, 15, 18, 30),
+          locale: 'xx-invalid',
+        ),
+        '18:30',
+      );
+    });
+
+    test('formats the details date as Today plus local time', () {
+      final local = DateTime(2026, 6, 15, 0, 5);
+
+      expect(
+        formatTransactionDateTime(
+          timestamp: local.toUtc(),
+          now: DateTime(2026, 6, 15, 12, 0),
+          todayLabel: 'Hoy',
+          yesterdayLabel: 'Ayer',
+          locale: 'es',
+        ),
+        'Hoy 0:05',
+      );
+    });
+
+    test('formats the details date as Yesterday across midnight', () {
+      final local = DateTime(2026, 6, 14, 23, 30);
+
+      expect(
+        formatTransactionDateTime(
+          timestamp: local.toUtc(),
+          now: DateTime(2026, 6, 15, 0, 5),
+          todayLabel: 'Hoy',
+          yesterdayLabel: 'Ayer',
+          locale: 'es',
+        ),
+        'Ayer 23:30',
+      );
+    });
+
+    // Only meaningful in a timezone that observes this transition: CI runs it
+    // with TZ=America/New_York, where 8 March 2026 is a 23-hour day.
+    test('formats the details date as Yesterday across a DST transition', () {
+      final local = DateTime(2026, 3, 8, 0, 5);
+
+      expect(
+        formatTransactionDateTime(
+          timestamp: local.toUtc(),
+          now: DateTime(2026, 3, 9, 12, 0),
+          todayLabel: 'Today',
+          yesterdayLabel: 'Yesterday',
+          locale: 'en',
+        ),
+        'Yesterday 00:05',
+      );
+    });
+
+    test('formats an older details date with the localized date and time', () {
+      final local = DateTime(2025, 1, 15, 12, 0);
+
+      expect(
+        formatTransactionDateTime(
+          timestamp: local.toUtc(),
+          now: DateTime(2026, 6, 15, 12, 0),
+          todayLabel: 'Hoy',
+          yesterdayLabel: 'Ayer',
+          locale: 'es',
+        ),
+        '15 ene 2025 12:00',
+      );
+    });
   });
 }
