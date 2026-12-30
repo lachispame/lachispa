@@ -54,29 +54,32 @@ The 21 tokens defined in `AppTokens`. Use these names — never hard-code colors
 | `backgroundGradient` | `#0F1419 → #1A1D47 → #2D3FE7` (diagonal) | solid `#F7F7F5` | solid `#0B0B0C`     | solid `#FFF0A0`          |
 | `surface`            | `#FFFFFF` @ 5% (glass)       | `#FFFFFF`                | `#141416`                | `#FFF1D7`                |
 | `dialogBackground`   | `#1A1D47`                    | `#FFFFFF`                | `#1C1C1F`                | `#FFF1D7`                |
-| `inputFill`          | `#FFFFFF` @ 5%               | `#FFFFFF`                | `#1C1C1F`                | `#FFF1D7`                |
-| `outline`            | `#FFFFFF` @ 10%              | `#E5E5E0`                | `#2A2A2E`                | `#F7AD45`                |
-| `outlineStrong`      | `#FFFFFF` @ 18%              | `#D1D1CC`                | `#3A3A3E`                | `#BB3E00`                |
+| `inputFill`          | `#FFFFFF` @ 5%               | `#EFEFEB`                | `#1C1C1F`                | `#F5DFB8`                |
+| `outline`            | `#FFFFFF` @ 10%              | `#CECEC7`                | `#2A2A2E`                | `#D98A1C`                |
+| `outlineStrong`      | `#FFFFFF` @ 18%              | `#A8A8A0`                | `#3A3A3E`                | `#BB3E00`                |
 | `textPrimary`        | `#FFFFFF`                    | `#0D0D0D`                | `#F5F5F5`                | `#2A1500`                |
-| `textSecondary`      | `#FFFFFF` @ 55%              | `#6B6B6B`                | `#9A9A9A`                | `#7A3500`                |
-| `textTertiary`       | `#FFFFFF` @ 45%              | `#9A9A9A`                | `#6B6B6E`                | `#AA5500`                |
+| `textSecondary`      | `#FFFFFF` @ 55%              | `#595959`                | `#9A9A9A`                | `#7A3500`                |
+| `textTertiary`       | `#FFFFFF` @ 45%              | `#737373`                | `#6B6B6E`                | `#AA5500`                |
 | `textAccent`         | `#6B7FFF`                    | `#3B4FE0`                | `#7E92FF`                | `#BB3E00`                |
 | `accentSolid`        | `#4C63F7`                    | `#4C63F7`                | `#4C63F7`                | `#BB3E00`                |
-| `accentBright`       | `#5B73FF`                    | `#6B7FFF`                | `#7E92FF`                | `#5F8D37`                |
+| `accentBright`       | `#5B73FF`                    | `#6B7FFF`                | `#7E92FF`                | `#3F6A1E`                |
 | `accentForeground`   | `#FFFFFF`                    | `#FFFFFF`                | `#FFFFFF`                | `#FFF1D7`                |
-| `accentGradient`     | `#2D3FE7 → #4C63F7`          | solid `#4C63F7`          | `#2D3FE7 → #5B73FF`      | `#BB3E00 → #F7AD45`      |
-| `statusHealthy`      | `#4ADE80`                    | `#10B981`                | `#3BD671`                | `#5F8D37`                |
+| `accentGradient`     | `#2D3FE7 → #4C63F7`          | solid `#4C63F7`          | `#2D3FE7 → #5B73FF`      | `#9A2F00 → #BB3E00`      |
+| `statusHealthy`      | `#4ADE80`                    | `#10B981`                | `#3BD671`                | `#3F6A1E`                |
 | `statusUnhealthy`    | `#EF4444`                    | `#DC2626`                | `#FF5C5C`                | `#8B0000`                |
-| `statusWarning`      | `#FFA726`                    | `#D97706`                | `#FFB454`                | `#F7AD45`                |
+| `statusWarning`      | `#FFA726`                    | `#D97706`                | `#FFB454`                | `#A84B07`                |
 | `statusWarningSoft`  | `#FFCC80`                    | `#FED7AA`                | `#7A5A2E`                | `#FFDDA0`                |
-| `statusChecking`     | `#FFFFFF` @ 25%              | `#0D0D0D` @ 20%          | `#FFFFFF` @ 20%          | `#F7AD45` @ 20%          |
+| `statusChecking`     | `#FFFFFF` @ 25%              | `#0D0D0D` @ 20%          | `#FFFFFF` @ 20%          | `#D98A1C` @ 20%          |
 | `ctaShadow`          | `#000000` @ 35%              | `#0D0D0D` @ 8%           | `#000000` @ 60%          | `#000000` @ 20%          |
 
 Status colors should be tuned per theme so that contrast against `surface`
 stays ≥ 4.5:1 for text and ≥ 3:1 for non-text UI. Hue stays semantically
-constant (green=ok, red=fail, orange=warn). Light and Pizza Day do not meet
-every target yet (shared `#FFFFFF` / `#FFF1D7` surfaces, low-contrast Pizza Day
-outline and status colors); see issue #193.
+constant (green=ok, red=fail, orange=warn). Since #193, text and status colors
+in Light and Pizza Day meet 4.5:1 on their surfaces, but borders still fall
+short of 3:1: Light `outline` 1.58:1 and `outlineStrong` 2.39:1 on white,
+Pizza Day `outline` 2.47:1 on cream. Text fields are told apart mainly by
+`inputFill` (`#EFEFEB` on white, `#F5DFB8` on cream). Pizza Day's
+`statusWarning` (`#A84B07`) is also very close to its tomato accent.
 
 ---
 
@@ -129,10 +132,14 @@ a deliberate flat-layered system with high typographic contrast.
 **Identity:** a playful celebration theme for Bitcoin Pizza Day (Laszlo's
 10,000 BTC pizzas). It is the only theme that replaces the Chispa blue.
 
-- Background is **flat** cheese yellow `#FFF0A0`; surfaces, dialogs and inputs
-  are opaque cream `#FFF1D7` with a cheese-gold `outline` (`#F7AD45`).
+- Background is **flat** cheese yellow `#FFF0A0`; surfaces and dialogs are
+  opaque cream `#FFF1D7`, inputs toasted cream `#F5DFB8`, with a deep
+  cheese-gold `outline` (`#D98A1C`).
 - Accent is tomato: `accentSolid` `#BB3E00`, CTAs use the
-  `#BB3E00 → #F7AD45` gradient with a cream label (`#FFF1D7`).
+  `#9A2F00 → #BB3E00` gradient with a cream label (`#FFF1D7`).
+- Success green is a dark basil (`#3F6A1E`), so `AppSnackBar.showSuccess`
+  switches to white text here; every other theme keeps dark text on its light
+  green.
 - Payment celebrations use **pizza particles instead of sparks**
   (`isPizzaDayTheme` in `lib/widgets/payment_celebration.dart`, used by
   `payment_received_screen.dart` and `payment_result_screen.dart`, and the

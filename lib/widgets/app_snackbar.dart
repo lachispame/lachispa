@@ -34,9 +34,9 @@ class AppSnackBar {
       message: message,
       icon: Icons.check_circle_outline,
       backgroundColor: t.statusHealthy,
-      // The success green is light in every theme; white text is hard to
-      // read on it, so success uses a dark foreground.
-      foregroundColor: _darkForeground,
+      // Most themes use a light success green that needs dark text, but Pizza
+      // Day's basil green is dark enough for white: pick by contrast.
+      foregroundColor: _foregroundFor(t.statusHealthy),
       duration: duration,
     );
   }

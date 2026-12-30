@@ -283,7 +283,7 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
                                 width: 40,
                                 height: 40,
                                 child: CircularProgressIndicator(
-                                  color: context.tokens.textPrimary,
+                                  color: context.tokens.accentForeground,
                                   strokeWidth: 3,
                                 ),
                               ),
@@ -291,9 +291,9 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
                               Text(
                                 AppLocalizations.of(context)!.voucher_processing,
                                 style: TextStyle(
-                                  color: context.tokens.textPrimary,
+                                  color: context.tokens.accentForeground,
                                   fontSize: 14,
-                                                                    fontWeight: FontWeight.w500,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
@@ -303,16 +303,16 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
                             children: [
                               Icon(
                                 Icons.qr_code_scanner,
-                                color: context.tokens.textPrimary,
+                                color: context.tokens.accentForeground,
                                 size: 48,
                               ),
                               const SizedBox(height: 12),
                               Text(
                                 AppLocalizations.of(context)!.voucher_scan_button,
                                 style: TextStyle(
-                                  color: context.tokens.textPrimary,
+                                  color: context.tokens.accentForeground,
                                   fontSize: 18,
-                                                                    fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],
