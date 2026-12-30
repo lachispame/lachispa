@@ -1264,4 +1264,10 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get error_loading_image =>
       'Errore durante il caricamento dell\'immagine';
+
+  @override
+  String get history_today_header => 'Oggi';
+
+  @override
+  String get history_yesterday_header => 'Ieri';
 }

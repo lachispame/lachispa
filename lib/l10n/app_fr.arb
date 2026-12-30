@@ -409,5 +409,7 @@
   "qr_from_gallery_button": "Galerie",
   "qr_decoding": "Décodage du QR…",
   "qr_not_found_in_image": "Aucun code QR trouvé dans l'image sélectionnée",
-  "error_loading_image": "Erreur lors du chargement de l'image"
+  "error_loading_image": "Erreur lors du chargement de l'image",
+  "history_today_header": "Aujourd'hui",
+  "history_yesterday_header": "Hier"
 }

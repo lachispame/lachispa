@@ -1248,4 +1248,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get error_loading_image => 'Erro ao carregar a imagem';
+
+  @override
+  String get history_today_header => 'Hoje';
+
+  @override
+  String get history_yesterday_header => 'Ontem';
 }
