@@ -1245,6 +1245,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get error_loading_image => 'Ошибка загрузки изображения';
 
   @override
+  String get history_then_label => 'Тогда';
+
+  @override
+  String get history_now_label => 'Сейчас';
+
+  @override
   String get history_today_header => 'Сегодня';
 
   @override

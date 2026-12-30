@@ -85,13 +85,61 @@ String transactionDateTimeLabel(BuildContext context, DateTime timestamp) {
   );
 }
 
+/// Fiat currencies needed to show "Then"/"Now" for [transactions]: the
+/// currency each payment was created in, or the wallet's when unknown.
+Set<String> transactionFiatCurrencies(Iterable<TransactionInfo> transactions) {
+  final currencies = <String>{};
+  for (final tx in transactions) {
+    final currency = tx.originalFiatCurrency ?? tx.fiatCurrency;
+    if (currency != null) currencies.add(currency);
+  }
+  return currencies;
+}
+
+/// Value of [transaction] today in [currency], given [ratesPerBtc] (fiat per
+/// BTC). Null while the rate for that currency is not available.
+double? currentFiatValueOf(
+  TransactionInfo transaction,
+  String currency,
+  Map<String, double> ratesPerBtc,
+) {
+  final fiatPerBtc = ratesPerBtc[currency];
+  if (fiatPerBtc == null) return null;
+  return transaction.amountSats.abs() / 100000000.0 * fiatPerBtc;
+}
+
 /// Opens the shared transaction detail bottom sheet.
+///
+/// When [currentFiatValue] is given, the fiat value is shown as "Then" (value
+/// at payment time) and "Now" (the same sats at the current rate, in the same
+/// currency). It returns null while the current rate is not available.
 Future<void> showTransactionDetailsSheet(
   BuildContext context,
-  TransactionInfo transaction,
-) {
+  TransactionInfo transaction, {
+  double? Function(TransactionInfo transaction, String currency)?
+      currentFiatValue,
+}) {
   final t = context.tokens;
   final iconColor = transactionColorFor(transaction, t);
+  final hasOriginalFiat = transaction.originalFiatAmount != null &&
+      transaction.originalFiatCurrency != null;
+  final hasWalletFiat =
+      transaction.fiatAmount != null && transaction.fiatCurrency != null;
+  // Prefer the currency the payment was created in; fall back to the wallet's.
+  final double? thenAmount = hasOriginalFiat
+      ? transaction.originalFiatAmount
+      : (hasWalletFiat ? transaction.fiatAmount : null);
+  final String? thenCurrency = hasOriginalFiat
+      ? transaction.originalFiatCurrency
+      : (hasWalletFiat ? transaction.fiatCurrency : null);
+  final showThenNow =
+      currentFiatValue != null && thenAmount != null && thenCurrency != null;
+  final thenText = showThenNow
+      ? '${thenAmount.toStringAsFixed(2)} $thenCurrency'
+      : '';
+  final nowText = showThenNow
+      ? '${currentFiatValue(transaction, thenCurrency)?.toStringAsFixed(2) ?? '...'} $thenCurrency'
+      : '';
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -159,6 +207,26 @@ Future<void> showTransactionDetailsSheet(
                                   fontFeatures: const [FontFeature.tabularFigures()],
                                 ),
                               ),
+                              if (showThenNow) ...[
+                                Text(
+                                  '${AppLocalizations.of(context).history_then_label}: $thenText',
+                                  style: TextStyle(
+                                    color: t.textSecondary,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w400,
+                                    fontFeatures: const [FontFeature.tabularFigures()],
+                                  ),
+                                ),
+                                Text(
+                                  '${AppLocalizations.of(context).history_now_label}: $nowText',
+                                  style: TextStyle(
+                                    color: iconColor.withValues(alpha: 0.8),
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w500,
+                                    fontFeatures: const [FontFeature.tabularFigures()],
+                                  ),
+                                ),
+                              ] else ...[
                               if (transaction.fiatAmount != null &&
                                   transaction.fiatCurrency != null)
                                 Text(
@@ -181,6 +249,7 @@ Future<void> showTransactionDetailsSheet(
                                     fontFeatures: const [FontFeature.tabularFigures()],
                                   ),
                                 ),
+                              ],
                             ],
                           ),
                         ],
@@ -208,6 +277,36 @@ Future<void> showTransactionDetailsSheet(
                       ? AppLocalizations.of(context).no_description_text
                       : transaction.displayMemo,
                 ),
+                if (showThenNow) ...[
+                  _buildDetailRow(
+                    context,
+                    t,
+                    AppLocalizations.of(context).history_then_label,
+                    thenText,
+                  ),
+                  _buildDetailRow(
+                    context,
+                    t,
+                    AppLocalizations.of(context).history_now_label,
+                    nowText,
+                  ),
+                  if (hasOriginalFiat && transaction.originalFiatRate != null)
+                    _buildDetailRow(
+                      context,
+                      t,
+                      AppLocalizations.of(context)
+                          .transaction_detail_original_rate,
+                      '${transaction.originalFiatRate!.toStringAsFixed(4)} sats/${transaction.originalFiatCurrency}',
+                    )
+                  else if (!hasOriginalFiat && transaction.fiatRate != null)
+                    _buildDetailRow(
+                      context,
+                      t,
+                      AppLocalizations.of(context)
+                          .transaction_detail_wallet_rate,
+                      '${transaction.fiatRate!.toStringAsFixed(2)} sats/${transaction.fiatCurrency}',
+                    ),
+                ] else ...[
                 if (transaction.originalFiatAmount != null &&
                     transaction.originalFiatCurrency != null) ...[
                   _buildDetailRow(
@@ -243,6 +342,7 @@ Future<void> showTransactionDetailsSheet(
                           .transaction_detail_wallet_rate,
                       '${transaction.fiatRate!.toStringAsFixed(2)} sats/${transaction.fiatCurrency}',
                     ),
+                ],
                 ],
                 if (transaction.paymentHash != null)
                   _buildDetailRow(

@@ -412,6 +412,8 @@
   "qr_decoding": "Декодирование QR…",
   "qr_not_found_in_image": "QR-код не найден в выбранном изображении",
   "error_loading_image": "Ошибка загрузки изображения",
+  "history_then_label": "Тогда",
+  "history_now_label": "Сейчас",
   "history_today_header": "Сегодня",
   "history_yesterday_header": "Вчера",
   "recent_activity_title": "Недавняя активность",

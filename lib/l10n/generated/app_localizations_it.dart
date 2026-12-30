@@ -1274,6 +1274,12 @@ class AppLocalizationsIt extends AppLocalizations {
       'Errore durante il caricamento dell\'immagine';
 
   @override
+  String get history_then_label => 'Allora';
+
+  @override
+  String get history_now_label => 'Ora';
+
+  @override
   String get history_today_header => 'Oggi';
 
   @override

@@ -4,7 +4,17 @@ import '../services/currency_rates_service.dart';
 import '../models/currency_info.dart';
 
 class CurrencySettingsProvider extends ChangeNotifier {
-  final CurrencyRatesService _ratesService = CurrencyRatesService();
+  final CurrencyRatesService _ratesService;
+
+  CurrencySettingsProvider({CurrencyRatesService? ratesService})
+      : _ratesService = ratesService ?? CurrencyRatesService();
+
+  // Rates (fiat per BTC) for currencies outside the selected set, e.g. the
+  // currency a past payment was made in. In memory only; a null value records
+  // a failed lookup so an unknown currency is not requested on every load.
+  static const Duration _onDemandRatesTtl = Duration(minutes: 5);
+  final Map<String, double?> _onDemandRates = {};
+  final Map<String, DateTime> _onDemandRatesFetchedAt = {};
   
   // Selected currencies by user (excluding 'sats' which is always included)
   List<String> _selectedCurrencies = ['USD', 'CUP'];
@@ -289,6 +299,60 @@ class CurrencySettingsProvider extends ChangeNotifier {
     return _exchangeRates[currencyCode];
   }
 
+  /// Current rates (fiat per BTC) from the LNbits server for [currencies].
+  ///
+  /// Selected currencies come from the regular rates cache. Any other
+  /// currency is requested from the server once and kept in memory for
+  /// [_onDemandRatesTtl]. Currencies without an available rate are left out.
+  Future<Map<String, double>> ratesFor(Set<String> currencies) async {
+    final result = <String, double>{};
+    final missing = <String>[];
+    final now = DateTime.now();
+
+    for (final currency in currencies) {
+      final selectedRate = _exchangeRates[currency];
+      if (selectedRate != null && selectedRate > 0) {
+        result[currency] = selectedRate;
+        continue;
+      }
+      final fetchedAt = _onDemandRatesFetchedAt[currency];
+      if (fetchedAt != null && now.difference(fetchedAt) < _onDemandRatesTtl) {
+        final cached = _onDemandRates[currency];
+        if (cached != null) result[currency] = cached;
+        continue;
+      }
+      missing.add(currency);
+    }
+
+    final serverUrl = _serverUrl;
+    if (missing.isEmpty || serverUrl == null || serverUrl.isEmpty) {
+      return result;
+    }
+
+    final fetched = await Future.wait(missing.map((currency) async {
+      try {
+        final rates = await _ratesService.getExchangeRates(
+          currencies: [currency],
+          serverUrl: serverUrl,
+        );
+        final rate = rates[currency];
+        return (rate != null && rate > 0) ? rate : null;
+      } catch (_) {
+        return null;
+      }
+    }));
+
+    // The server may have changed while the requests were in flight.
+    if (_serverUrl != serverUrl) return result;
+
+    for (var i = 0; i < missing.length; i++) {
+      _onDemandRates[missing[i]] = fetched[i];
+      _onDemandRatesFetchedAt[missing[i]] = now;
+      if (fetched[i] != null) result[missing[i]] = fetched[i]!;
+    }
+    return result;
+  }
+
   /// Convert satoshis to fiat currency using current server rates
   Future<String> convertSatsToFiat(int sats, String currencyCode) async {
     print('[CURRENCY_SETTINGS_PROVIDER] convertSatsToFiat called: $sats sats to $currencyCode');
@@ -364,6 +428,8 @@ class CurrencySettingsProvider extends ChangeNotifier {
     
     // Clear cache and reload
     _exchangeRates.clear();
+    _onDemandRates.clear();
+    _onDemandRatesFetchedAt.clear();
     _availableCurrencies.clear();
     _lastRatesUpdate = null;
     
@@ -489,6 +555,8 @@ class CurrencySettingsProvider extends ChangeNotifier {
       await prefs.remove(_lastUpdateKey);
       
       _exchangeRates.clear();
+      _onDemandRates.clear();
+      _onDemandRatesFetchedAt.clear();
       _lastRatesUpdate = null;
       
       print('[CURRENCY_SETTINGS_PROVIDER] Cleared cache');

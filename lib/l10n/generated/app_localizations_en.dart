@@ -1239,6 +1239,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get error_loading_image => 'Error loading image';
 
   @override
+  String get history_then_label => 'Then';
+
+  @override
+  String get history_now_label => 'Now';
+
+  @override
   String get history_today_header => 'Today';
 
   @override

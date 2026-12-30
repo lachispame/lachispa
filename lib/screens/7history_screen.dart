@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'dart:async';
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
+import '../providers/currency_settings_provider.dart';
 import '../models/transaction_info.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
@@ -27,6 +28,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
   bool _isLoading = true;
   bool _hasError = false;
   String _errorMessage = '';
+  Map<String, double> _currentRates = {};
   
   TransactionFilter _currentFilter = TransactionFilter.all;
   final ScrollController _scrollController = ScrollController();
@@ -127,6 +129,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
           _transactions = transactions;
           _isLoading = false;
         });
+        _fetchCurrentRates();
       }
     } catch (e) {
       print('=== ERROR LOADING TRANSACTIONS ===');
@@ -476,6 +479,20 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
     );
   }
 
+  Future<void> _fetchCurrentRates() async {
+    final currencies = transactionFiatCurrencies(_transactions);
+    if (currencies.isEmpty) return;
+
+    // Rates come from the LNbits server through the provider, which caches them.
+    final rates =
+        await context.read<CurrencySettingsProvider>().ratesFor(currencies);
+    if (mounted) setState(() => _currentRates = rates);
+  }
+
+  /// Value of [tx] today in [currency]; null while the rate is not available.
+  double? _getCurrentFiatValue(TransactionInfo tx, String currency) =>
+      currentFiatValueOf(tx, currency, _currentRates);
+
   Widget _buildDaySectionHeader(String label, bool isFirstGroup, AppTokens t) {
     return Padding(
       padding: EdgeInsets.only(top: isFirstGroup ? 0 : 8, bottom: 12),
@@ -506,7 +523,11 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
         ),
       ),
       child: InkWell(
-        onTap: () => showTransactionDetailsSheet(context, transaction),
+        onTap: () => showTransactionDetailsSheet(
+          context,
+          transaction,
+          currentFiatValue: _getCurrentFiatValue,
+        ),
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -595,19 +616,9 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  if (transaction.fiatAmount != null && transaction.fiatCurrency != null)
+                  if (transaction.originalFiatAmount != null && transaction.originalFiatCurrency != null) ...[
                     Text(
-                      '${transaction.type == TransactionType.incoming ? '+' : '-'}${transaction.fiatAmount!.toStringAsFixed(2)} ${transaction.fiatCurrency}',
-                      style: TextStyle(
-                        color: iconColor.withValues(alpha: 0.8),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  if (transaction.originalFiatAmount != null && transaction.originalFiatCurrency != null)
-                    Text(
-                      '${transaction.originalFiatAmount!.toStringAsFixed(2)} ${transaction.originalFiatCurrency}',
+                      '${AppLocalizations.of(context)!.history_then_label}: ${transaction.originalFiatAmount!.toStringAsFixed(2)} ${transaction.originalFiatCurrency}',
                       style: TextStyle(
                         color: t.textPrimary.withValues(alpha: 0.7),
                         fontSize: 15,
@@ -615,6 +626,34 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
+                    Text(
+                      '${AppLocalizations.of(context)!.history_now_label}: ${_getCurrentFiatValue(transaction, transaction.originalFiatCurrency!)?.toStringAsFixed(2) ?? '...'} ${transaction.originalFiatCurrency}',
+                      style: TextStyle(
+                        color: iconColor.withValues(alpha: 0.8),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ] else if (transaction.fiatAmount != null && transaction.fiatCurrency != null) ...[
+                    Text(
+                      '${AppLocalizations.of(context)!.history_then_label}: ${transaction.fiatAmount!.toStringAsFixed(2)} ${transaction.fiatCurrency}',
+                      style: TextStyle(
+                        color: t.textPrimary.withValues(alpha: 0.7),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    Text(
+                      '${AppLocalizations.of(context)!.history_now_label}: ${_getCurrentFiatValue(transaction, transaction.fiatCurrency!)?.toStringAsFixed(2) ?? '...'} ${transaction.fiatCurrency}',
+                      style: TextStyle(
+                        color: iconColor.withValues(alpha: 0.8),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ],

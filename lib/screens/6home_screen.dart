@@ -58,6 +58,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   static const int _recentActivityLimit = 3;
   WalletProvider? _walletProvider;
   List<TransactionInfo> _recentTransactions = const [];
+  // Current rates (fiat per BTC) for the "Then"/"Now" values of the detail sheet.
+  Map<String, double> _recentRates = const {};
   bool _recentLoading = true;
   bool _recentHasError = false;
   String? _recentTxWalletId;
@@ -455,6 +457,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         _recentLoading = false;
         _recentHasError = false;
       });
+      unawaited(_loadRecentRates(requestId, walletId));
     } catch (error) {
       if (!_isCurrentRecentRequest(requestId, walletId)) return;
       final hadRows = _recentTransactions.isNotEmpty;
@@ -1672,6 +1675,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     );
   }
 
+  /// Loads the current rates of the currencies used by the recent rows, from
+  /// the LNbits server through the provider's cache. A failure only leaves
+  /// "Now" without a value.
+  Future<void> _loadRecentRates(int requestId, String walletId) async {
+    final currencies = transactionFiatCurrencies(_recentTransactions);
+    if (currencies.isEmpty) return;
+    try {
+      final rates =
+          await context.read<CurrencySettingsProvider>().ratesFor(currencies);
+      if (!_isCurrentRecentRequest(requestId, walletId)) return;
+      setState(() => _recentRates = rates);
+    } catch (_) {
+      // Keep whatever rates were already loaded.
+    }
+  }
+
   Widget _buildRecentTransactionRow(
     BuildContext context,
     TransactionInfo transaction,
@@ -1683,7 +1702,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     final memo = trimmedMemo.isEmpty ? l.no_description_text : trimmedMemo;
 
     return InkWell(
-      onTap: () => showTransactionDetailsSheet(context, transaction),
+      onTap: () => showTransactionDetailsSheet(
+        context,
+        transaction,
+        currentFiatValue: (tx, currency) =>
+            currentFiatValueOf(tx, currency, _recentRates),
+      ),
       borderRadius: BorderRadius.circular(12),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),

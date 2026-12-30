@@ -1258,6 +1258,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get error_loading_image => 'Erro ao carregar a imagem';
 
   @override
+  String get history_then_label => 'Então';
+
+  @override
+  String get history_now_label => 'Agora';
+
+  @override
   String get history_today_header => 'Hoje';
 
   @override

@@ -16,6 +16,7 @@ import 'package:lachispa/providers/wallet_provider.dart';
 import 'package:lachispa/screens/6home_screen.dart';
 import 'package:lachispa/screens/7history_screen.dart';
 import 'package:lachispa/services/auth_service.dart';
+import 'package:lachispa/services/currency_rates_service.dart';
 import 'package:lachispa/services/wallet_service.dart';
 import 'package:lachispa/theme/themes.dart';
 import 'package:provider/provider.dart';
@@ -62,6 +63,21 @@ class _LoggedInAuthProvider extends AuthProvider {
 
   @override
   String? get currentServer => 'https://lnbits.test';
+}
+
+class _FakeRatesService extends CurrencyRatesService {
+  @override
+  Future<List<String>> getAvailableCurrencies({required String serverUrl}) async {
+    return ['USD', 'CUP'];
+  }
+
+  @override
+  Future<Map<String, double>> getExchangeRates({
+    List<String>? currencies,
+    required String serverUrl,
+  }) async {
+    return {'USD': 100000.0, 'CUP': 40000000.0};
+  }
 }
 
 class _FakeWalletService extends WalletService {
@@ -127,6 +143,7 @@ Future<WalletProvider> _initializedProvider(_FakeWalletService service) async {
 Widget _buildHomeApp(
   WalletProvider walletProvider, {
   AuthProvider? authProvider,
+  CurrencySettingsProvider? currencyProvider,
 }) {
   return MultiProvider(
     providers: [
@@ -143,9 +160,14 @@ Widget _buildHomeApp(
       ChangeNotifierProvider<ServerProvider>(
         create: (_) => ServerProvider(),
       ),
-      ChangeNotifierProvider<CurrencySettingsProvider>(
-        create: (_) => CurrencySettingsProvider(),
-      ),
+      if (currencyProvider != null)
+        ChangeNotifierProvider<CurrencySettingsProvider>.value(
+          value: currencyProvider,
+        )
+      else
+        ChangeNotifierProvider<CurrencySettingsProvider>(
+          create: (_) => CurrencySettingsProvider(),
+        ),
       ChangeNotifierProvider<ThemeProvider>(
         create: (_) => ThemeProvider(),
       ),
@@ -171,9 +193,14 @@ Future<void> _pumpHome(
   WidgetTester tester,
   WalletProvider provider, {
   AuthProvider? authProvider,
+  CurrencySettingsProvider? currencyProvider,
 }) async {
   await tester.pumpWidget(
-    _buildHomeApp(provider, authProvider: authProvider),
+    _buildHomeApp(
+      provider,
+      authProvider: authProvider,
+      currencyProvider: currencyProvider,
+    ),
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 1700));
@@ -347,6 +374,45 @@ void main() {
 
     // Home row + the Date row of the detail sheet.
     expect(find.textContaining('12:34'), findsNWidgets(2));
+
+    await _disposeHome(tester);
+  });
+
+  testWidgets(
+      'the detail sheet shows Then and Now in the currency of the payment (#117)',
+      (tester) async {
+    final service = _FakeWalletService(wallets: [_wallet('w1')]);
+    service.handlers['w1'] = () async => [
+          TransactionInfo(
+            id: 'groceries',
+            walletId: 'w1',
+            amount: -50000000, // 50,000 sats
+            memo: 'Groceries',
+            timestamp: DateTime.now(),
+            type: TransactionType.outgoing,
+            status: TransactionStatus.completed,
+            paymentHash: 'hash-groceries',
+            originalFiatCurrency: 'CUP',
+            originalFiatAmount: 25,
+            originalFiatRate: 2000,
+          ),
+        ];
+    final provider = await _initializedProvider(service);
+    final currencyProvider =
+        CurrencySettingsProvider(ratesService: _FakeRatesService());
+    await currencyProvider.updateServerUrl('https://lnbits.test');
+
+    await _pumpHome(tester, provider, currencyProvider: currencyProvider);
+
+    await tester.ensureVisible(find.text('Groceries'));
+    await tester.tap(find.text('Groceries'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // 50,000 sats at 40,000,000 CUP/BTC.
+    expect(find.text('Then: 25.00 CUP'), findsOneWidget);
+    expect(find.text('Now: 20000.00 CUP'), findsOneWidget);
+    expect(find.text('Original Amount'), findsNothing);
 
     await _disposeHome(tester);
   });

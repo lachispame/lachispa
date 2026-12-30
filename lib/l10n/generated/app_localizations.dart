@@ -2334,6 +2334,18 @@ abstract class AppLocalizations {
   /// **'Error al cargar la imagen'**
   String get error_loading_image;
 
+  /// Etiqueta del valor fiat al momento de la transacción
+  ///
+  /// In es, this message translates to:
+  /// **'Entonces'**
+  String get history_then_label;
+
+  /// Etiqueta del valor fiat actual de la transacción
+  ///
+  /// In es, this message translates to:
+  /// **'Ahora'**
+  String get history_now_label;
+
   /// Encabezado de sección en el historial para las transacciones de hoy
   ///
   /// In es, this message translates to:

@@ -412,6 +412,8 @@
   "qr_decoding": "Décodage du QR…",
   "qr_not_found_in_image": "Aucun code QR trouvé dans l'image sélectionnée",
   "error_loading_image": "Erreur lors du chargement de l'image",
+  "history_then_label": "Avant",
+  "history_now_label": "Maintenant",
   "history_today_header": "Aujourd'hui",
   "history_yesterday_header": "Hier",
   "recent_activity_title": "Activité récente",

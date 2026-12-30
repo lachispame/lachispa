@@ -476,6 +476,14 @@
   "qr_decoding": "Decodificando QR…",
   "qr_not_found_in_image": "No se encontró ningún código QR en la imagen seleccionada",
   "error_loading_image": "Error al cargar la imagen",
+  "history_then_label": "Entonces",
+  "@history_then_label": {
+    "description": "Etiqueta del valor fiat al momento de la transacción"
+  },
+  "history_now_label": "Ahora",
+  "@history_now_label": {
+    "description": "Etiqueta del valor fiat actual de la transacción"
+  },
   "history_today_header": "Hoy",
   "@history_today_header": {
     "description": "Encabezado de sección en el historial para las transacciones de hoy"
