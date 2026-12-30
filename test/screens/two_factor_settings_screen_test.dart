@@ -227,7 +227,7 @@ void main() {
 
     expect(find.text('Disabled'), findsOneWidget);
 
-    await tester.tap(find.text('Enable two-factor authentication'));
+    await tester.tap(find.text('Enable two-step verification'));
     await tester.pumpAndSettle();
 
     expect(find.text('Confirm your identity'), findsOneWidget);
@@ -250,7 +250,10 @@ void main() {
     expect(find.text('Recovery codes'), findsOneWidget);
     expect(find.text('rec-code-1\nrec-code-2'), findsOneWidget);
 
-    await tester.tap(find.text('Continue'));
+    // Must explicitly confirm saved codes before acknowledging.
+    await tester.tap(find.text('I have saved these codes in a safe place'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("I've saved them"));
     await tester.pumpAndSettle();
 
     expect(service.lastAckToken, 'rotated-mfa-jwt');
@@ -279,10 +282,10 @@ void main() {
 
     expect(find.text('Enabled'), findsOneWidget);
     expect(find.text('Regenerate recovery codes'), findsOneWidget);
-    expect(find.text('Disable two-factor authentication'), findsNothing);
+    expect(find.text('Disable two-step verification'), findsNothing);
     expect(
       find.text(
-        'This server requires two-factor authentication and it cannot be disabled.',
+        'This server requires two-step verification and it cannot be disabled.',
       ),
       findsOneWidget,
     );
@@ -328,11 +331,11 @@ void main() {
     await tester.pumpWidget(_wrapScreen(provider));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Disable two-factor authentication'));
+    await tester.tap(find.text('Disable two-step verification'));
     await tester.pumpAndSettle();
 
     await tester.tap(
-      find.widgetWithText(FilledButton, 'Disable two-factor authentication'),
+      find.widgetWithText(FilledButton, 'Disable'),
     );
     await tester.pumpAndSettle();
 
@@ -406,7 +409,7 @@ void main() {
     await tester.pumpWidget(_wrapScreen(provider));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Enable two-factor authentication'));
+    await tester.tap(find.text('Enable two-step verification'));
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.byType(TextFormField));
@@ -418,8 +421,11 @@ void main() {
 
     expect(find.text('rec-code-1\nrec-code-2'), findsOneWidget);
 
-    // First Continue hits authRejected -> opens password + TOTP reauth dialog.
-    await tester.tap(find.text('Continue'));
+    await tester.tap(find.text('I have saved these codes in a safe place'));
+    await tester.pumpAndSettle();
+
+    // First confirm hits authRejected -> opens password + TOTP reauth dialog.
+    await tester.tap(find.text("I've saved them"));
     await tester.pumpAndSettle();
 
     expect(find.text('Confirm your identity'), findsOneWidget);
@@ -432,6 +438,90 @@ void main() {
     expect(ackAttempts, 2);
     expect(service.lastAckToken, 'reauthed-ack-jwt');
     expect(find.text('Enabled'), findsOneWidget);
+  });
+
+  testWidgets('offers reauthentication when status check returns authRejected',
+      (tester) async {
+    bool reauthed = false;
+    final service = _FakeAuthService(
+      onGetStatus: (token) {
+        if (!reauthed) {
+          return const TwoFactorStatusResult.authRejected(null);
+        }
+        expect(token, 'reauthed-status-jwt');
+        return const TwoFactorStatusResult.loaded(
+          TwoFactorStatus(
+            available: true,
+            mandatory: false,
+            enrolled: false,
+            challenge: false,
+            recoveryRemaining: 0,
+            recoverySaved: false,
+            verificationRequired: false,
+          ),
+        );
+      },
+      onLogin: (_) {
+        reauthed = true;
+        return LoginResult.success(
+          token: 'reauthed-status-jwt',
+          userId: 'user-1',
+          serverUrl: 'https://lnbits.test',
+          username: 'alice',
+        );
+      },
+    );
+
+    final provider = await _signedInProvider(service);
+    await tester.pumpWidget(_wrapScreen(provider));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Confirm identity'), findsOneWidget);
+    await tester.tap(find.text('Confirm identity'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField), 'my-secret-pass');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Disabled'), findsOneWidget);
+  });
+
+  testWidgets(
+      'shows Save session banner and retries persistence when storage write fails',
+      (tester) async {
+    final service = _FakeAuthService(
+      onGetStatus: (_) => const TwoFactorStatusResult.loaded(
+        TwoFactorStatus(
+          available: true,
+          mandatory: false,
+          enrolled: false,
+          challenge: false,
+          recoveryRemaining: 0,
+          recoverySaved: false,
+          verificationRequired: false,
+        ),
+      ),
+      onConfirm: (_, __) => const TwoFactorConfirmResult.success(
+        token: 'rotated-mfa-jwt',
+        recoveryCodes: [],
+      ),
+    );
+
+    final provider = await _signedInProvider(service);
+    service.failNextSaveSession = true;
+    await provider.confirmAuthenticatedTwoFactor('123456');
+
+    await tester.pumpWidget(_wrapScreen(provider));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Save session'), findsOneWidget);
+    await tester.tap(find.text('Save session'));
+    await tester.pumpAndSettle();
+
+    expect(provider.hasUnpersistedSessionToken, isFalse);
+    expect(find.text('Save session'), findsNothing);
+    expect(service.savedSession?.token, 'rotated-mfa-jwt');
   });
 
   test(

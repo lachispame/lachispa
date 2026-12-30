@@ -1373,7 +1373,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get two_factor_recovery_not_saved_warning =>
-      'Vous n\'avez pas encore confirmé avoir enregistré vos codes de récupération.';
+      'Vous n\'avez pas encore confirmé avoir enregistré vos codes de récupération. Régénérez vos codes pour les enregistrer et les confirmer.';
 
   @override
   String get two_factor_enable_button =>
@@ -1458,4 +1458,49 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get two_factor_status_load_error =>
       'Impossible de vérifier l\'état de la vérification en deux étapes.';
+
+  @override
+  String get two_factor_disable_confirm_action => 'Désactiver';
+
+  @override
+  String get two_factor_regenerate_confirm_action => 'Régénérer';
+
+  @override
+  String get two_factor_recovery_saved_button => 'Je les ai enregistrés';
+
+  @override
+  String get two_factor_recovery_saved_checkbox =>
+      'J\'ai enregistré ces codes en lieu sûr';
+
+  @override
+  String get two_factor_paste_code => 'Coller le code';
+
+  @override
+  String get two_factor_code_or_recovery_hint =>
+      'Code à 6 chiffres ou code de récupération';
+
+  @override
+  String get two_factor_reauth_required_error =>
+      'Veuillez confirmer à nouveau votre identité pour terminer cette modification.';
+
+  @override
+  String get two_factor_enrollment_code_expired_hint =>
+      'Si le code échoue toujours, la clé de configuration a peut-être expiré (5 min). Générez une nouvelle clé et réessayez.';
+
+  @override
+  String get two_factor_restart_enrollment_button => 'Générer une nouvelle clé';
+
+  @override
+  String get two_factor_unpersisted_session_warning =>
+      'Votre session mise à jour n\'a pas pu être enregistrée sur cet appareil. Réessayez pour éviter d\'être déconnecté au prochain démarrage.';
+
+  @override
+  String get two_factor_save_session_retry_button => 'Enregistrer la session';
+
+  @override
+  String get two_factor_session_saved_success =>
+      'Session enregistrée sur cet appareil.';
+
+  @override
+  String get two_factor_status_reauth_button => 'Confirmer l\'identité';
 }

@@ -2499,7 +2499,7 @@ abstract class AppLocalizations {
   /// No description provided for @two_factor_recovery_not_saved_warning.
   ///
   /// In es, this message translates to:
-  /// **'Aún no has confirmado el guardado de tus códigos de recuperación.'**
+  /// **'Aún no has confirmado el guardado de tus códigos de recuperación. Regenera tus códigos para guardarlos y confirmarlos.'**
   String get two_factor_recovery_not_saved_warning;
 
   /// No description provided for @two_factor_enable_button.
@@ -2633,6 +2633,84 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No se pudo consultar el estado de la verificación en dos pasos.'**
   String get two_factor_status_load_error;
+
+  /// No description provided for @two_factor_disable_confirm_action.
+  ///
+  /// In es, this message translates to:
+  /// **'Desactivar'**
+  String get two_factor_disable_confirm_action;
+
+  /// No description provided for @two_factor_regenerate_confirm_action.
+  ///
+  /// In es, this message translates to:
+  /// **'Regenerar'**
+  String get two_factor_regenerate_confirm_action;
+
+  /// No description provided for @two_factor_recovery_saved_button.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya los guardé'**
+  String get two_factor_recovery_saved_button;
+
+  /// No description provided for @two_factor_recovery_saved_checkbox.
+  ///
+  /// In es, this message translates to:
+  /// **'He guardado estos códigos en un lugar seguro'**
+  String get two_factor_recovery_saved_checkbox;
+
+  /// No description provided for @two_factor_paste_code.
+  ///
+  /// In es, this message translates to:
+  /// **'Pegar código'**
+  String get two_factor_paste_code;
+
+  /// No description provided for @two_factor_code_or_recovery_hint.
+  ///
+  /// In es, this message translates to:
+  /// **'Código de 6 dígitos o código de recuperación'**
+  String get two_factor_code_or_recovery_hint;
+
+  /// No description provided for @two_factor_reauth_required_error.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirma tu identidad de nuevo para completar este cambio.'**
+  String get two_factor_reauth_required_error;
+
+  /// No description provided for @two_factor_enrollment_code_expired_hint.
+  ///
+  /// In es, this message translates to:
+  /// **'Si el código sigue fallando, la clave de configuración pudo haber caducado (5 min). Genera una nueva clave e inténtalo de nuevo.'**
+  String get two_factor_enrollment_code_expired_hint;
+
+  /// No description provided for @two_factor_restart_enrollment_button.
+  ///
+  /// In es, this message translates to:
+  /// **'Generar nueva clave'**
+  String get two_factor_restart_enrollment_button;
+
+  /// No description provided for @two_factor_unpersisted_session_warning.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar tu sesión actualizada en el dispositivo. Reintenta para evitar que se cierre al reiniciar la app.'**
+  String get two_factor_unpersisted_session_warning;
+
+  /// No description provided for @two_factor_save_session_retry_button.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar sesión'**
+  String get two_factor_save_session_retry_button;
+
+  /// No description provided for @two_factor_session_saved_success.
+  ///
+  /// In es, this message translates to:
+  /// **'Sesión guardada en el dispositivo.'**
+  String get two_factor_session_saved_success;
+
+  /// No description provided for @two_factor_status_reauth_button.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar identidad'**
+  String get two_factor_status_reauth_button;
 }
 
 class _AppLocalizationsDelegate

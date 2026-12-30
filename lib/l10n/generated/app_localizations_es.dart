@@ -1356,7 +1356,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get two_factor_recovery_not_saved_warning =>
-      'Aún no has confirmado el guardado de tus códigos de recuperación.';
+      'Aún no has confirmado el guardado de tus códigos de recuperación. Regenera tus códigos para guardarlos y confirmarlos.';
 
   @override
   String get two_factor_enable_button => 'Activar verificación en dos pasos';
@@ -1440,4 +1440,49 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get two_factor_status_load_error =>
       'No se pudo consultar el estado de la verificación en dos pasos.';
+
+  @override
+  String get two_factor_disable_confirm_action => 'Desactivar';
+
+  @override
+  String get two_factor_regenerate_confirm_action => 'Regenerar';
+
+  @override
+  String get two_factor_recovery_saved_button => 'Ya los guardé';
+
+  @override
+  String get two_factor_recovery_saved_checkbox =>
+      'He guardado estos códigos en un lugar seguro';
+
+  @override
+  String get two_factor_paste_code => 'Pegar código';
+
+  @override
+  String get two_factor_code_or_recovery_hint =>
+      'Código de 6 dígitos o código de recuperación';
+
+  @override
+  String get two_factor_reauth_required_error =>
+      'Confirma tu identidad de nuevo para completar este cambio.';
+
+  @override
+  String get two_factor_enrollment_code_expired_hint =>
+      'Si el código sigue fallando, la clave de configuración pudo haber caducado (5 min). Genera una nueva clave e inténtalo de nuevo.';
+
+  @override
+  String get two_factor_restart_enrollment_button => 'Generar nueva clave';
+
+  @override
+  String get two_factor_unpersisted_session_warning =>
+      'No se pudo guardar tu sesión actualizada en el dispositivo. Reintenta para evitar que se cierre al reiniciar la app.';
+
+  @override
+  String get two_factor_save_session_retry_button => 'Guardar sesión';
+
+  @override
+  String get two_factor_session_saved_success =>
+      'Sesión guardada en el dispositivo.';
+
+  @override
+  String get two_factor_status_reauth_button => 'Confirmar identidad';
 }

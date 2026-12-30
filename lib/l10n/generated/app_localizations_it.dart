@@ -1374,7 +1374,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get two_factor_recovery_not_saved_warning =>
-      'Non hai ancora confermato di aver salvato i codici di recupero.';
+      'Non hai ancora confermato di aver salvato i codici di recupero. Rigenera i codici per salvarli e confermarli.';
 
   @override
   String get two_factor_enable_button => 'Attiva verifica in due passaggi';
@@ -1456,4 +1456,49 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get two_factor_status_load_error =>
       'Impossibile verificare lo stato della verifica in due passaggi.';
+
+  @override
+  String get two_factor_disable_confirm_action => 'Disattiva';
+
+  @override
+  String get two_factor_regenerate_confirm_action => 'Rigenera';
+
+  @override
+  String get two_factor_recovery_saved_button => 'Li ho salvati';
+
+  @override
+  String get two_factor_recovery_saved_checkbox =>
+      'Ho salvato questi codici in un luogo sicuro';
+
+  @override
+  String get two_factor_paste_code => 'Incolla codice';
+
+  @override
+  String get two_factor_code_or_recovery_hint =>
+      'Codice a 6 cifre o codice di recupero';
+
+  @override
+  String get two_factor_reauth_required_error =>
+      'Conferma nuovamente la tua identità per completare questa modifica.';
+
+  @override
+  String get two_factor_enrollment_code_expired_hint =>
+      'Se il codice continua a fallire, la chiave di configurazione potrebbe essere scaduta (5 min). Genera una nuova chiave e riprova.';
+
+  @override
+  String get two_factor_restart_enrollment_button => 'Genera nuova chiave';
+
+  @override
+  String get two_factor_unpersisted_session_warning =>
+      'Impossibile salvare la sessione aggiornata su questo dispositivo. Riprova per evitare la disconnessione al prossimo avvio.';
+
+  @override
+  String get two_factor_save_session_retry_button => 'Salva sessione';
+
+  @override
+  String get two_factor_session_saved_success =>
+      'Sessione salvata su questo dispositivo.';
+
+  @override
+  String get two_factor_status_reauth_button => 'Conferma identità';
 }

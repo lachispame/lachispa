@@ -8,8 +8,19 @@ import '../core/api/api_error_localization.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/app_header.dart';
+import '../widgets/app_snackbar.dart';
 
-/// Manage TOTP two-factor authentication from an authenticated session:
+enum _BusyAction {
+  none,
+  enabling,
+  confirming,
+  regenerating,
+  disabling,
+  savingSession,
+}
+
+/// Manage TOTP two-step verification from an authenticated session:
 /// inspect status, enable 2FA, regenerate recovery codes, and disable 2FA
 /// when not enforced by the server.
 class TwoFactorSettingsScreen extends StatefulWidget {
@@ -31,9 +42,12 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
   final _codeController = TextEditingController();
 
   bool _isLoadingStatus = true;
-  bool _isBusy = false;
+  _BusyAction _busyAction = _BusyAction.none;
+  bool _enrollmentInvalidCodeFailed = false;
   TwoFactorStatusResult? _statusResult;
   TwoFactorSetup? _activeSetup;
+
+  bool get _isBusy => _busyAction != _BusyAction.none;
 
   @override
   void initState() {
@@ -61,6 +75,33 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
     });
   }
 
+  Future<void> _reauthAndReloadStatus() async {
+    if (_isBusy) return;
+    final ok = await _ensureFreshAuth(requireTwoFactorCode: false);
+    if (!mounted || !ok) return;
+    await _loadStatus();
+  }
+
+  Future<void> _retryPersistSession() async {
+    if (_isBusy) return;
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _busyAction = _BusyAction.savingSession);
+    try {
+      final saved = await context.read<AuthProvider>().retryPersistSession();
+      if (!mounted) return;
+      if (saved) {
+        AppSnackBar.showSuccess(context, l10n.two_factor_session_saved_success);
+      } else {
+        AppSnackBar.showError(
+          context,
+          l10n.two_factor_unpersisted_session_warning,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busyAction = _BusyAction.none);
+    }
+  }
+
   Future<bool> _ensureFreshAuth({required bool requireTwoFactorCode}) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -74,59 +115,71 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
 
   Future<void> _startEnableFlow(TwoFactorStatus status) async {
     if (_isBusy) return;
-    final l10n = AppLocalizations.of(context)!;
-    final authProvider = context.read<AuthProvider>();
-
     if (status.verificationRequired) {
       final ok = await _ensureFreshAuth(requireTwoFactorCode: false);
       if (!mounted || !ok) return;
     }
+    await _requestNewSetup();
+  }
 
-    setState(() => _isBusy = true);
+  Future<void> _requestNewSetup() async {
+    if (_isBusy) return;
+    final l10n = AppLocalizations.of(context)!;
+    final authProvider = context.read<AuthProvider>();
+
+    setState(() => _busyAction = _BusyAction.enabling);
     late TwoFactorSetupResult result;
     try {
       result = await authProvider.startAuthenticatedTwoFactorSetup();
       if (!mounted) return;
 
       if (result.recentLoginRequired) {
-        setState(() => _isBusy = false);
+        setState(() => _busyAction = _BusyAction.none);
         final ok = await _ensureFreshAuth(requireTwoFactorCode: false);
         if (!mounted || !ok) return;
-        setState(() => _isBusy = true);
+        setState(() => _busyAction = _BusyAction.enabling);
         result = await authProvider.startAuthenticatedTwoFactorSetup();
         if (!mounted) return;
       }
     } finally {
-      if (mounted) setState(() => _isBusy = false);
+      if (mounted) setState(() => _busyAction = _BusyAction.none);
     }
 
     if (result.setup != null) {
       _codeController.clear();
-      setState(() => _activeSetup = result.setup);
+      setState(() {
+        _activeSetup = result.setup;
+        _enrollmentInvalidCodeFailed = false;
+      });
+      return;
+    }
+
+    if (result.recentLoginRequired) {
+      AppSnackBar.showError(context, l10n.two_factor_reauth_required_error);
       return;
     }
 
     if (result.alreadyEnrolled) {
-      _showSnackBar(l10n.two_factor_already_enrolled, isError: false);
+      AppSnackBar.showInfo(context, l10n.two_factor_already_enrolled);
       await _loadStatus();
       return;
     }
 
     if (result.disabled) {
-      _showSnackBar(l10n.two_factor_status_unavailable, isError: true);
+      AppSnackBar.showError(context, l10n.two_factor_status_unavailable);
       await _loadStatus();
       return;
     }
 
     if (result.apiError != null) {
-      _showSnackBar(
+      AppSnackBar.showError(
+        context,
         result.apiError!.localizedMessageWithDetail(l10n),
-        isError: true,
       );
       return;
     }
 
-    _showSnackBar(l10n.two_factor_enrollment_error, isError: true);
+    AppSnackBar.showError(context, l10n.two_factor_enrollment_error);
   }
 
   Future<void> _confirmEnableFlow() async {
@@ -137,7 +190,7 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
     final authProvider = context.read<AuthProvider>();
     final code = _codeController.text.trim();
 
-    setState(() => _isBusy = true);
+    setState(() => _busyAction = _BusyAction.confirming);
     late TwoFactorConfirmResult result;
     try {
       result = await authProvider.confirmAuthenticatedTwoFactor(code);
@@ -145,43 +198,47 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
 
       if (result.outcome == TwoFactorConfirmOutcome.recentLoginRequired ||
           result.outcome == TwoFactorConfirmOutcome.sessionExpired) {
-        setState(() => _isBusy = false);
+        setState(() => _busyAction = _BusyAction.none);
         final ok = await _ensureFreshAuth(requireTwoFactorCode: false);
         if (!mounted || !ok) return;
-        setState(() => _isBusy = true);
+        setState(() => _busyAction = _BusyAction.confirming);
         result = await authProvider.confirmAuthenticatedTwoFactor(code);
         if (!mounted) return;
       }
     } finally {
-      if (mounted) setState(() => _isBusy = false);
+      if (mounted) setState(() => _busyAction = _BusyAction.none);
     }
 
     switch (result.outcome) {
       case TwoFactorConfirmOutcome.success:
         // Wipe ephemeral TOTP secret and input immediately.
-        setState(() => _activeSetup = null);
+        setState(() {
+          _activeSetup = null;
+          _enrollmentInvalidCodeFailed = false;
+        });
         _codeController.clear();
         if (result.recoveryCodes.isNotEmpty) {
           await _showAndAcknowledgeRecoveryCodes(result.recoveryCodes);
         }
         if (!mounted) return;
-        _showSnackBar(l10n.two_factor_enabled_success, isError: false);
+        AppSnackBar.showSuccess(context, l10n.two_factor_enabled_success);
         await _loadStatus();
       case TwoFactorConfirmOutcome.invalidCode:
-        _showSnackBar(l10n.two_factor_invalid_code, isError: true);
+        setState(() => _enrollmentInvalidCodeFailed = true);
+        AppSnackBar.showError(context, l10n.two_factor_invalid_code);
       case TwoFactorConfirmOutcome.recentLoginRequired:
       case TwoFactorConfirmOutcome.sessionExpired:
-        _showSnackBar(l10n.two_factor_challenge_expired, isError: true);
+        AppSnackBar.showError(context, l10n.two_factor_reauth_required_error);
       case TwoFactorConfirmOutcome.rateLimited:
-        _showSnackBar(l10n.api_error_rate_limited, isError: true);
+        AppSnackBar.showError(context, l10n.api_error_rate_limited);
       case TwoFactorConfirmOutcome.noToken:
-        _showSnackBar(l10n.login_error_no_token, isError: true);
+        AppSnackBar.showError(context, l10n.login_error_no_token);
       case TwoFactorConfirmOutcome.failed:
-        _showSnackBar(
+        AppSnackBar.showError(
+          context,
           result.apiError != null
               ? result.apiError!.localizedMessageWithDetail(l10n)
               : l10n.two_factor_enrollment_error,
-          isError: true,
         );
     }
   }
@@ -192,7 +249,7 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
     final confirmed = await _showConfirmDialog(
       title: l10n.two_factor_regenerate_confirm_title,
       message: l10n.two_factor_regenerate_confirm_message,
-      confirmLabel: l10n.two_factor_continue,
+      confirmLabel: l10n.two_factor_regenerate_confirm_action,
       destructive: false,
     );
     if (!mounted || !confirmed) return;
@@ -203,22 +260,22 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
       if (!mounted || !ok) return;
     }
 
-    setState(() => _isBusy = true);
+    setState(() => _busyAction = _BusyAction.regenerating);
     late TwoFactorRecoveryCodesResult result;
     try {
       result = await authProvider.regenerateTwoFactorRecoveryCodes();
       if (!mounted) return;
 
       if (result.outcome == TwoFactorRecoveryCodesOutcome.recentLoginRequired) {
-        setState(() => _isBusy = false);
+        setState(() => _busyAction = _BusyAction.none);
         final ok = await _ensureFreshAuth(requireTwoFactorCode: true);
         if (!mounted || !ok) return;
-        setState(() => _isBusy = true);
+        setState(() => _busyAction = _BusyAction.regenerating);
         result = await authProvider.regenerateTwoFactorRecoveryCodes();
         if (!mounted) return;
       }
     } finally {
-      if (mounted) setState(() => _isBusy = false);
+      if (mounted) setState(() => _busyAction = _BusyAction.none);
     }
 
     switch (result.outcome) {
@@ -227,14 +284,14 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
         if (!mounted) return;
         await _loadStatus();
       case TwoFactorRecoveryCodesOutcome.recentLoginRequired:
-        _showSnackBar(l10n.two_factor_challenge_expired, isError: true);
+        AppSnackBar.showError(context, l10n.two_factor_reauth_required_error);
       case TwoFactorRecoveryCodesOutcome.authRejected:
       case TwoFactorRecoveryCodesOutcome.failed:
-        _showSnackBar(
+        AppSnackBar.showError(
+          context,
           result.apiError != null
               ? result.apiError!.localizedMessageWithDetail(l10n)
               : l10n.api_error_unknown,
-          isError: true,
         );
     }
   }
@@ -245,7 +302,7 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
     final confirmed = await _showConfirmDialog(
       title: l10n.two_factor_disable_confirm_title,
       message: l10n.two_factor_disable_confirm_message,
-      confirmLabel: l10n.two_factor_disable_button,
+      confirmLabel: l10n.two_factor_disable_confirm_action,
       destructive: true,
     );
     if (!mounted || !confirmed) return;
@@ -256,42 +313,42 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
       if (!mounted || !ok) return;
     }
 
-    setState(() => _isBusy = true);
+    setState(() => _busyAction = _BusyAction.disabling);
     late TwoFactorDisableResult result;
     try {
       result = await authProvider.disableTwoFactor();
       if (!mounted) return;
 
       if (result.outcome == TwoFactorDisableOutcome.recentLoginRequired) {
-        setState(() => _isBusy = false);
+        setState(() => _busyAction = _BusyAction.none);
         final ok = await _ensureFreshAuth(requireTwoFactorCode: true);
         if (!mounted || !ok) return;
-        setState(() => _isBusy = true);
+        setState(() => _busyAction = _BusyAction.disabling);
         result = await authProvider.disableTwoFactor();
         if (!mounted) return;
       }
     } finally {
-      if (mounted) setState(() => _isBusy = false);
+      if (mounted) setState(() => _busyAction = _BusyAction.none);
     }
 
     switch (result.outcome) {
       case TwoFactorDisableOutcome.success:
-        _showSnackBar(l10n.two_factor_disabled_success, isError: false);
+        AppSnackBar.showSuccess(context, l10n.two_factor_disabled_success);
         await _loadStatus();
       case TwoFactorDisableOutcome.mandatory:
-        _showSnackBar(l10n.two_factor_mandatory_notice, isError: true);
+        AppSnackBar.showError(context, l10n.two_factor_mandatory_notice);
         await _loadStatus();
       case TwoFactorDisableOutcome.recentLoginRequired:
-        _showSnackBar(l10n.two_factor_challenge_expired, isError: true);
+        AppSnackBar.showError(context, l10n.two_factor_reauth_required_error);
       case TwoFactorDisableOutcome.noToken:
-        _showSnackBar(l10n.login_error_no_token, isError: true);
+        AppSnackBar.showError(context, l10n.login_error_no_token);
       case TwoFactorDisableOutcome.authRejected:
       case TwoFactorDisableOutcome.failed:
-        _showSnackBar(
+        AppSnackBar.showError(
+          context,
           result.apiError != null
               ? result.apiError!.localizedMessageWithDetail(l10n)
               : l10n.api_error_unknown,
-          isError: true,
         );
     }
   }
@@ -345,13 +402,14 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
       barrierDismissible: false,
       builder: (dialogContext) {
         bool isAcknowledging = false;
+        bool hasSavedCodes = false;
         String? ackError;
         bool authExpired = false;
         bool retriedAfterReauth = false;
 
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            Future<void> onContinue() async {
+            Future<void> onConfirmSaved() async {
               if (isAcknowledging) return;
               if (authExpired) {
                 Navigator.of(dialogContext).pop();
@@ -401,6 +459,8 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
               }
             }
 
+            final canProceed = !isAcknowledging && (hasSavedCodes || authExpired);
+
             return PopScope(
               canPop: false,
               child: AlertDialog(
@@ -443,18 +503,44 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
                           side: BorderSide(color: t.outline),
                         ),
                         onPressed: () async {
+                          HapticFeedback.selectionClick();
                           await Clipboard.setData(
                             ClipboardData(text: codes.join('\n')),
                           );
+                          if (dialogContext.mounted) {
+                            setDialogState(() => hasSavedCodes = true);
+                          }
                           if (mounted) {
-                            _showSnackBar(
+                            AppSnackBar.showSuccess(
+                              this.context,
                               l10n.two_factor_recovery_codes_copied,
-                              isError: false,
                             );
                           }
                         },
                         icon: const Icon(Icons.copy, size: 18),
                         label: Text(l10n.two_factor_copy_recovery_codes),
+                      ),
+                      const SizedBox(height: 8),
+                      CheckboxListTile(
+                        value: hasSavedCodes,
+                        onChanged: isAcknowledging
+                            ? null
+                            : (checked) {
+                                setDialogState(
+                                  () => hasSavedCodes = checked == true,
+                                );
+                              },
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        activeColor: t.accentSolid,
+                        checkColor: t.accentForeground,
+                        title: Text(
+                          l10n.two_factor_recovery_saved_checkbox,
+                          style: TextStyle(
+                            color: t.textPrimary,
+                            fontSize: 13,
+                          ),
+                        ),
                       ),
                       if (ackError != null) ...[
                         const SizedBox(height: 12),
@@ -475,7 +561,7 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
                       backgroundColor: t.accentSolid,
                       foregroundColor: t.accentForeground,
                     ),
-                    onPressed: isAcknowledging ? null : onContinue,
+                    onPressed: canProceed ? onConfirmSaved : null,
                     child: isAcknowledging
                         ? SizedBox(
                             height: 18,
@@ -490,7 +576,7 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
                                 ? l10n.two_factor_continue
                                 : (ackError != null
                                     ? l10n.two_factor_retry
-                                    : l10n.two_factor_continue),
+                                    : l10n.two_factor_recovery_saved_button),
                           ),
                   ),
                 ],
@@ -506,7 +592,7 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
     final l10n = AppLocalizations.of(context)!;
     final uri = Uri.tryParse(rawUri);
     if (uri == null) {
-      _showSnackBar(l10n.two_factor_open_authenticator_error, isError: true);
+      AppSnackBar.showError(context, l10n.two_factor_open_authenticator_error);
       return;
     }
 
@@ -515,44 +601,47 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
           ? await widget.launchAuthenticatorUri!(uri)
           : await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!launched && mounted) {
-        _showSnackBar(
+        AppSnackBar.showError(
+          context,
           l10n.two_factor_open_authenticator_error,
-          isError: true,
         );
       }
     } catch (_) {
       if (mounted) {
-        _showSnackBar(
+        AppSnackBar.showError(
+          context,
           l10n.two_factor_open_authenticator_error,
-          isError: true,
         );
       }
     }
+  }
+
+  Future<void> _pasteCodeFromClipboard() async {
+    HapticFeedback.selectionClick();
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) return;
+    final digits = (data?.text ?? '').replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return;
+    final clipped = digits.length > 6 ? digits.substring(0, 6) : digits;
+    _codeController.text = clipped;
+    _codeController.selection = TextSelection.collapsed(offset: clipped.length);
   }
 
   void _cancelEnrollmentStep() {
     if (_isBusy) return;
     setState(() {
       _activeSetup = null;
+      _enrollmentInvalidCodeFailed = false;
       _codeController.clear();
     });
-  }
-
-  void _showSnackBar(String message, {required bool isError}) {
-    if (!mounted) return;
-    final t = context.tokens;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? t.statusUnhealthy : t.accentSolid,
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = context.tokens;
+    final hasUnpersistedSession =
+        context.watch<AuthProvider>().hasUnpersistedSessionToken;
 
     return PopScope(
       canPop: !_isBusy,
@@ -564,7 +653,28 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
           child: SafeArea(
             child: Column(
               children: [
-                _buildHeader(t, l10n),
+                AppHeader(
+                  title: _activeSetup != null
+                      ? l10n.two_factor_enrollment_title
+                      : l10n.two_factor_title,
+                  onBack: _isBusy
+                      ? null
+                      : () {
+                          if (_activeSetup != null) {
+                            _cancelEnrollmentStep();
+                          } else {
+                            Navigator.pop(context);
+                          }
+                        },
+                ),
+                if (_isBusy)
+                  LinearProgressIndicator(
+                    minHeight: 2,
+                    color: t.accentSolid,
+                    backgroundColor: t.outline,
+                  ),
+                if (hasUnpersistedSession)
+                  _buildUnpersistedSessionBanner(t, l10n),
                 Expanded(
                   child: _buildBody(t, l10n),
                 ),
@@ -576,49 +686,46 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
     );
   }
 
-  Widget _buildHeader(AppTokens t, AppLocalizations l10n) {
+  Widget _buildUnpersistedSessionBanner(AppTokens t, AppLocalizations l10n) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: _isBusy
-                ? null
-                : () {
-                    if (_activeSetup != null) {
-                      _cancelEnrollmentStep();
-                    } else {
-                      Navigator.pop(context);
-                    }
-                  },
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: t.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: t.outline, width: 1),
-              ),
-              child: Icon(
-                Icons.arrow_back,
-                color: t.textPrimary,
-                size: 24,
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: t.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: t.statusWarning),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.two_factor_unpersisted_session_warning,
+              style: TextStyle(color: t.textPrimary, fontSize: 13),
+            ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: t.accentSolid,
+                  foregroundColor: t.accentForeground,
+                ),
+                onPressed: _isBusy ? null : _retryPersistSession,
+                child: _busyAction == _BusyAction.savingSession
+                    ? SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: t.accentForeground,
+                        ),
+                      )
+                    : Text(l10n.two_factor_save_session_retry_button),
               ),
             ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Text(
-              _activeSetup != null
-                  ? l10n.two_factor_enrollment_title
-                  : l10n.two_factor_title,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                color: t.textPrimary,
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -643,6 +750,15 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
       case TwoFactorStatusOutcome.unsupported:
         return _buildUnavailableView(t, l10n);
       case TwoFactorStatusOutcome.authRejected:
+        final message = result.apiError != null
+            ? result.apiError!.localizedMessageWithDetail(l10n)
+            : l10n.two_factor_reauth_required_error;
+        return _buildErrorCard(
+          t,
+          l10n,
+          message,
+          offerReauth: true,
+        );
       case TwoFactorStatusOutcome.failed:
         final message = result.apiError != null
             ? result.apiError!.localizedMessageWithDetail(l10n)
@@ -699,7 +815,12 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
     );
   }
 
-  Widget _buildErrorCard(AppTokens t, AppLocalizations l10n, String message) {
+  Widget _buildErrorCard(
+    AppTokens t,
+    AppLocalizations l10n,
+    String message, {
+    bool offerReauth = false,
+  }) {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       children: [
@@ -718,14 +839,33 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
                 style: TextStyle(color: t.statusUnhealthy, fontSize: 14),
               ),
               const SizedBox(height: 16),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: t.accentSolid,
-                  foregroundColor: t.accentForeground,
+              if (offerReauth) ...[
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: t.accentSolid,
+                    foregroundColor: t.accentForeground,
+                  ),
+                  onPressed: _isBusy ? null : _reauthAndReloadStatus,
+                  child: Text(l10n.two_factor_status_reauth_button),
                 ),
-                onPressed: _loadStatus,
-                child: Text(l10n.two_factor_retry),
-              ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: t.textPrimary,
+                    side: BorderSide(color: t.outline),
+                  ),
+                  onPressed: _isBusy ? null : _loadStatus,
+                  child: Text(l10n.two_factor_retry),
+                ),
+              ] else
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: t.accentSolid,
+                    foregroundColor: t.accentForeground,
+                  ),
+                  onPressed: _isBusy ? null : _loadStatus,
+                  child: Text(l10n.two_factor_retry),
+                ),
             ],
           ),
         ),
@@ -848,7 +988,7 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
               ),
             ),
             onPressed: _isBusy ? null : () => _startEnableFlow(status),
-            icon: _isBusy
+            icon: _busyAction == _BusyAction.enabling
                 ? SizedBox(
                     height: 18,
                     width: 18,
@@ -871,7 +1011,16 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
               ),
             ),
             onPressed: _isBusy ? null : () => _regenerateRecoveryFlow(status),
-            icon: const Icon(Icons.refresh),
+            icon: _busyAction == _BusyAction.regenerating
+                ? SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: t.textPrimary,
+                    ),
+                  )
+                : const Icon(Icons.refresh),
             label: Text(l10n.two_factor_regenerate_recovery_button),
           ),
           if (!status.mandatory) ...[
@@ -886,7 +1035,16 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
                 ),
               ),
               onPressed: _isBusy ? null : () => _disableFlow(status),
-              icon: const Icon(Icons.remove_moderator_outlined),
+              icon: _busyAction == _BusyAction.disabling
+                  ? SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: t.statusUnhealthy,
+                      ),
+                    )
+                  : const Icon(Icons.remove_moderator_outlined),
               label: Text(l10n.two_factor_disable_button),
             ),
           ],
@@ -912,6 +1070,23 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
               style: TextStyle(fontSize: 15, color: t.textSecondary),
             ),
             const SizedBox(height: 20),
+            // On mobile, the authenticator app is typically on the same device,
+            // so opening the otpauth:// URI directly is the primary setup path.
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: t.accentSolid,
+                foregroundColor: t.accentForeground,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed:
+                  _isBusy ? null : () => _openAuthenticatorApp(setup.uri),
+              icon: const Icon(Icons.open_in_new, size: 18),
+              label: Text(l10n.two_factor_open_authenticator_button),
+            ),
+            const SizedBox(height: 20),
             Center(
               child: Container(
                 padding: const EdgeInsets.all(12),
@@ -921,26 +1096,10 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
                 ),
                 child: QrImageView(
                   data: setup.uri,
-                  size: 200,
+                  size: 180,
                   backgroundColor: Colors.white,
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: t.textPrimary,
-                side: BorderSide(color: t.outline),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: _isBusy
-                  ? null
-                  : () => _openAuthenticatorApp(setup.uri),
-              icon: const Icon(Icons.open_in_new, size: 18),
-              label: Text(l10n.two_factor_open_authenticator_button),
             ),
             const SizedBox(height: 16),
             Text(
@@ -975,13 +1134,14 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
                     tooltip: l10n.two_factor_copy_secret,
                     icon: Icon(Icons.copy, color: t.accentSolid, size: 20),
                     onPressed: () async {
+                      HapticFeedback.selectionClick();
                       await Clipboard.setData(
                         ClipboardData(text: setup.secret),
                       );
                       if (mounted) {
-                        _showSnackBar(
+                        AppSnackBar.showSuccess(
+                          context,
                           l10n.two_factor_secret_copied,
-                          isError: false,
                         );
                       }
                     },
@@ -1004,6 +1164,11 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
                 filled: true,
                 fillColor: t.inputFill,
                 counterText: '',
+                suffixIcon: IconButton(
+                  tooltip: l10n.two_factor_paste_code,
+                  icon: Icon(Icons.paste, color: t.accentSolid, size: 20),
+                  onPressed: _isBusy ? null : _pasteCodeFromClipboard,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: t.outline),
@@ -1026,6 +1191,23 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
               },
               onFieldSubmitted: (_) => _confirmEnableFlow(),
             ),
+            if (_enrollmentInvalidCodeFailed) ...[
+              const SizedBox(height: 12),
+              Text(
+                l10n.two_factor_enrollment_code_expired_hint,
+                style: TextStyle(color: t.textSecondary, fontSize: 13),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: t.textPrimary,
+                  side: BorderSide(color: t.outline),
+                ),
+                onPressed: _isBusy ? null : _requestNewSetup,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: Text(l10n.two_factor_restart_enrollment_button),
+              ),
+            ],
             const SizedBox(height: 16),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -1037,7 +1219,7 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
                 ),
               ),
               onPressed: _isBusy ? null : _confirmEnableFlow,
-              child: _isBusy
+              child: _busyAction == _BusyAction.confirming
                   ? SizedBox(
                       height: 20,
                       width: 20,
@@ -1079,6 +1261,7 @@ class _ReauthDialogState extends State<_ReauthDialog> {
 
   bool _obscurePassword = true;
   bool _isSubmitting = false;
+  bool _useRecoveryCode = false;
   late bool _askTwoFactorCode;
   String? _errorText;
 
@@ -1093,6 +1276,14 @@ class _ReauthDialogState extends State<_ReauthDialog> {
     _passwordController.dispose();
     _codeController.dispose();
     super.dispose();
+  }
+
+  void _toggleRecoveryMode() {
+    if (_isSubmitting) return;
+    setState(() {
+      _useRecoveryCode = !_useRecoveryCode;
+      _codeController.clear();
+    });
   }
 
   Future<void> _submit() async {
@@ -1149,155 +1340,192 @@ class _ReauthDialogState extends State<_ReauthDialog> {
     return PopScope(
       canPop: !_isSubmitting,
       child: AlertDialog(
-      backgroundColor: t.dialogBackground,
-      title: Text(
-        l10n.two_factor_reauth_title,
-        style: TextStyle(color: t.textPrimary),
-      ),
-      content: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                _askTwoFactorCode
-                    ? l10n.two_factor_reauth_password_and_code_message
-                    : l10n.two_factor_reauth_password_message,
-                style: TextStyle(color: t.textSecondary, fontSize: 14),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _passwordController,
-                enabled: !_isSubmitting,
-                obscureText: _obscurePassword,
-                autofocus: true,
-                style: TextStyle(color: t.textPrimary),
-                textInputAction: _askTwoFactorCode
-                    ? TextInputAction.next
-                    : TextInputAction.done,
-                decoration: InputDecoration(
-                  labelText: l10n.password_label,
-                  labelStyle: TextStyle(color: t.textSecondary),
-                  filled: true,
-                  fillColor: t.inputFill,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: t.outline),
+        backgroundColor: t.dialogBackground,
+        title: Text(
+          l10n.two_factor_reauth_title,
+          style: TextStyle(color: t.textPrimary),
+        ),
+        content: SingleChildScrollView(
+          child: AutofillGroup(
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _askTwoFactorCode
+                        ? l10n.two_factor_reauth_password_and_code_message
+                        : l10n.two_factor_reauth_password_message,
+                    style: TextStyle(color: t.textSecondary, fontSize: 14),
                   ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: t.outline),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: t.accentSolid),
-                  ),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility
-                          : Icons.visibility_off,
-                      color: t.textSecondary,
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _passwordController,
+                    enabled: !_isSubmitting,
+                    obscureText: _obscurePassword,
+                    autofocus: true,
+                    autofillHints: const [AutofillHints.password],
+                    style: TextStyle(color: t.textPrimary),
+                    textInputAction: _askTwoFactorCode
+                        ? TextInputAction.next
+                        : TextInputAction.done,
+                    decoration: InputDecoration(
+                      labelText: l10n.password_label,
+                      labelStyle: TextStyle(color: t.textSecondary),
+                      filled: true,
+                      fillColor: t.inputFill,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: t.outline),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: t.outline),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: t.accentSolid),
+                      ),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility
+                              : Icons.visibility_off,
+                          color: t.textSecondary,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscurePassword = !_obscurePassword;
+                          });
+                        },
+                      ),
                     ),
-                    onPressed: () {
-                      setState(() {
-                        _obscurePassword = !_obscurePassword;
-                      });
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return l10n.password_required_error;
+                      }
+                      return null;
+                    },
+                    onFieldSubmitted: (_) {
+                      if (!_askTwoFactorCode) _submit();
                     },
                   ),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return l10n.password_required_error;
-                  }
-                  return null;
-                },
-                onFieldSubmitted: (_) {
-                  if (!_askTwoFactorCode) _submit();
-                },
+                  if (_askTwoFactorCode) ...[
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _codeController,
+                      enabled: !_isSubmitting,
+                      keyboardType: _useRecoveryCode
+                          ? TextInputType.text
+                          : TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      maxLength: _useRecoveryCode ? 64 : 6,
+                      autofillHints: _useRecoveryCode
+                          ? null
+                          : const [AutofillHints.oneTimeCode],
+                      inputFormatters: _useRecoveryCode
+                          ? null
+                          : [FilteringTextInputFormatter.digitsOnly],
+                      style: TextStyle(color: t.textPrimary),
+                      decoration: InputDecoration(
+                        labelText: _useRecoveryCode
+                            ? l10n.two_factor_recovery_code_label
+                            : l10n.two_factor_code_label,
+                        helperText: l10n.two_factor_code_or_recovery_hint,
+                        helperStyle: TextStyle(
+                          color: t.textSecondary,
+                          fontSize: 12,
+                        ),
+                        labelStyle: TextStyle(color: t.textSecondary),
+                        filled: true,
+                        fillColor: t.inputFill,
+                        counterText: '',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: t.outline),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: t.outline),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: t.accentSolid),
+                        ),
+                      ),
+                      validator: (value) {
+                        final trimmed = value?.trim() ?? '';
+                        if (_useRecoveryCode) {
+                          if (trimmed.isEmpty || trimmed.length > 64) {
+                            return l10n.two_factor_invalid_code;
+                          }
+                          return null;
+                        }
+                        if (trimmed.length != 6 ||
+                            int.tryParse(trimmed) == null) {
+                          return l10n.two_factor_invalid_code;
+                        }
+                        return null;
+                      },
+                      onFieldSubmitted: (_) => _submit(),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _isSubmitting ? null : _toggleRecoveryMode,
+                        child: Text(
+                          _useRecoveryCode
+                              ? l10n.two_factor_use_authenticator_code
+                              : l10n.two_factor_use_recovery_code,
+                          style: TextStyle(color: t.textAccent, fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (_errorText != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _errorText!,
+                      style: TextStyle(
+                        color: t.statusUnhealthy,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ],
               ),
-              if (_askTwoFactorCode) ...[
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _codeController,
-                  enabled: !_isSubmitting,
-                  keyboardType: TextInputType.text,
-                  textInputAction: TextInputAction.done,
-                  maxLength: 64,
-                  style: TextStyle(color: t.textPrimary),
-                  decoration: InputDecoration(
-                    labelText: l10n.two_factor_code_label,
-                    labelStyle: TextStyle(color: t.textSecondary),
-                    filled: true,
-                    fillColor: t.inputFill,
-                    counterText: '',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: t.outline),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: t.outline),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: t.accentSolid),
-                    ),
-                  ),
-                  validator: (value) {
-                    final trimmed = value?.trim() ?? '';
-                    if (trimmed.isEmpty) {
-                      return l10n.two_factor_invalid_code;
-                    }
-                    return null;
-                  },
-                  onFieldSubmitted: (_) => _submit(),
-                ),
-              ],
-              if (_errorText != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  _errorText!,
-                  style: TextStyle(
-                    color: t.statusUnhealthy,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed:
+                _isSubmitting ? null : () => Navigator.of(context).pop(false),
+            child: Text(
+              l10n.two_factor_cancel,
+              style: TextStyle(color: t.textSecondary),
+            ),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: t.accentSolid,
+              foregroundColor: t.accentForeground,
+            ),
+            onPressed: _isSubmitting ? null : _submit,
+            child: _isSubmitting
+                ? SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: t.accentForeground,
+                    ),
+                  )
+                : Text(l10n.two_factor_continue),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed:
-              _isSubmitting ? null : () => Navigator.of(context).pop(false),
-          child: Text(
-            l10n.two_factor_cancel,
-            style: TextStyle(color: t.textSecondary),
-          ),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: t.accentSolid,
-            foregroundColor: t.accentForeground,
-          ),
-          onPressed: _isSubmitting ? null : _submit,
-          child: _isSubmitting
-              ? SizedBox(
-                  height: 18,
-                  width: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: t.accentForeground,
-                  ),
-                )
-              : Text(l10n.two_factor_continue),
-        ),
-      ],
-    ),
     );
   }
 }

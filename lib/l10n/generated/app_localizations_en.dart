@@ -1308,7 +1308,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get two_factor_unavailable_description =>
-      'This LNbits server does not have two-factor authentication enabled or runs an older version.';
+      'This LNbits server does not have two-step verification enabled or runs an older version.';
 
   @override
   String get two_factor_disabled_description =>
@@ -1316,11 +1316,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get two_factor_enabled_description =>
-      'Your account is protected with two-factor authentication.';
+      'Your account is protected with two-step verification.';
 
   @override
   String get two_factor_mandatory_notice =>
-      'This server requires two-factor authentication and it cannot be disabled.';
+      'This server requires two-step verification and it cannot be disabled.';
 
   @override
   String two_factor_recovery_remaining(int count) {
@@ -1336,13 +1336,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get two_factor_recovery_not_saved_warning =>
-      'You have not yet confirmed that you saved your recovery codes.';
+      'You have not yet confirmed that you saved your recovery codes. Regenerate your recovery codes to save and confirm them.';
 
   @override
-  String get two_factor_enable_button => 'Enable two-factor authentication';
+  String get two_factor_enable_button => 'Enable two-step verification';
 
   @override
-  String get two_factor_disable_button => 'Disable two-factor authentication';
+  String get two_factor_disable_button => 'Disable two-step verification';
 
   @override
   String get two_factor_regenerate_recovery_button =>
@@ -1371,15 +1371,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get two_factor_enabled_success =>
-      'Two-factor authentication enabled successfully.';
+      'Two-step verification enabled successfully.';
 
   @override
-  String get two_factor_disabled_success =>
-      'Two-factor authentication disabled.';
+  String get two_factor_disabled_success => 'Two-step verification disabled.';
 
   @override
   String get two_factor_disable_confirm_title =>
-      'Disable two-factor authentication?';
+      'Disable two-step verification?';
 
   @override
   String get two_factor_disable_confirm_message =>
@@ -1410,13 +1409,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get two_factor_already_enrolled =>
-      'Two-factor authentication is already enabled on this account.';
+      'Two-step verification is already enabled on this account.';
 
   @override
   String get two_factor_recovery_ack_expired_notice =>
-      'Two-factor authentication is now enabled, but confirmation timed out. Make sure you saved your recovery codes.';
+      'Two-step verification is now enabled, but confirmation timed out. Make sure you saved your recovery codes.';
 
   @override
   String get two_factor_status_load_error =>
-      'Could not check two-factor authentication status.';
+      'Could not check two-step verification status.';
+
+  @override
+  String get two_factor_disable_confirm_action => 'Disable';
+
+  @override
+  String get two_factor_regenerate_confirm_action => 'Regenerate';
+
+  @override
+  String get two_factor_recovery_saved_button => 'I\'ve saved them';
+
+  @override
+  String get two_factor_recovery_saved_checkbox =>
+      'I have saved these codes in a safe place';
+
+  @override
+  String get two_factor_paste_code => 'Paste code';
+
+  @override
+  String get two_factor_code_or_recovery_hint =>
+      '6-digit code or recovery code';
+
+  @override
+  String get two_factor_reauth_required_error =>
+      'Please confirm your identity again to complete this change.';
+
+  @override
+  String get two_factor_enrollment_code_expired_hint =>
+      'If the code keeps failing, the setup key may have expired (5 min). Generate a new key and try again.';
+
+  @override
+  String get two_factor_restart_enrollment_button => 'Generate new key';
+
+  @override
+  String get two_factor_unpersisted_session_warning =>
+      'Your updated session could not be saved on this device. Retry to avoid being signed out on next launch.';
+
+  @override
+  String get two_factor_save_session_retry_button => 'Save session';
+
+  @override
+  String get two_factor_session_saved_success =>
+      'Session saved on this device.';
+
+  @override
+  String get two_factor_status_reauth_button => 'Confirm identity';
 }

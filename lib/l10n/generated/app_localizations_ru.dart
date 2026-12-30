@@ -1315,7 +1315,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get two_factor_unavailable_description =>
-      'На этом сервере LNbits двухфакторная аутентификация отключена или используется более старая версия.';
+      'На этом сервере LNbits двухэтапная проверка отключена или используется более старая версия.';
 
   @override
   String get two_factor_disabled_description =>
@@ -1323,11 +1323,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get two_factor_enabled_description =>
-      'Ваш аккаунт защищён двухфакторной аутентификацией.';
+      'Ваш аккаунт защищён двухэтапной проверкой.';
 
   @override
   String get two_factor_mandatory_notice =>
-      'Этот сервер требует двухфакторную аутентификацию; её нельзя отключить.';
+      'Этот сервер требует двухэтапную проверку; её нельзя отключить.';
 
   @override
   String two_factor_recovery_remaining(int count) {
@@ -1344,15 +1344,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get two_factor_recovery_not_saved_warning =>
-      'Вы ещё не подтвердили сохранение кодов восстановления.';
+      'Вы ещё не подтвердили сохранение кодов восстановления. Создайте новые коды восстановления, чтобы сохранить и подтвердить их.';
 
   @override
-  String get two_factor_enable_button =>
-      'Включить двухфакторную аутентификацию';
+  String get two_factor_enable_button => 'Включить двухэтапную проверку';
 
   @override
-  String get two_factor_disable_button =>
-      'Отключить двухфакторную аутентификацию';
+  String get two_factor_disable_button => 'Отключить двухэтапную проверку';
 
   @override
   String get two_factor_regenerate_recovery_button =>
@@ -1381,15 +1379,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get two_factor_enabled_success =>
-      'Двухфакторная аутентификация успешно включена.';
+      'Двухэтапная проверка успешно включена.';
 
   @override
-  String get two_factor_disabled_success =>
-      'Двухфакторная аутентификация отключена.';
+  String get two_factor_disabled_success => 'Двухэтапная проверка отключена.';
 
   @override
   String get two_factor_disable_confirm_title =>
-      'Отключить двухфакторную аутентификацию?';
+      'Отключить двухэтапную проверку?';
 
   @override
   String get two_factor_disable_confirm_message =>
@@ -1420,13 +1417,58 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get two_factor_already_enrolled =>
-      'Двухфакторная аутентификация уже включена для этого аккаунта.';
+      'Двухэтапная проверка уже включена для этого аккаунта.';
 
   @override
   String get two_factor_recovery_ack_expired_notice =>
-      'Двухфакторная аутентификация включена, но время подтверждения истекло. Убедитесь, что вы сохранили коды.';
+      'Двухэтапная проверка включена, но время подтверждения истекло. Убедитесь, что вы сохранили коды.';
 
   @override
   String get two_factor_status_load_error =>
-      'Не удалось проверить статус двухфакторной аутентификации.';
+      'Не удалось проверить статус двухэтапной проверки.';
+
+  @override
+  String get two_factor_disable_confirm_action => 'Отключить';
+
+  @override
+  String get two_factor_regenerate_confirm_action => 'Создать';
+
+  @override
+  String get two_factor_recovery_saved_button => 'Я сохранил их';
+
+  @override
+  String get two_factor_recovery_saved_checkbox =>
+      'Я сохранил эти коды в надёжном месте';
+
+  @override
+  String get two_factor_paste_code => 'Вставить код';
+
+  @override
+  String get two_factor_code_or_recovery_hint =>
+      '6-значный код или код восстановления';
+
+  @override
+  String get two_factor_reauth_required_error =>
+      'Подтвердите личность ещё раз, чтобы завершить изменение.';
+
+  @override
+  String get two_factor_enrollment_code_expired_hint =>
+      'Если код продолжает не подходить, ключ настройки мог истечь (5 мин). Создайте новый ключ и попробуйте снова.';
+
+  @override
+  String get two_factor_restart_enrollment_button => 'Создать новый ключ';
+
+  @override
+  String get two_factor_unpersisted_session_warning =>
+      'Не удалось сохранить обновлённую сессию на этом устройстве. Повторите попытку, чтобы не выйти из аккаунта при следующем запуске.';
+
+  @override
+  String get two_factor_save_session_retry_button => 'Сохранить сессию';
+
+  @override
+  String get two_factor_session_saved_success =>
+      'Сессия сохранена на этом устройстве.';
+
+  @override
+  String get two_factor_status_reauth_button => 'Подтвердить личность';
 }

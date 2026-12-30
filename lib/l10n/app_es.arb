@@ -553,7 +553,7 @@
       }
     }
   },
-  "two_factor_recovery_not_saved_warning": "Aún no has confirmado el guardado de tus códigos de recuperación.",
+  "two_factor_recovery_not_saved_warning": "Aún no has confirmado el guardado de tus códigos de recuperación. Regenera tus códigos para guardarlos y confirmarlos.",
   "two_factor_enable_button": "Activar verificación en dos pasos",
   "two_factor_disable_button": "Desactivar verificación en dos pasos",
   "two_factor_regenerate_recovery_button": "Regenerar códigos de recuperación",
@@ -575,5 +575,18 @@
   "two_factor_reauth_invalid_password": "Contraseña incorrecta. Inténtalo de nuevo.",
   "two_factor_already_enrolled": "La verificación en dos pasos ya está activada en esta cuenta.",
   "two_factor_recovery_ack_expired_notice": "La verificación en dos pasos ya está activa, pero la confirmación expiró. Asegúrate de haber guardado los códigos.",
-  "two_factor_status_load_error": "No se pudo consultar el estado de la verificación en dos pasos."
+  "two_factor_status_load_error": "No se pudo consultar el estado de la verificación en dos pasos.",
+  "two_factor_disable_confirm_action": "Desactivar",
+  "two_factor_regenerate_confirm_action": "Regenerar",
+  "two_factor_recovery_saved_button": "Ya los guardé",
+  "two_factor_recovery_saved_checkbox": "He guardado estos códigos en un lugar seguro",
+  "two_factor_paste_code": "Pegar código",
+  "two_factor_code_or_recovery_hint": "Código de 6 dígitos o código de recuperación",
+  "two_factor_reauth_required_error": "Confirma tu identidad de nuevo para completar este cambio.",
+  "two_factor_enrollment_code_expired_hint": "Si el código sigue fallando, la clave de configuración pudo haber caducado (5 min). Genera una nueva clave e inténtalo de nuevo.",
+  "two_factor_restart_enrollment_button": "Generar nueva clave",
+  "two_factor_unpersisted_session_warning": "No se pudo guardar tu sesión actualizada en el dispositivo. Reintenta para evitar que se cierre al reiniciar la app.",
+  "two_factor_save_session_retry_button": "Guardar sesión",
+  "two_factor_session_saved_success": "Sesión guardada en el dispositivo.",
+  "two_factor_status_reauth_button": "Confirmar identidad"
 }
