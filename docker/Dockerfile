@@ -1,7 +1,10 @@
 # Keep FLUTTER_VERSION in sync with .github/workflows/pr-checks.yml and release.yml.
 # Cirrus Labs stopped publishing ghcr.io/cirruslabs/flutter images in May 2026,
-# so we install the official Flutter SDK tag directly (supports linux/amd64 and linux/arm64).
-FROM debian:bookworm-slim AS build
+# so we install the official Flutter SDK tag directly.
+# The web bundle is architecture-independent, so the build stage always runs on the
+# builder's native platform; only the final nginx stage is per target platform
+# (avoids running Flutter under QEMU for linux/arm64).
+FROM --platform=$BUILDPLATFORM debian:bookworm-slim AS build
 
 ARG FLUTTER_VERSION=3.47.9
 
@@ -27,7 +30,10 @@ RUN --mount=type=cache,target=/root/.pub-cache \
 
 COPY . .
 
-RUN flutter build web --release
+# Same cache mount as `pub get`: the cache is not part of the image layers, so
+# without it this step would download every package again.
+RUN --mount=type=cache,target=/root/.pub-cache \
+    flutter build web --release
 
 FROM nginxinc/nginx-unprivileged:alpine
 
