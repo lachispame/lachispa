@@ -1140,6 +1140,90 @@ abstract class AppLocalizations {
   /// **'Error del servidor Lightning. Intenta de nuevo.'**
   String get payment_error_server;
 
+  /// No description provided for @payment_result_completed_title.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Pago enviado!'**
+  String get payment_result_completed_title;
+
+  /// No description provided for @payment_result_completed_subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu pago Lightning se ha completado.'**
+  String get payment_result_completed_subtitle;
+
+  /// No description provided for @payment_result_pending_title.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago pendiente'**
+  String get payment_result_pending_title;
+
+  /// No description provided for @payment_result_pending_subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu pago sigue en proceso. Puedes consultar su estado en el Historial.'**
+  String get payment_result_pending_subtitle;
+
+  /// No description provided for @payment_result_failed_title.
+  ///
+  /// In es, this message translates to:
+  /// **'Pago fallido'**
+  String get payment_result_failed_title;
+
+  /// No description provided for @payment_result_failed_subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'El pago no se completó. Revisa el Historial antes de reintentar.'**
+  String get payment_result_failed_subtitle;
+
+  /// No description provided for @payment_result_destination_label.
+  ///
+  /// In es, this message translates to:
+  /// **'Destino'**
+  String get payment_result_destination_label;
+
+  /// No description provided for @payment_result_fee_label.
+  ///
+  /// In es, this message translates to:
+  /// **'Comisión'**
+  String get payment_result_fee_label;
+
+  /// No description provided for @payment_result_time_label.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha y hora'**
+  String get payment_result_time_label;
+
+  /// No description provided for @payment_result_done_button.
+  ///
+  /// In es, this message translates to:
+  /// **'Listo'**
+  String get payment_result_done_button;
+
+  /// No description provided for @payment_received_title.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Pago recibido!'**
+  String get payment_received_title;
+
+  /// No description provided for @payment_result_receipt_caption.
+  ///
+  /// In es, this message translates to:
+  /// **'Comprobante de pago'**
+  String get payment_result_receipt_caption;
+
+  /// No description provided for @payment_error_network.
+  ///
+  /// In es, this message translates to:
+  /// **'Error de conexión. Revisa tu historial antes de reintentar.'**
+  String get payment_error_network;
+
+  /// No description provided for @payment_error_timeout.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempo de espera agotado. Revisa tu historial antes de reintentar.'**
+  String get payment_error_timeout;
+
   /// No description provided for @payment_error_unknown.
   ///
   /// In es, this message translates to:
@@ -2213,6 +2297,150 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Continuar'**
   String get continue_button;
+
+  /// No description provided for @slide_to_pay.
+  ///
+  /// In es, this message translates to:
+  /// **'Desliza para pagar'**
+  String get slide_to_pay;
+
+  /// Etiqueta del botón de envío con el monto en la pantalla de monto
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar {amount}'**
+  String send_amount_button(String amount);
+
+  /// No description provided for @qr_from_gallery_button.
+  ///
+  /// In es, this message translates to:
+  /// **'Galería'**
+  String get qr_from_gallery_button;
+
+  /// No description provided for @qr_decoding.
+  ///
+  /// In es, this message translates to:
+  /// **'Decodificando QR…'**
+  String get qr_decoding;
+
+  /// No description provided for @qr_not_found_in_image.
+  ///
+  /// In es, this message translates to:
+  /// **'No se encontró ningún código QR en la imagen seleccionada'**
+  String get qr_not_found_in_image;
+
+  /// No description provided for @error_loading_image.
+  ///
+  /// In es, this message translates to:
+  /// **'Error al cargar la imagen'**
+  String get error_loading_image;
+
+  /// Etiqueta del valor fiat al momento de la transacción
+  ///
+  /// In es, this message translates to:
+  /// **'Entonces'**
+  String get history_then_label;
+
+  /// Etiqueta del valor fiat actual de la transacción
+  ///
+  /// In es, this message translates to:
+  /// **'Ahora'**
+  String get history_now_label;
+
+  /// Encabezado de sección en el historial para las transacciones de hoy
+  ///
+  /// In es, this message translates to:
+  /// **'Hoy'**
+  String get history_today_header;
+
+  /// Encabezado de sección en el historial para las transacciones de ayer
+  ///
+  /// In es, this message translates to:
+  /// **'Ayer'**
+  String get history_yesterday_header;
+
+  /// Title of the recent activity preview section on Home
+  ///
+  /// In es, this message translates to:
+  /// **'Actividad reciente'**
+  String get recent_activity_title;
+
+  /// Empty state for the recent activity preview
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay transacciones recientes'**
+  String get recent_activity_empty;
+
+  /// Error state for the recent activity preview
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar la actividad reciente'**
+  String get recent_activity_error;
+
+  /// Generic retry action
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get retry_button;
+
+  /// Label for the transaction date in the detail sheet
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha'**
+  String get transaction_detail_date;
+
+  /// Label for the original fiat amount in the detail sheet
+  ///
+  /// In es, this message translates to:
+  /// **'Monto original'**
+  String get transaction_detail_original_amount;
+
+  /// Label for the original fiat rate in the detail sheet
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa original'**
+  String get transaction_detail_original_rate;
+
+  /// Label for the wallet fiat amount in the detail sheet
+  ///
+  /// In es, this message translates to:
+  /// **'Monto en billetera'**
+  String get transaction_detail_wallet_amount;
+
+  /// Label for the wallet fiat rate in the detail sheet
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa en billetera'**
+  String get transaction_detail_wallet_rate;
+
+  /// Label for the transaction fee in the detail sheet
+  ///
+  /// In es, this message translates to:
+  /// **'Comisión'**
+  String get transaction_detail_fee;
+
+  /// No description provided for @clear_pending_invoice.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar del historial'**
+  String get clear_pending_invoice;
+
+  /// No description provided for @clear_pending_confirm_title.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Ocultar factura pendiente?'**
+  String get clear_pending_confirm_title;
+
+  /// No description provided for @clear_pending_confirm_message.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta factura pendiente se ocultará del historial en este dispositivo. Seguirá existiendo en el servidor LNbits hasta que expire.'**
+  String get clear_pending_confirm_message;
+
+  /// No description provided for @invoice_cleared_from_history.
+  ///
+  /// In es, this message translates to:
+  /// **'Factura ocultada del historial'**
+  String get invoice_cleared_from_history;
 }
 
 class _AppLocalizationsDelegate

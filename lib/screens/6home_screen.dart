@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/utils/sats_formatter.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
@@ -6,16 +7,20 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 import 'deposit_spark_controller.dart';
+import '../models/transaction_info.dart';
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../providers/server_provider.dart';
 import '../services/transaction_detector.dart';
+import '../services/cleared_invoice_store.dart';
 import '../providers/currency_settings_provider.dart';
 import '../providers/theme_provider.dart';
 import '../services/app_info_service.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/app_buttons.dart';
 import '../widgets/qr_scanner_widget.dart';
+import '../widgets/transaction_detail_sheet.dart';
 import '7history_screen.dart';
 import '9receive_screen.dart';
 import '10send_screen.dart';
@@ -49,11 +54,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   // Transaction detector
   final TransactionDetector _transactionDetector = TransactionDetector();
   StreamSubscription? _sparkSubscription;
+
+  // Recent activity preview: only the latest rows, History has the rest.
+  static const int _recentActivityLimit = 3;
+  // Upper bound for the recent activity read when hidden invoices are skipped.
+  static const int _recentFetchMax = 50;
+  WalletProvider? _walletProvider;
+  List<TransactionInfo> _recentTransactions = const [];
+  // Current rates (fiat per BTC) for the "Then"/"Now" values of the detail sheet.
+  Map<String, double> _recentRates = const {};
+  bool _recentLoading = true;
+  bool _recentHasError = false;
+  String? _recentTxWalletId;
+  int _recentTxSeq = 0;
   
   // Staggered animations
   late AnimationController _staggerController;
   late AnimationController _flashController;
-  late AnimationController _glowController;
   late final Ticker _sparkTicker;
   late AnimationController _celebrationController;
   late Animation<double> _headerAnimation;
@@ -62,7 +79,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   late Animation<double> _buttonsAnimation;
   late Animation<double> _bottomNavAnimation;
   late Animation<double> _flashAnimation;
-  late Animation<double> _glowAnimation;
   late Animation<double> _celebrationAnimation;
   
   // Spark effects system
@@ -70,10 +86,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   Duration _lastSparkElapsed = Duration.zero;
   final DepositSparkController _depositSpark = DepositSparkController();
   
-  // Interactive states
-  bool _sendButtonPressed = false;
-  bool _receiveButtonPressed = false;
-
   @override
   void initState() {
     super.initState();
@@ -85,6 +97,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     // Initialize after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initializeWallets();
+      _attachWalletProvider();
+      _loadRecentTransactions();
       _startAutoRefresh(); // Only starts when HomeScreen is active
       _initializeSparkEffect();
       _refreshServerVersion();
@@ -108,9 +122,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
   
   void _setupAnimations() {
-    // Staggered animation controller - 1600ms duration
+    // Staggered animation controller - snappy entrance (<= 300ms)
     _staggerController = AnimationController(
-      duration: const Duration(milliseconds: 1600),
+      duration: const Duration(milliseconds: 280),
       vsync: this,
     );
     
@@ -122,12 +136,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       duration: const Duration(milliseconds: 300),
       vsync: this,
     );
-    
-    // Glow animation controller - 2000ms with reverse
-    _glowController = AnimationController(
-      duration: const Duration(milliseconds: 2000),
-      vsync: this,
-    )..repeat(reverse: true);
     
     // Celebration animation controller - 600ms
     _celebrationController = AnimationController(
@@ -185,15 +193,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       CurvedAnimation(parent: _flashController, curve: Curves.easeInOut),
     );
     
-    // Glow animation for title with variable blur 20-30px
-    _glowAnimation = Tween<double>(
-      begin: 0.3,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _glowController,
-      curve: Curves.easeInOut,
-    ));
-    
     // Celebration animation for balance card
     _celebrationAnimation = Tween<double>(
       begin: 1.0,
@@ -211,10 +210,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _walletProvider?.removeListener(_onWalletProviderChanged);
     _autoRefreshTimer?.cancel();
     _staggerController.dispose();
     _flashController.dispose();
-    _glowController.dispose();
     _sparkTicker.dispose();
     _celebrationController.dispose();
     _depositSpark.dispose();
@@ -299,7 +298,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
 
   // Refresh with visual feedback and deposit detection
-  void _refreshBalance({bool showFeedback = false}) {
+  Future<void> _refreshBalance({
+    bool showFeedback = false,
+    bool reloadRecentOnDeposit = true,
+  }) async {
     final authProvider = context.read<AuthProvider>();
     final walletProvider = context.read<WalletProvider>();
     
@@ -313,10 +315,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     
     final previousBalance = walletProvider.primaryBalance;
     
-    walletProvider.refreshPrimaryBalance(
-      serverUrl: authProvider.currentServer ?? '',
-    ).then((_) {
+    try {
+      await walletProvider.refreshPrimaryBalance(
+        serverUrl: authProvider.currentServer ?? '',
+      );
       if (mounted) _showKeyRotationNotice();
+
       // Check if there's a new deposit
       final newBalance = walletProvider.primaryBalance;
       if (newBalance > previousBalance) {
@@ -329,6 +333,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         
         // Notify transaction detector
         _transactionDetector.triggerDepositSpark(difference);
+
+        // Show the new incoming payment in the recent activity preview.
+        // Pull-to-refresh already reloads it in parallel, so it opts out to
+        // avoid a duplicate request.
+        if (reloadRecentOnDeposit) {
+          unawaited(_loadRecentTransactions(force: true));
+        }
         
         // Visual feedback
         if (mounted) {
@@ -350,20 +361,150 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           );
         }
       }
-      
-      if (showFeedback && mounted) {
-        setState(() {
-          _isRefreshing = false;
-        });
-      }
-    }).catchError((error) {
+    } catch (error) {
       print('[HOME_SCREEN] Error refrescando balance: $error');
+    } finally {
       if (showFeedback && mounted) {
         setState(() {
           _isRefreshing = false;
         });
       }
+    }
+  }
+
+  void _attachWalletProvider() {
+    final walletProvider = context.read<WalletProvider>();
+    if (identical(_walletProvider, walletProvider)) return;
+    _walletProvider?.removeListener(_onWalletProviderChanged);
+    _walletProvider = walletProvider;
+    walletProvider.addListener(_onWalletProviderChanged);
+  }
+
+  /// Reloads the preview when the active wallet changes, so rows from the
+  /// previous wallet never stay on screen.
+  void _onWalletProviderChanged() {
+    if (!mounted) return;
+    final wallet = _walletProvider?.primaryWallet;
+    if (wallet == null) {
+      final loadingWallets = _walletProvider?.isLoading ?? false;
+      if (_recentTxWalletId != null ||
+          _recentTransactions.isNotEmpty ||
+          _recentHasError ||
+          _recentLoading != loadingWallets) {
+        _recentTxSeq++;
+        setState(() {
+          _recentTxWalletId = null;
+          _recentTransactions = const [];
+          _recentHasError = false;
+          _recentLoading = loadingWallets;
+        });
+      }
+      return;
+    }
+    if (wallet.id != _recentTxWalletId) {
+      _loadRecentTransactions();
+    }
+  }
+
+  /// Loads up to [_recentActivityLimit] recent transactions for the active wallet.
+  ///
+  /// Responses (and errors) are discarded when they belong to a superseded
+  /// request or to a wallet that is no longer active.
+  Future<void> _loadRecentTransactions({
+    bool force = false,
+    bool showFailureFeedback = false,
+  }) async {
+    if (!mounted) return;
+    final walletProvider = _walletProvider ?? context.read<WalletProvider>();
+    final wallet = walletProvider.primaryWallet;
+
+    if (wallet == null) {
+      final loadingWallets = walletProvider.isLoading;
+      if (_recentTxWalletId != null ||
+          _recentTransactions.isNotEmpty ||
+          _recentHasError ||
+          _recentLoading != loadingWallets) {
+        setState(() {
+          _recentTxWalletId = null;
+          _recentTransactions = const [];
+          _recentHasError = false;
+          _recentLoading = loadingWallets;
+        });
+      }
+      return;
+    }
+
+    if (!force && _recentLoading && _recentTxWalletId == wallet.id) return;
+
+    final walletChanged = _recentTxWalletId != wallet.id;
+    final requestId = ++_recentTxSeq;
+    final walletId = wallet.id;
+    setState(() {
+      _recentTxWalletId = walletId;
+      if (walletChanged) {
+        _recentTransactions = const [];
+      }
+      _recentLoading = true;
+      _recentHasError = false;
     });
+
+    try {
+      // Pending invoices hidden locally are skipped, so read enough extra rows
+      // to still fill the preview.
+      final hiddenStore = ClearedInvoiceStore.instance;
+      final fetchLimit = (_recentActivityLimit + hiddenStore.all.length)
+          .clamp(_recentActivityLimit, _recentFetchMax);
+      final transactions = await walletProvider.getWalletTransactions(
+        limit: fetchLimit,
+      );
+      if (!_isCurrentRecentRequest(requestId, walletId)) return;
+      setState(() {
+        _recentTransactions = filterVisibleHistoryTransactions(
+          transactions,
+          hiddenStore,
+        )
+            .take(_recentActivityLimit)
+            .toList(growable: false);
+        _recentLoading = false;
+        _recentHasError = false;
+      });
+      unawaited(_loadRecentRates(requestId, walletId));
+    } catch (error) {
+      if (!_isCurrentRecentRequest(requestId, walletId)) return;
+      final hadRows = _recentTransactions.isNotEmpty;
+      setState(() {
+        _recentLoading = false;
+        _recentHasError = true;
+      });
+      if (showFailureFeedback && hadRows && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).recent_activity_error),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    }
+  }
+
+  bool _isCurrentRecentRequest(int requestId, String walletId) {
+    if (!mounted) return false;
+    if (requestId != _recentTxSeq) return false;
+    if (_recentTxWalletId != walletId) return false;
+    final activeWalletId = _walletProvider?.primaryWallet?.id;
+    return activeWalletId == walletId;
+  }
+
+  /// Pull-to-refresh: updates the balance and then the recent activity,
+  /// keeping the last known balance visible while it runs.
+  ///
+  /// The activity is read after the balance so a deposit detected by the
+  /// balance read is always included, with a single transactions request.
+  /// A failed balance read does not skip the activity read.
+  Future<void> _handlePullToRefresh() async {
+    await _refreshBalance(reloadRecentOnDeposit: false);
+    if (!mounted) return;
+    await _loadRecentTransactions(force: true, showFailureFeedback: true);
   }
 
 
@@ -436,6 +577,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       print('[HOME_SCREEN] Only sats available, no toggle needed');
       return;
     }
+
+    HapticFeedback.selectionClick();
     
     _flashController.forward().then((_) {
       setState(() {
@@ -460,7 +603,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       return _balanceVisible ? '$balanceSats sats' : '••• sats';
     }
     
-    final currency = displaySequence[_currentCurrencyIndex];
+    final currency = displaySequence[_currentCurrencyIndex % displaySequence.length];
     
     if (!_balanceVisible) {
       return currency == 'sats' ? '••• sats' : '••• $currency';
@@ -476,33 +619,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
 
   // Format secondary balance (sats) to show below when not in sats using new system
-  String? _formatSecondaryBalance(int balanceSats, CurrencySettingsProvider currencyProvider) {
+  //
+  // Takes the currency of the child being built rather than reading the active
+  // index, so a child that is fading out keeps the layout of its own currency.
+  String? _formatSecondaryBalance(int balanceSats, String currencyCode) {
     if (!_balanceVisible) return null;
-    
-    final displaySequence = currencyProvider.displaySequence;
-    if (displaySequence.isEmpty) return null;
-    
-    final currency = displaySequence[_currentCurrencyIndex];
-    
+
     // Only show sats below when we're in another currency
-    if (currency == 'sats') {
+    if (currencyCode == 'sats') {
       return null;
     }
-    
+
     return SatsFormatter.formatWithUnit(balanceSats);
   }
 
   /// Determines balance font size based on selected currency using new system
-  double _getBalanceFontSize(bool isMobile, CurrencySettingsProvider currencyProvider) {
-    final displaySequence = currencyProvider.displaySequence;
-    if (displaySequence.isEmpty) {
-      return isMobile ? 36 : 42; // Default to sats size
-    }
-    
-    final currency = displaySequence[_currentCurrencyIndex];
-    
+  double _getBalanceFontSize(bool isMobile, String currencyCode) {
     // For sats, use normal size
-    if (currency == 'sats') {
+    if (currencyCode == 'sats') {
       return isMobile ? 36 : 42;
     }
     
@@ -511,34 +645,41 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
 
   /// Build balance display widget (main + optional secondary balance)
-  Widget _buildBalanceDisplay(String mainBalance, String? secondaryBalance, bool isMobile, CurrencySettingsProvider currencyProvider) {
+  Widget _buildBalanceDisplay(String mainBalance, String? secondaryBalance, bool isMobile, String currencyCode) {
     return Column(
-      key: ValueKey('${_currentCurrencyIndex}_${DateTime.now().millisecondsSinceEpoch}'),
       children: [
         // Main balance
-        Text(
-          mainBalance,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: _getBalanceFontSize(isMobile, currencyProvider),
-            fontWeight: FontWeight.bold,
-            fontFeatures: const [FontFeature.tabularFigures()],
-            color: context.read<ThemeProvider>().current == AppTheme.pizzaday
-                ? context.tokens.accentSolid
-                : context.tokens.textPrimary,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            mainBalance,
+            maxLines: 1,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: _getBalanceFontSize(isMobile, currencyCode),
+              fontWeight: FontWeight.bold,
+              fontFeatures: const [FontFeature.tabularFigures()],
+              color: context.read<ThemeProvider>().current == AppTheme.pizzaday
+                  ? context.tokens.accentSolid
+                  : context.tokens.textPrimary,
+            ),
           ),
         ),
         // Secondary balance (sats) when not in sats mode
         if (secondaryBalance != null) ...[
           const SizedBox(height: 4),
-          Text(
-            secondaryBalance,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: isMobile ? 16 : 18,
-              fontWeight: FontWeight.w500,
-              fontFeatures: const [FontFeature.tabularFigures()],
-              color: context.tokens.textPrimary.withValues(alpha: 0.7),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              secondaryBalance,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: isMobile ? 16 : 18,
+                fontWeight: FontWeight.w500,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: context.tokens.textPrimary.withValues(alpha: 0.7),
+              ),
             ),
           ),
         ],
@@ -572,6 +713,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         setState(() {
           _isInHistory = false;
         });
+        // Pending invoices hidden in History must leave the preview too.
+        _loadRecentTransactions(force: true);
       }
     });
   }
@@ -586,38 +729,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
 
   void _goToSend(BuildContext context) {
-    // Loading state with visual feedback
-    setState(() => _sendButtonPressed = true);
-    
-    // Actual navigation to send screen
-    Future.delayed(const Duration(milliseconds: 150), () {
-      if (mounted) {
-        setState(() => _sendButtonPressed = false);
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const SendScreen(),
-          ),
-        );
-      }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const SendScreen(),
+      ),
+    ).then((_) {
+      if (mounted) _loadRecentTransactions(force: true);
     });
   }
 
   void _goToReceive(BuildContext context) {
-    // Loading state with visual feedback
-    setState(() => _receiveButtonPressed = true);
-    
-    // Actual navigation to receive screen
-    Future.delayed(const Duration(milliseconds: 150), () {
-      if (mounted) {
-        setState(() => _receiveButtonPressed = false);
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const ReceiveScreen(),
-          ),
-        );
-      }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const ReceiveScreen(),
+      ),
+    ).then((_) {
+      if (mounted) _loadRecentTransactions(force: true);
     });
   }
 
@@ -701,7 +830,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
               MaterialPageRoute(
                 builder: (context) => SendScreen(initialPaymentData: payload),
               ),
-            );
+            ).then((_) {
+              if (mounted) _loadRecentTransactions(force: true);
+            });
           },
         ),
       ),
@@ -849,51 +980,97 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                             
                             // Main content
                             Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 24),
-                                child: Column(
-                                  children: [
-                                    const Spacer(flex: 2),
-                                    
-                                    // Animated balance card
-                                    AnimatedBuilder(
-                                      animation: _balanceAnimation,
-                                      builder: (context, child) {
-                                        return SlideTransition(
-                                          position: Tween<Offset>(
-                                            begin: const Offset(0, 0.3),
-                                            end: Offset.zero,
-                                          ).animate(_balanceAnimation),
-                                          child: FadeTransition(
-                                            opacity: _balanceAnimation,
-                                            child: _buildBalanceCard(context, isMobile),
-                                          ),
-                                        );
-                                      },
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  return RefreshIndicator(
+                                    onRefresh: _handlePullToRefresh,
+                                    color: context.tokens.accentSolid,
+                                    backgroundColor: context.tokens.surface,
+                                    child: SingleChildScrollView(
+                                      physics:
+                                          const AlwaysScrollableScrollPhysics(),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 24,
+                                      ),
+                                      child: ConstrainedBox(
+                                        constraints: BoxConstraints(
+                                          minHeight: constraints.maxHeight,
+                                        ),
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            // Animated balance card
+                                            AnimatedBuilder(
+                                              animation: _balanceAnimation,
+                                              builder: (context, child) {
+                                                return SlideTransition(
+                                                  position: Tween<Offset>(
+                                                    begin: const Offset(0, 0.3),
+                                                    end: Offset.zero,
+                                                  ).animate(_balanceAnimation),
+                                                  child: FadeTransition(
+                                                    opacity: _balanceAnimation,
+                                                    child: _buildBalanceCard(
+                                                      context,
+                                                      isMobile,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+
+                                            const SizedBox(height: 32),
+
+                                            // Animated action buttons
+                                            AnimatedBuilder(
+                                              animation: _buttonsAnimation,
+                                              builder: (context, child) {
+                                                return SlideTransition(
+                                                  position: Tween<Offset>(
+                                                    begin: const Offset(0, 0.3),
+                                                    end: Offset.zero,
+                                                  ).animate(_buttonsAnimation),
+                                                  child: FadeTransition(
+                                                    opacity: _buttonsAnimation,
+                                                    child: _buildActionButtons(
+                                                      context,
+                                                      isMobile,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+
+                                            const SizedBox(height: 32),
+
+                                            // Recent activity preview
+                                            AnimatedBuilder(
+                                              animation: _bottomNavAnimation,
+                                              builder: (context, child) {
+                                                return SlideTransition(
+                                                  position: Tween<Offset>(
+                                                    begin: const Offset(0, 0.3),
+                                                    end: Offset.zero,
+                                                  ).animate(_bottomNavAnimation),
+                                                  child: FadeTransition(
+                                                    opacity: _bottomNavAnimation,
+                                                    child:
+                                                        _buildRecentActivity(
+                                                      context,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+
+                                            const SizedBox(height: 24),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                    
-                                    const SizedBox(height: 32),
-                                    
-                                    // Animated action buttons
-                                    AnimatedBuilder(
-                                      animation: _buttonsAnimation,
-                                      builder: (context, child) {
-                                        return SlideTransition(
-                                          position: Tween<Offset>(
-                                            begin: const Offset(0, 0.3),
-                                            end: Offset.zero,
-                                          ).animate(_buttonsAnimation),
-                                          child: FadeTransition(
-                                            opacity: _buttonsAnimation,
-                                            child: _buildActionButtons(context, isMobile),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                    
-                                    const Spacer(flex: 2),
-                                  ],
-                                ),
+                                  );
+                                },
                               ),
                             ),
                           ],
@@ -1043,38 +1220,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           
           const Spacer(),
           
-          // 'LaChispa' title with animated glow (20-30px variable blur)
-          AnimatedBuilder(
-            animation: _glowAnimation,
-            builder: (context, child) {
-              return Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  'LaChispa',
-                  style: TextStyle(
-                                        fontSize: 40,
-                    fontWeight: FontWeight.bold,
-                    color: context.tokens.textPrimary,
-                  shadows: [
-                    Shadow(
-                      offset: const Offset(0, 0),
-                      blurRadius: 20 + (10 * _glowAnimation.value), // 20-30px blur
-                      color: context.tokens.accentSolid.withValues(
-                        alpha: 0.3 + (0.4 * _glowAnimation.value), // More intensity
-                      ),
-                    ),
-                    Shadow(
-                      offset: const Offset(0, 0),
-                      blurRadius: 10 + (5 * _glowAnimation.value), // Glow adicional
-                      color: context.tokens.accentSolid.withValues(
-                        alpha: 0.2 + (0.3 * _glowAnimation.value),
-                      ),
-                    ),
-                  ],
-                ),
-                ),
-              );
-            },
+          // 'LaChispa' title with a static glow (no idle animation loop)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              'LaChispa',
+              style: TextStyle(
+                fontSize: 40,
+                fontWeight: FontWeight.bold,
+                color: context.tokens.textPrimary,
+                shadows: [
+                  Shadow(
+                    offset: Offset.zero,
+                    blurRadius: 25,
+                    color: context.tokens.accentSolid.withValues(alpha: 0.5),
+                  ),
+                  Shadow(
+                    offset: Offset.zero,
+                    blurRadius: 12,
+                    color: context.tokens.accentSolid.withValues(alpha: 0.35),
+                  ),
+                ],
+              ),
+            ),
           ),
           
           const Spacer(),
@@ -1243,81 +1411,85 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                             builder: (context, child) {
                               return Opacity(
                                 opacity: _isRefreshing ? 0.5 : _flashAnimation.value,
-                                child: GestureDetector(
-                                  onTap: _toggleCurrency,
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 300),
-                                    child: Consumer2<WalletProvider, CurrencySettingsProvider>(
-                                      builder: (context, walletProvider, currencyProvider, child) {
-                                        final balance = walletProvider.primaryBalance;
-                                        final displaySequence = currencyProvider.displaySequence;
-                                        
-                                        // Show balance with new system
-                                        if (walletProvider.primaryWallet == null) {
-                                          final mainBalance = walletProvider.isLoading
-                                              ? (AppLocalizations.of(context)!.loading_text ?? 'Loading...')
-                                              : '0 sats';
-                                          return _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
-                                        }
-                                        
-                                        // Server failed or no currencies - show only sats
-                                        if (displaySequence.isEmpty) {
-                                          final mainBalance = _balanceVisible
-                                              ? SatsFormatter.formatWithUnit(balance)
-                                              : '••• sats';
-                                          return _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
-                                        }
-                                        
-                                        final currency = displaySequence[_currentCurrencyIndex];
-                                        
-                                        // Sats mode
-                                        if (currency == 'sats') {
-                                          final mainBalance = _balanceVisible
-                                              ? SatsFormatter.formatWithUnit(balance)
-                                              : '••• sats';
-                                          return _buildBalanceDisplay(mainBalance, null, isMobile, currencyProvider);
-                                        }
-                                        
+                                child: Semantics(
+                                  button: true,
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(16),
+                                      onTap: _toggleCurrency,
+                                      child: Consumer2<WalletProvider, CurrencySettingsProvider>(
+                                    builder: (context, walletProvider, currencyProvider, child) {
+                                      final balance = walletProvider.primaryBalance;
+                                      final displaySequence = currencyProvider.displaySequence;
+                                      final currencyCode = displaySequence.isEmpty
+                                          ? 'sats'
+                                          : displaySequence[_currentCurrencyIndex % displaySequence.length];
+
+                                      Widget balanceContent;
+                                      if (walletProvider.primaryWallet == null) {
+                                        final mainBalance = walletProvider.isLoading
+                                            ? (AppLocalizations.of(context)!.loading_text ?? 'Loading...')
+                                            : '0 sats';
+                                        balanceContent = _buildBalanceDisplay(mainBalance, null, isMobile, currencyCode);
+                                      } else if (displaySequence.isEmpty || currencyCode == 'sats') {
+                                        final mainBalance = _balanceVisible
+                                            ? SatsFormatter.formatWithUnit(balance)
+                                            : '••• sats';
+                                        balanceContent = _buildBalanceDisplay(mainBalance, null, isMobile, currencyCode);
+                                      } else if (!_balanceVisible) {
+                                        balanceContent = _buildBalanceDisplay('••• $currencyCode', null, isMobile, currencyCode);
+                                      } else {
                                         // Fiat mode - use FutureBuilder for conversion with stable future
-                                        return FutureBuilder<String>(
-                                          future: _getStableConversionFuture(balance, currency, currencyProvider, context.read<AuthProvider>()),
+                                        balanceContent = FutureBuilder<String>(
+                                          future: _getStableConversionFuture(balance, currencyCode, currencyProvider, context.read<AuthProvider>()),
                                           builder: (context, snapshot) {
                                             String mainBalance;
-                                            
+
                                             if (!_balanceVisible) {
-                                              mainBalance = '••• $currency';
+                                              // This child stays mounted while it fades out, so a
+                                              // conversion resolving then must not reveal the amount.
+                                              mainBalance = '••• $currencyCode';
                                             } else if (snapshot.connectionState == ConnectionState.waiting) {
                                               // Still loading
                                               mainBalance = AppLocalizations.of(context)!.calculating_text ?? 'Calculando...';
                                             } else if (snapshot.hasError) {
                                               // Show error message instead of resetting
-                                              print('[HOME_SCREEN] Currency conversion error for $currency: ${snapshot.error}');
-                                              mainBalance = _balanceVisible ? 'Error $currency' : '••• $currency';
+                                              print('[HOME_SCREEN] Currency conversion error for $currencyCode: ${snapshot.error}');
+                                              mainBalance = 'Error $currencyCode';
                                             } else if (snapshot.hasData) {
                                               final value = snapshot.data!;
                                               if (value == '--') {
                                                 // Show error message instead of resetting
-                                                print('[HOME_SCREEN] Currency conversion failed for $currency');
-                                                mainBalance = _balanceVisible ? 'Error $currency' : '••• $currency';
+                                                print('[HOME_SCREEN] Currency conversion failed for $currencyCode');
+                                                mainBalance = 'Error $currencyCode';
                                               } else {
                                                 // Successful conversion - use currency code format
-                                                mainBalance = '$currency $value';
+                                                mainBalance = '$currencyCode $value';
                                               }
                                             } else {
                                               // Fallback case
-                                              print('[HOME_SCREEN] FutureBuilder in unexpected state for $currency');
-                                              mainBalance = _balanceVisible
-                                                  ? SatsFormatter.formatWithUnit(balance)
-                                                  : '••• sats';
+                                              print('[HOME_SCREEN] FutureBuilder in unexpected state for $currencyCode');
+                                              mainBalance = SatsFormatter.formatWithUnit(balance);
                                             }
-                                            
-                                            final secondaryBalance = _formatSecondaryBalance(balance, currencyProvider);
-                                            return _buildBalanceDisplay(mainBalance, secondaryBalance, isMobile, currencyProvider);
+
+                                            final secondaryBalance = _formatSecondaryBalance(balance, currencyCode);
+                                            return _buildBalanceDisplay(mainBalance, secondaryBalance, isMobile, currencyCode);
                                           },
                                         );
-                                      },
-                                    ),
+                                      }
+
+                                      return AnimatedSwitcher(
+                                        duration: const Duration(milliseconds: 300),
+                                        child: KeyedSubtree(
+                                          key: ValueKey('$currencyCode|$_balanceVisible'),
+                                          child: balanceContent,
+                                        ),
+                                      );
+                                    },
                                   ),
+                                ),
+                                ),
                                 ),
                               );
                             },
@@ -1359,128 +1531,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
   
   Widget _buildActionButtons(BuildContext context, bool isMobile) {
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Container(
         width: double.infinity,
         constraints: const BoxConstraints(maxWidth: 400),
         child: Row(
           children: [
-            // Send button with interactive states
             Expanded(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
+              child: AppPrimaryButton(
+                label: l10n.send_button,
+                icon: Icons.north_east,
                 height: 56,
-                transform: Matrix4.identity()
-                  ..scale(_sendButtonPressed ? 0.95 : 1.0),
-                decoration: BoxDecoration(
-                  gradient: context.tokens.accentGradient,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: context.tokens.accentSolid.withValues(
-                        alpha: _sendButtonPressed ? 0.5 : 0.3,
-                      ),
-                      blurRadius: _sendButtonPressed ? 8 : 12,
-                      offset: Offset(0, _sendButtonPressed ? 3 : 6),
-                    ),
-                    BoxShadow(
-                      color: context.tokens.ctaShadow,
-                      blurRadius: _sendButtonPressed ? 6 : 10,
-                      offset: Offset(0, _sendButtonPressed ? 2 : 4),
-                    ),
-                  ],
-                ),
-                child: GestureDetector(
-                  onTapDown: (_) => setState(() => _sendButtonPressed = true),
-                  onTapUp: (_) => setState(() => _sendButtonPressed = false),
-                  onTapCancel: () => setState(() => _sendButtonPressed = false),
-                  onTap: () => _goToSend(context),
-                  child: Container(
-                    width: double.infinity,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          AppLocalizations.of(context)!.send_button,
-                          style: TextStyle(
-                                                        fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: context.tokens.accentForeground,
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        Icon(
-                          Icons.north_east,
-                          color: context.tokens.accentForeground,
-                          size: 20,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                borderRadius: 16,
+                onPressed: () => _goToSend(context),
               ),
             ),
             const SizedBox(width: 16),
-            // Receive button with interactive states
             Expanded(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
+              child: AppSecondaryButton(
+                label: l10n.receive_button,
+                icon: Icons.south_east,
                 height: 56,
-                transform: Matrix4.identity()
-                  ..scale(_receiveButtonPressed ? 0.95 : 1.0),
-                decoration: BoxDecoration(
-                  color: _receiveButtonPressed
-                      ? context.tokens.outline
-                      : context.tokens.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: context.tokens.outlineStrong,
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: context.tokens.ctaShadow,
-                      blurRadius: _receiveButtonPressed ? 6 : 10,
-                      offset: Offset(0, _receiveButtonPressed ? 2 : 4),
-                    ),
-                  ],
-                ),
-                child: GestureDetector(
-                  onTapDown: (_) => setState(() => _receiveButtonPressed = true),
-                  onTapUp: (_) => setState(() => _receiveButtonPressed = false),
-                  onTapCancel: () => setState(() => _receiveButtonPressed = false),
-                  onTap: () => _goToReceive(context),
-                  child: Container(
-                    width: double.infinity,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.south_east,
-                          color: context.tokens.textPrimary,
-                          size: 20,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          AppLocalizations.of(context)!.receive_button,
-                          style: TextStyle(
-                                                        fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: context.tokens.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                borderRadius: 16,
+                onPressed: () => _goToReceive(context),
               ),
             ),
           ],
@@ -1489,6 +1563,274 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     );
   }
   
+  Widget _buildRecentActivity(BuildContext context) {
+    final t = context.tokens;
+    final l = AppLocalizations.of(context);
+    final hasRows = _recentTransactions.isNotEmpty;
+    final showInitialLoading = _recentLoading && !hasRows;
+    final showError = !_recentLoading && _recentHasError;
+    final showEmpty = !_recentLoading && !_recentHasError && !hasRows;
+
+    return Center(
+      child: Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(maxWidth: 400),
+        child: Material(
+          color: t.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: t.outline),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                l.recent_activity_title,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: t.textPrimary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            if (showInitialLoading)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Center(
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor:
+                          AlwaysStoppedAnimation<Color>(t.accentSolid),
+                    ),
+                  ),
+                ),
+              )
+            else ...[
+              if (showError)
+                Row(
+                  children: [
+                    Icon(
+                      Icons.cloud_off_outlined,
+                      color: t.statusUnhealthy,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l.recent_activity_error,
+                        style: TextStyle(
+                          color: t.textSecondary,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _loadRecentTransactions(force: true),
+                      style: TextButton.styleFrom(
+                        foregroundColor: t.accentBright,
+                        minimumSize: const Size(48, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        l.retry_button,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              if (showError && hasRows) const SizedBox(height: 4),
+              if (hasRows)
+                ..._recentTransactions.map(
+                  (transaction) =>
+                      _buildRecentTransactionRow(context, transaction, t),
+                )
+              else if (showEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.receipt_long,
+                        color: t.textPrimary.withValues(alpha: 0.4),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l.recent_activity_empty,
+                          style: TextStyle(
+                            color: t.textSecondary,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Loads the current rates of the currencies used by the recent rows, from
+  /// the LNbits server through the provider's cache. A failure only leaves
+  /// "Now" without a value.
+  Future<void> _loadRecentRates(int requestId, String walletId) async {
+    final currencies = transactionFiatCurrencies(_recentTransactions);
+    if (currencies.isEmpty) return;
+    try {
+      final rates =
+          await context.read<CurrencySettingsProvider>().ratesFor(currencies);
+      if (!_isCurrentRecentRequest(requestId, walletId)) return;
+      setState(() => _recentRates = rates);
+    } catch (_) {
+      // Keep whatever rates were already loaded.
+    }
+  }
+
+  Widget _buildRecentTransactionRow(
+    BuildContext context,
+    TransactionInfo transaction,
+    AppTokens t,
+  ) {
+    final l = AppLocalizations.of(context);
+    final iconColor = transactionColorFor(transaction, t);
+    final trimmedMemo = transaction.displayMemo.trim();
+    final memo = trimmedMemo.isEmpty ? l.no_description_text : trimmedMemo;
+
+    return InkWell(
+      onTap: () => showTransactionDetailsSheet(
+        context,
+        transaction,
+        currentFiatValue: (tx, currency) =>
+            currentFiatValueOf(tx, currency, _recentRates),
+      ),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                transactionIconFor(transaction),
+                color: iconColor,
+                size: 18,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    memo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: t.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          transactionDateTimeLabel(
+                            context,
+                            transaction.timestamp,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: t.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      if (transaction.isPending) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: t.statusWarning,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          l.pending_label,
+                          style: TextStyle(
+                            color: t.statusWarning,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  SatsFormatter.formatSignedWithUnit(
+                    transaction.amountSats,
+                    isIncoming: transaction.type == TransactionType.incoming,
+                  ),
+                  style: TextStyle(
+                    color: iconColor,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                if (transaction.fiatAmount != null &&
+                    transaction.fiatCurrency != null)
+                  Text(
+                    '${transaction.type == TransactionType.incoming ? '+' : '-'}${transaction.fiatAmount!.toStringAsFixed(2)} ${transaction.fiatCurrency}',
+                    style: TextStyle(
+                      color: iconColor.withValues(alpha: 0.8),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildWalletSelectorSheet() {
     return Consumer<WalletProvider>(
       builder: (context, walletProvider, child) {

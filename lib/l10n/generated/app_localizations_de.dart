@@ -571,6 +571,53 @@ class AppLocalizationsDe extends AppLocalizations {
       'Lightning-Server-Fehler. Bitte erneut versuchen.';
 
   @override
+  String get payment_result_completed_title => 'Zahlung gesendet!';
+
+  @override
+  String get payment_result_completed_subtitle =>
+      'Deine Lightning-Zahlung wurde abgeschlossen.';
+
+  @override
+  String get payment_result_pending_title => 'Zahlung ausstehend';
+
+  @override
+  String get payment_result_pending_subtitle =>
+      'Deine Zahlung wird noch verarbeitet. Du kannst den Status im Verlauf prüfen.';
+
+  @override
+  String get payment_result_failed_title => 'Zahlung fehlgeschlagen';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'Die Zahlung wurde nicht abgeschlossen. Prüfe den Verlauf, bevor du es erneut versuchst.';
+
+  @override
+  String get payment_result_destination_label => 'Ziel';
+
+  @override
+  String get payment_result_fee_label => 'Gebühr';
+
+  @override
+  String get payment_result_time_label => 'Datum & Uhrzeit';
+
+  @override
+  String get payment_result_done_button => 'Fertig';
+
+  @override
+  String get payment_received_title => 'Zahlung erhalten!';
+
+  @override
+  String get payment_result_receipt_caption => 'Zahlungsbeleg';
+
+  @override
+  String get payment_error_network =>
+      'Verbindungsfehler. Prüfe deinen Verlauf, bevor du es erneut versuchst.';
+
+  @override
+  String get payment_error_timeout =>
+      'Zeitüberschreitung der Anfrage. Prüfe deinen Verlauf, bevor du es erneut versuchst.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Unbekannter Fehler ($code)';
   }
@@ -1202,4 +1249,81 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get continue_button => 'Weiter';
+
+  @override
+  String get slide_to_pay => 'Zum Bezahlen wischen';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Senden: $amount';
+  }
+
+  @override
+  String get qr_from_gallery_button => 'Galerie';
+
+  @override
+  String get qr_decoding => 'QR wird decodiert…';
+
+  @override
+  String get qr_not_found_in_image =>
+      'Kein QR-Code im ausgewählten Bild gefunden';
+
+  @override
+  String get error_loading_image => 'Fehler beim Laden des Bildes';
+
+  @override
+  String get history_then_label => 'Damals';
+
+  @override
+  String get history_now_label => 'Jetzt';
+
+  @override
+  String get history_today_header => 'Heute';
+
+  @override
+  String get history_yesterday_header => 'Gestern';
+
+  @override
+  String get recent_activity_title => 'Letzte Aktivität';
+
+  @override
+  String get recent_activity_empty => 'Noch keine letzten Transaktionen';
+
+  @override
+  String get recent_activity_error =>
+      'Letzte Aktivität konnte nicht geladen werden';
+
+  @override
+  String get retry_button => 'Erneut versuchen';
+
+  @override
+  String get transaction_detail_date => 'Datum';
+
+  @override
+  String get transaction_detail_original_amount => 'Ursprünglicher Betrag';
+
+  @override
+  String get transaction_detail_original_rate => 'Ursprünglicher Kurs';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Wallet-Betrag';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Wallet-Kurs';
+
+  @override
+  String get transaction_detail_fee => 'Gebühr';
+
+  @override
+  String get clear_pending_invoice => 'Aus Verlauf ausblenden';
+
+  @override
+  String get clear_pending_confirm_title => 'Ausstehende Rechnung ausblenden?';
+
+  @override
+  String get clear_pending_confirm_message =>
+      'Diese ausstehende Rechnung wird auf diesem Gerät aus dem Verlauf ausgeblendet. Sie bleibt bis zum Ablauf auf dem LNbits-Server bestehen.';
+
+  @override
+  String get invoice_cleared_from_history => 'Rechnung im Verlauf ausgeblendet';
 }

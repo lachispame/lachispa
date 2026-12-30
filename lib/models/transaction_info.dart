@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 /// Lightning transaction information
 class TransactionInfo {
   final String id;
@@ -13,6 +11,7 @@ class TransactionInfo {
   final String? invoice;
   final int? fee;
   final String? description;
+  final String? comment;
   
   // Fiat currency information from LNBits extra field
   final String? fiatCurrency;     // Wallet default currency (USD)
@@ -38,6 +37,7 @@ class TransactionInfo {
     this.invoice,
     this.fee,
     this.description,
+    this.comment,
     this.fiatCurrency,
     this.fiatAmount,
     this.fiatRate,
@@ -50,9 +50,19 @@ class TransactionInfo {
 
   int get amountSats => amount ~/ 1000;
   String get amountFormatted => '${amountSats.abs()} sats';
+
+  /// Preferred user-facing memo: prioritizes LNURL-pay comment (extra.comment)
+  /// when present, falling back to the payment's memo.
+  String get displayMemo =>
+      (comment != null && comment!.isNotEmpty) ? comment! : memo;
   
   String get displayAmount {
     final satsAmount = type == TransactionType.incoming ? '+$amountFormatted' : '-$amountFormatted';
+    
+    if (originalFiatAmount != null && originalFiatCurrency != null) {
+      final fiatSign = type == TransactionType.incoming ? '+' : '-';
+      return '$satsAmount\n$fiatSign${originalFiatAmount!.toStringAsFixed(2)} $originalFiatCurrency';
+    }
     
     if (fiatAmount != null && fiatCurrency != null) {
       final fiatSign = type == TransactionType.incoming ? '+' : '-';
@@ -67,21 +77,6 @@ class TransactionInfo {
   bool get isIncoming => type == TransactionType.incoming;
   bool get isOutgoing => type == TransactionType.outgoing;
 
-  String get formattedDate {
-    final now = DateTime.now();
-    final difference = now.difference(timestamp);
-    
-    if (difference.inDays == 0) {
-      return 'Today ${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}';
-    } else if (difference.inDays == 1) {
-      return 'Yesterday ${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}';
-    } else if (difference.inDays < 7) {
-      return '${difference.inDays} days ago';
-    } else {
-      return '${timestamp.day}/${timestamp.month}/${timestamp.year}';
-    }
-  }
-
   /// Create from LNBits JSON
   factory TransactionInfo.fromJson(Map<String, dynamic> json) {
     try {
@@ -91,6 +86,8 @@ class TransactionInfo {
       DateTime timestamp;
       if (json['time'] is int) {
         timestamp = DateTime.fromMillisecondsSinceEpoch(json['time'] * 1000);
+      } else if (json['time'] is double) {
+        timestamp = DateTime.fromMillisecondsSinceEpoch((json['time'] as double).round() * 1000);
       } else if (json['time'] is String) {
         timestamp = DateTime.tryParse(json['time']) ?? DateTime.now();
       } else {
@@ -107,7 +104,7 @@ class TransactionInfo {
         status = TransactionStatus.failed;
       }
 
-      // Extract fiat information from extra field
+      // Extract fiat information and LNURL comment from extra field
       String? fiatCurrency;
       double? fiatAmount;
       double? fiatRate;
@@ -116,6 +113,7 @@ class TransactionInfo {
       double? originalFiatAmount;
       double? originalFiatRate;
       double? originalBtcRate;
+      String? comment;
       
       if (json['extra'] is Map<String, dynamic>) {
         final extra = json['extra'] as Map<String, dynamic>;
@@ -131,24 +129,35 @@ class TransactionInfo {
         originalFiatAmount = extra['fiat_amount']?.toDouble();
         originalFiatRate = extra['fiat_rate']?.toDouble();
         originalBtcRate = extra['btc_rate']?.toDouble();
+
+        final rawComment = extra['comment']?.toString().trim();
+        if (rawComment != null && rawComment.isNotEmpty) {
+          comment = rawComment;
+        }
       }
       
       // FALLBACK: Parse original fiat info from memo if LNBits doesn't provide it
-      // This handles cases like "25 ZAR", "100 CUP", etc.
+      // Only the format the receive screen writes is accepted: the whole
+      // memo ("25 CUP"). Free text such as "Order 42 ABC" is not fiat.
       if (originalFiatCurrency == null && originalFiatAmount == null) {
         final memo = json['memo']?.toString() ?? '';
-        final memoMatch = RegExp(r'^(\d+(?:\.\d+)?)\s*([A-Z]{3})$').firstMatch(memo.trim());
-        if (memoMatch != null) {
-          final fiatAmount = double.tryParse(memoMatch.group(1) ?? '');
-          final currency = memoMatch.group(2);
-          if (fiatAmount != null && currency != null && currency != 'USD') {
+        const nonFiatUnits = {'SAT', 'BTC'};
+        for (final match
+            in RegExp(r'^(\d+(?:\.\d+)?)\s*([A-Z]{3})$').allMatches(memo.trim())) {
+          final fiatAmount = double.tryParse(match.group(1) ?? '');
+          final currency = match.group(2);
+          if (fiatAmount != null &&
+              fiatAmount > 0 &&
+              currency != null &&
+              !nonFiatUnits.contains(currency)) {
             originalFiatAmount = fiatAmount;
             originalFiatCurrency = currency;
-            // Calculate rate based on sats amount (amount is in msat)
-            final satsAmount = amount ~/ 1000; // Convert msat to sats
-            if (satsAmount > 0 && fiatAmount > 0) {
+            // Calculate rate based on absolute sats amount (amount is in msat).
+            final satsAmount = amount.abs() ~/ 1000;
+            if (satsAmount > 0) {
               originalFiatRate = satsAmount / fiatAmount;
             }
+            break;
           }
         }
       }
@@ -165,6 +174,7 @@ class TransactionInfo {
         invoice: json['bolt11']?.toString(),
         fee: json['fee']?.toInt(),
         description: json['description']?.toString(),
+        comment: comment,
         fiatCurrency: fiatCurrency,
         fiatAmount: fiatAmount,
         fiatRate: fiatRate,
@@ -193,6 +203,7 @@ class TransactionInfo {
       'bolt11': invoice,
       'fee': fee,
       'description': description,
+      'comment': comment,
       'fiat_currency': fiatCurrency,
       'fiat_amount': fiatAmount,
       'fiat_rate': fiatRate,

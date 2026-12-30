@@ -142,10 +142,70 @@ that triggers stale-key recovery; the client never calls it.
 
 - `POST /api/v1/payments` accepts `bolt11` (normalized to `payment_request`) and
   persists `extra`.
+- Amountless BOLT11 invoices are rejected by `POST /api/v1/payments` with
+  `Amountless invoices not supported.` in both LNbits `1.6.x` and `1.7.1`.
+  `CreateInvoice.amount` is only forwarded to `pay_offer` for BOLT12 offers;
+  `pay_invoice` receives no amount for BOLT11. The client therefore rejects an
+  amountless BOLT11 locally after decoding (`amount == BigInt.zero`) with
+  `amountless_invoice_error` and does not enter the amount/confirmation flow.
+  Positive sub-satoshi invoices are not treated as amountless.
+- `GET /api/v1/payments/{payment_hash}` (`api_payment`, same response shape in
+  `v1.6.2` and `v1.7.1`) accepts either wallet key in `X-API-KEY`; the client sends the
+  invoice key. For the owning wallet it answers:
+  - paid: `{"paid": true, "preimage": ..., "details": Payment}` (no top-level
+    `status`);
+  - failed: `{"paid": false, "status": "failed", "details": Payment}`;
+  - pending: `{"paid": false, "status": "pending", "preimage": null,
+    "details": Payment}`, or `{"paid": false, "details": Payment}` when the
+    funding-source check raised.
+
+  `details.fee` is in millisatoshis and negative for outgoing payments. While a
+  payment is pending it holds the fee reserve (`-abs(fee_reserve_total_msat)`),
+  not the final fee, so the client does not show it until the payment
+  succeeds. The body contains the preimage and is never logged. The payment
+  result screen polls this endpoint to turn a pending result into a completed
+  or failed one.
 - There is **no** documented `DELETE` for payments in 1.7.1. Clearing an invoice
   from the history screen is a local presentation concern.
 - `PATCH /api/v1/payments/{hash}/extra` requires a successful payment and wallet
   share permissions; not used by this feature.
+
+### Payment metadata and Lightning Address (#117)
+
+Read from the LNbits source at tags `v1.2.1`, `v1.3.1`, `v1.4.2`, `v1.5.6`,
+`v1.6.2` and `v1.7.1`. Not exercised against a running server.
+
+- `POST /api/v1/payments` with `out: true` passes the request `extra` to
+  `pay_invoice` (`v1.3.1`, `v1.6.2`, `v1.7.1`). `calculate_fiat_amounts` starts
+  from that dict and only adds `wallet_fiat_currency`, `wallet_fiat_amount`,
+  `wallet_fiat_rate` and `wallet_btc_rate`, so client keys are kept. The client
+  sends `comment` and, when the amount was entered in fiat, `fiat_currency`,
+  `fiat_amount`, `fiat_rate` and `btc_rate`: the names LNbits itself writes for
+  an invoice created in a fiat unit.
+- `memo` on an outgoing payment is forwarded as the payment description only in
+  `v1.7.1`; `v1.3.1` and `v1.6.2` do not read it. Data that must survive on
+  every supported version goes in `extra`.
+- `POST /api/v1/payments` with `out: false` and `unit: "sat"` also keeps the
+  request `extra` (`v1.3.1`, `v1.6.2`, `v1.7.1`). LNbits writes `fiat_*` itself
+  only when `unit` is a fiat currency different from the wallet's.
+- `POST /api/v1/payments/lnurl` changed its body:
+  - up to `v1.2.1` (`CreateLnurl`): `description_hash`, `callback`, `amount`
+    (msat), `comment`, `description`, `unit`. `description` becomes the payer's
+    memo. There is no `extra` field.
+  - from `v1.3.1` to `v1.7.1` (`CreateLnurlPayment`): `res` or `lnurl`, `amount`
+    (msat), `comment`, `unit`, `internal_memo`. Without `res` and `lnurl` the
+    handler answers 400 `Missing LNURL or LnurlPayResponse data.` as its first
+    check, before the payee is contacted. There is no `extra` field, and a fiat
+    `unit` makes LNbits convert the amount at its own rate.
+
+**Client rule**: `sendPaymentToLightningAddress` sends the legacy body. When the
+answer carries `Missing LNURL or LnurlPayResponse data`, nothing was paid, and
+the client completes the LNURL-pay flow itself once: it requests the invoice
+from the payee's callback, decodes it with `POST /api/v1/payments/decode` using
+the invoice key, refuses it unless `amount_msat` equals the confirmed amount
+(LUD-06), and pays it through `POST /api/v1/payments` with `extra`. Any other
+error of the native endpoint is not retried. On servers that accept the legacy
+body (`v1.2.1` and earlier) the fiat metadata is not stored.
 
 ## Version compatibility
 

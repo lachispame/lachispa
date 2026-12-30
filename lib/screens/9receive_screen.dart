@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/utils/localized_number_parser.dart';
 import '../core/utils/sats_formatter.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -14,17 +15,23 @@ import '../providers/currency_settings_provider.dart';
 import '../models/ln_address.dart';
 import '../services/invoice_service.dart';
 import '../services/yadio_service.dart';
-import '../services/transaction_detector.dart';
 import '../services/nfc_charge_service.dart';
+import '../services/cleared_invoice_store.dart';
 import '../models/lightning_invoice.dart';
 import '../models/wallet_info.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/app_header.dart';
+import '../widgets/app_snackbar.dart';
 import '7ln_address_screen.dart';
+import 'payment_received_screen.dart';
 import 'voucher_scan_screen.dart';
 
 class ReceiveScreen extends StatefulWidget {
-  const ReceiveScreen({super.key});
+  const ReceiveScreen({super.key, this.invoiceService});
+
+  /// Overrides the invoice service; used by tests.
+  final InvoiceService? invoiceService;
 
   @override
   State<ReceiveScreen> createState() => _ReceiveScreenState();
@@ -37,9 +44,9 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
   List<String> _currencies = ['sats'];
 
   LightningInvoice? _generatedInvoice;
-  final InvoiceService _invoiceService = InvoiceService();
+  late final InvoiceService _invoiceService =
+      widget.invoiceService ?? InvoiceService();
   final YadioService _yadioService = YadioService();
-  final TransactionDetector _transactionDetector = TransactionDetector();
   bool _isGeneratingInvoice = false;
   bool _isCheckingInvoiceStatus = false;
 
@@ -124,7 +131,9 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
   void dispose() {
     _amountController.dispose();
     _noteController.dispose();
-    _invoiceService.dispose();
+    if (widget.invoiceService == null) {
+      _invoiceService.dispose();
+    }
     _yadioService.dispose();
     _invoicePaymentTimer?.cancel();
     _invoicePaymentTimeoutTimer?.cancel();
@@ -178,70 +187,14 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
   }
 
   Widget _buildHeader() {
-    final isMobile = MediaQuery.of(context).size.width < 768;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              _buildIconButton(
-                icon: Icons.arrow_back,
-                onPressed: () => Navigator.pop(context),
-              ),
-              const Spacer(),
-              _buildIconButton(
-                icon: Icons.qr_code_scanner,
-                onPressed: _navigateToVoucherScreen,
-                tooltip: AppLocalizations.of(context).voucher_scan_title,
-              ),
-            ],
-          ),
-          SizedBox(height: isMobile ? 0 : 4),
-          Text(
-            AppLocalizations.of(context)!.receive_title,
-            style: TextStyle(
-              fontSize: isMobile ? 36 : 44,
-              fontWeight: FontWeight.w700,
-              color: context.tokens.textPrimary,
-              height: 1.1,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildIconButton({
-    required IconData icon,
-    required VoidCallback onPressed,
-    String? tooltip,
-  }) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: context.tokens.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: context.tokens.outline,
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: IconButton(
-        icon: Icon(icon, color: context.tokens.textPrimary, size: 20),
-        onPressed: onPressed,
-        padding: EdgeInsets.zero,
-        tooltip: tooltip,
+    final l10n = AppLocalizations.of(context)!;
+    return AppHeader(
+      title: l10n.receive_title,
+      trailing: AppHeaderIconButton(
+        icon: Icons.qr_code_scanner,
+        onPressed: _navigateToVoucherScreen,
+        tooltip: l10n.voucher_scan_title,
+        enableHaptics: true,
       ),
     );
   }
@@ -785,15 +738,24 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
   }
 
   void _clearInvoice() {
+    _discardInvoice();
+    AppSnackBar.showSuccess(
+      context,
+      AppLocalizations.of(context)!.invoice_cleared_message,
+    );
+  }
+
+  /// Hides the current pending invoice locally from history and clears it from
+  /// the receive screen. LNbits does not expose a remote cancel/DELETE endpoint.
+  void _discardInvoice() {
     _invoicePaymentTimer?.cancel();
     _invoicePaymentTimeoutTimer?.cancel();
+    if (_generatedInvoice != null) {
+      unawaited(ClearedInvoiceStore.instance.add(_generatedInvoice!.paymentHash));
+    }
     setState(() {
       _generatedInvoice = null;
     });
-    _showAccentSnackBar(
-      icon: Icons.check_circle,
-      message: AppLocalizations.of(context)!.invoice_cleared_message,
-    );
   }
 
   void _showCopySheet(LNAddress? defaultAddress) {
@@ -975,7 +937,10 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
   }
 
   void _showNfcUnavailable() {
-    _showInfoSnackBar(AppLocalizations.of(context)!.nfc_unavailable_message);
+    AppSnackBar.showInfo(
+      context,
+      AppLocalizations.of(context)!.nfc_unavailable_message,
+    );
   }
 
   Future<void> _activateNfc() async {
@@ -1004,12 +969,10 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
   }
 
   void _copyToClipboard(String text, String successMessage) async {
+    HapticFeedback.selectionClick();
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    _showAccentSnackBar(
-      icon: Icons.check_circle,
-      message: successMessage,
-    );
+    AppSnackBar.showSuccess(context, successMessage);
   }
 
   void _showRequestAmountModal({bool autoStartNfcAfterGenerate = false}) {
@@ -1107,7 +1070,11 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
                                   const SizedBox(height: 8),
                                   TextFormField(
                                     controller: _amountController,
-                                    keyboardType: TextInputType.number,
+                                    keyboardType: _selectedCurrency == 'sats'
+                                        ? TextInputType.number
+                                        : const TextInputType.numberWithOptions(
+                                            decimal: true,
+                                          ),
                                     style: TextStyle(
                                       color: context.tokens.textPrimary,
                                       fontSize: 16,
@@ -1307,11 +1274,29 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
       return;
     }
 
-    final amount = double.tryParse(_amountController.text.trim());
+    final double? amount;
+    if (_selectedCurrency == 'sats') {
+      amount = LocalizedNumberParser.parseSats(_amountController.text)
+          ?.toDouble();
+    } else {
+      final localeTag = Localizations.localeOf(context).toLanguageTag();
+      amount = LocalizedNumberParser.parse(
+        _amountController.text,
+        locale: localeTag,
+      );
+    }
     if (amount == null || amount <= 0) {
       _showErrorSnackBar(AppLocalizations.of(context)!.invalid_amount_error);
       return;
     }
+
+    // Snapshot the form before any await: the NFC entry point can reopen the
+    // amount modal, which clears the note and resets the currency.
+    final note = _noteController.text.trim();
+    final currency = _selectedCurrency;
+    final fiatEquivalent = currency != 'sats'
+        ? '${amount.toStringAsFixed(amount.truncateToDouble() == amount ? 0 : 2)} $currency'
+        : null;
 
     Navigator.pop(modalContext);
 
@@ -1330,7 +1315,7 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
         throw Exception(AppLocalizations.of(context)!.no_wallet_error);
       }
 
-      final amountInSats = await _getAmountInSats(amount, _selectedCurrency);
+      final amountInSats = await _getAmountInSats(amount, currency);
 
       if (amountInSats < 1) {
         throw Exception('Monto convertido muy pequeño (mínimo 1 sat)');
@@ -1340,22 +1325,17 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
         throw Exception('Monto muy grande. Máximo: 21M BTC');
       }
 
-      String? finalMemo;
-      if (_noteController.text.trim().isNotEmpty) {
-        finalMemo = _noteController.text.trim();
-      } else if (_selectedCurrency != 'sats') {
-        finalMemo = '${amount.toStringAsFixed(amount.truncateToDouble() == amount ? 0 : 2)} $_selectedCurrency';
-      }
+      final finalMemo = note.isNotEmpty ? note : fiatEquivalent;
 
       final invoice = await _invoiceService.createInvoice(
         serverUrl: serverUrl,
         adminKey: wallet.inKey,
         amount: amountInSats,
         memo: finalMemo,
-        comment: _noteController.text.trim().isNotEmpty ? _noteController.text.trim() : null,
-        originalFiatCurrency: _selectedCurrency != 'sats' ? _selectedCurrency : null,
-        originalFiatAmount: _selectedCurrency != 'sats' ? amount : null,
-        originalFiatRate: _selectedCurrency != 'sats' ? (amountInSats / amount) : null,
+        comment: note.isNotEmpty ? note : null,
+        originalFiatCurrency: currency != 'sats' ? currency : null,
+        originalFiatAmount: currency != 'sats' ? amount : null,
+        originalFiatRate: currency != 'sats' ? (amountInSats / amount) : null,
       );
 
       if (!mounted) return;
@@ -1364,13 +1344,18 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
         _isGeneratingInvoice = false;
       });
 
-      _showAccentSnackBar(
-        icon: Icons.check_circle,
-        message: AppLocalizations.of(context)!.invoice_generated_message,
-        backgroundColor: context.tokens.statusHealthy,
+      AppSnackBar.showSuccess(
+        context,
+        AppLocalizations.of(context)!.invoice_generated_message,
       );
 
-      _startInvoicePaymentMonitoring(invoice, wallet, serverUrl);
+      _startInvoicePaymentMonitoring(
+        invoice,
+        wallet,
+        serverUrl,
+        fiatEquivalent: fiatEquivalent,
+        note: note.isEmpty ? null : note,
+      );
 
       if (autoStartNfcAfterGenerate && _nfcAvailable) {
         _openNfcChargeSheet(invoice.paymentRequest);
@@ -1388,7 +1373,13 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
     }
   }
 
-  void _startInvoicePaymentMonitoring(LightningInvoice invoice, WalletInfo wallet, String serverUrl) {
+  void _startInvoicePaymentMonitoring(
+    LightningInvoice invoice,
+    WalletInfo wallet,
+    String serverUrl, {
+    String? fiatEquivalent,
+    String? note,
+  }) {
     _invoicePaymentTimer?.cancel();
     _invoicePaymentTimeoutTimer?.cancel();
 
@@ -1408,39 +1399,32 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
           paymentHash: invoice.paymentHash,
         );
 
+        // The request outlives a cancelled timer: ignore the answer if this
+        // invoice is no longer the one on screen.
+        if (!mounted || !identical(_generatedInvoice, invoice)) return;
+
         if (isPaid) {
           timer.cancel();
           _invoicePaymentTimeoutTimer?.cancel();
           _invoicePaymentTimeoutTimer = null;
 
           if (mounted) {
-            _transactionDetector.triggerEventSpark('invoice_paid');
-            Navigator.of(context).popUntil((route) => route.isFirst);
+            // Refresh in the background: the confirmation must not wait for
+            // the network.
+            unawaited(
+              context
+                  .read<WalletProvider>()
+                  .refreshPrimaryBalance(serverUrl: serverUrl)
+                  .catchError((Object _) {}),
+            );
 
-            Future.delayed(const Duration(milliseconds: 800), () {
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Row(
-                      children: [
-                        Icon(Icons.check_circle, color: context.tokens.textPrimary, size: 20),
-                        const SizedBox(width: 12),
-                        Text(
-                          '${AppLocalizations.of(context)!.received_label}! ${SatsFormatter.formatWithUnit(invoice.amountSats)}',
-                          style: const TextStyle(fontWeight: FontWeight.w500),
-                        ),
-                      ],
-                    ),
-                    backgroundColor: context.tokens.statusHealthy,
-                    behavior: SnackBarBehavior.floating,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    duration: const Duration(seconds: 3),
-                  ),
-                );
-              }
-            });
+            PaymentReceivedScreen.show(
+              Navigator.of(context),
+              amountSats: invoice.amountSats,
+              fiatEquivalent: fiatEquivalent,
+              description: note,
+              timestamp: DateTime.now(),
+            );
           }
         }
       } catch (_) {
@@ -1456,94 +1440,15 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
       setState(() {
         _generatedInvoice = null;
       });
-      _showInfoSnackBar(
+      AppSnackBar.showInfo(
+        context,
         AppLocalizations.of(context)!.invoice_monitoring_timeout_message,
       );
     });
   }
 
-  void _showAccentSnackBar({
-    required IconData icon,
-    required String message,
-    Color? backgroundColor,
-  }) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(icon, color: context.tokens.textPrimary, size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(fontWeight: FontWeight.w500),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: backgroundColor ?? context.tokens.accentSolid,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
   void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(Icons.error, color: context.tokens.textPrimary, size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(fontWeight: FontWeight.w500),
-                overflow: TextOverflow.ellipsis,
-                maxLines: 2,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: context.tokens.statusUnhealthy,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        duration: const Duration(seconds: 3),
-      ),
-    );
-  }
-
-  void _showInfoSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(Icons.info, color: context.tokens.textPrimary, size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                message,
-                style: const TextStyle(fontWeight: FontWeight.w500),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: context.tokens.accentSolid,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    AppSnackBar.showError(context, message);
   }
 
   void _navigateToVoucherScreen() {

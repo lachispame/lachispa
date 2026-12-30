@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/utils/sats_formatter.dart';
 import 'package:provider/provider.dart';
 import 'dart:async';
 import '../services/yadio_service.dart';
 import '../services/invoice_service.dart';
 import '../models/decoded_invoice.dart';
+import '../models/wallet_info.dart';
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../providers/currency_settings_provider.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/slide_to_pay.dart';
 import '12invoice_confirm_screen.dart';
+import 'payment_result_screen.dart';
+import 'payment_status_poller.dart';
 
 class AmountScreen extends StatefulWidget {
   final String destination;
@@ -111,19 +116,37 @@ class _AmountScreenState extends State<AmountScreen> {
 
     try {
       final rates = await _yadioService.getExchangeRates();
+      if (!mounted) return;
       setState(() {
         _exchangeRates = rates;
       });
     } catch (e) {
-      _showErrorSnackBar(AppLocalizations.of(context)!.conversion_rate_error);
+      if (mounted) {
+        _showErrorSnackBar(AppLocalizations.of(context).conversion_rate_error);
+      }
     } finally {
-      setState(() {
-        _isLoadingRates = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingRates = false;
+        });
+      }
     }
   }
 
+  static const int _maxIntegerDigits = 16;
+  static const int _maxDecimalDigits = 8;
+
   void _onNumberPressed(String number) {
+    if (_isProcessingPayment) return;
+    HapticFeedback.selectionClick();
+    final dotIndex = _amount.indexOf('.');
+    if (dotIndex != -1) {
+      final decimalDigits = _amount.length - dotIndex - 1;
+      if (decimalDigits >= _maxDecimalDigits) return;
+    } else if (_amount != '0' && _amount.length >= _maxIntegerDigits) {
+      return;
+    }
+
     setState(() {
       if (_amount == '0') {
         _amount = number;
@@ -135,6 +158,8 @@ class _AmountScreenState extends State<AmountScreen> {
   }
 
   void _onDecimalPressed() {
+    if (_isProcessingPayment) return;
+    HapticFeedback.selectionClick();
     if (!_amount.contains('.')) {
       setState(() {
         _amount += '.';
@@ -144,6 +169,8 @@ class _AmountScreenState extends State<AmountScreen> {
   }
 
   void _onClearPressed() {
+    if (_isProcessingPayment) return;
+    HapticFeedback.selectionClick();
     setState(() {
       _amount = '0';
       _cachedSatsAmount = 0;
@@ -151,6 +178,8 @@ class _AmountScreenState extends State<AmountScreen> {
   }
 
   void _onDeletePressed() {
+    if (_isProcessingPayment) return;
+    HapticFeedback.selectionClick();
     setState(() {
       if (_amount.length > 1) {
         _amount = _amount.substring(0, _amount.length - 1);
@@ -162,17 +191,32 @@ class _AmountScreenState extends State<AmountScreen> {
   }
 
   void _onZerosPressed(String zeros) {
+    if (_isProcessingPayment) return;
+    HapticFeedback.selectionClick();
+    if (_amount == '0') return;
+
+    final dotIndex = _amount.indexOf('.');
+    final int remaining;
+    if (dotIndex != -1) {
+      final decimalDigits = _amount.length - dotIndex - 1;
+      remaining = _maxDecimalDigits - decimalDigits;
+    } else {
+      remaining = _maxIntegerDigits - _amount.length;
+    }
+    if (remaining <= 0) return;
+
+    final toAppend =
+        zeros.length <= remaining ? zeros : zeros.substring(0, remaining);
+
     setState(() {
-      if (_amount == '0') {
-        _amount = zeros.substring(1); // Remove first zero
-      } else {
-        _amount += zeros;
-      }
+      _amount += toAppend;
     });
     _updateConversion();
   }
 
   void _toggleCurrency() {
+    if (_isProcessingPayment) return;
+    HapticFeedback.selectionClick();
     // Get fresh currency list from provider
     final currencyProvider = context.read<CurrencySettingsProvider>();
     final availableCurrencies = currencyProvider.displaySequence;
@@ -197,10 +241,11 @@ class _AmountScreenState extends State<AmountScreen> {
 
   Future<int> _getAmountInSats() async {
     final amount = double.tryParse(_amount) ?? 0.0;
+    final currency = _selectedCurrency;
     
-    print('[AMOUNT_SCREEN] Converting $amount $_selectedCurrency to sats');
+    print('[AMOUNT_SCREEN] Converting $amount $currency to sats');
     
-    if (_selectedCurrency == 'sats') {
+    if (currency == 'sats') {
       return amount.round();
     }
     
@@ -208,47 +253,43 @@ class _AmountScreenState extends State<AmountScreen> {
     // This ensures we use exactly the same rates as home_screen
     try {
       final currencyProvider = context.read<CurrencySettingsProvider>();
-      
+
       print('[AMOUNT_SCREEN] Using inverse conversion method for consistency');
-      
+
       // Step 1: Get rate by converting 1 BTC (100M sats) to fiat
       const oneBtcInSats = 100000000; // 1 BTC = 100M sats
-      final oneBtcInFiat = await currencyProvider.convertSatsToFiat(oneBtcInSats, _selectedCurrency);
-      
-      print('[AMOUNT_SCREEN] Rate check: $oneBtcInSats sats = $oneBtcInFiat $_selectedCurrency');
-      
+      final oneBtcInFiat = await currencyProvider.convertSatsToFiat(oneBtcInSats, currency);
+
+      print('[AMOUNT_SCREEN] Rate check: $oneBtcInSats sats = $oneBtcInFiat $currency');
+
       // Step 2: Parse the result to get numeric rate
       final fiatString = oneBtcInFiat.replaceAll(RegExp(r'[^\d.]'), ''); // Remove non-numeric chars
       final oneBtcRate = double.tryParse(fiatString);
-      
+
       if (oneBtcRate == null || oneBtcRate <= 0) {
         throw Exception('Invalid rate obtained: $oneBtcInFiat');
       }
-      
-      print('[AMOUNT_SCREEN] Parsed rate: 1 BTC = $oneBtcRate $_selectedCurrency');
-      
+
+      print('[AMOUNT_SCREEN] Parsed rate: 1 BTC = $oneBtcRate $currency');
+
       // Step 3: Calculate sats using inverse proportion
-      // If 1 BTC = oneBtcRate fiat, then amount fiat = ? sats
-      // sats = (amount / oneBtcRate) * 100000000
       final btcAmount = amount / oneBtcRate;
       final satsAmount = (btcAmount * 100000000).round();
-      
-      print('[AMOUNT_SCREEN] Conversion successful: $amount $_selectedCurrency = $satsAmount sats');
-      print('[AMOUNT_SCREEN] Math: ($amount / $oneBtcRate) * 100000000 = $satsAmount');
-      
+
+      print('[AMOUNT_SCREEN] Conversion successful: $amount $currency = $satsAmount sats');
+
       return satsAmount;
-      
     } catch (e) {
       print('[AMOUNT_SCREEN] Error with inverse conversion: $e');
-      
+
       // Fallback to YadioService as last resort
       try {
         print('[AMOUNT_SCREEN] Trying YadioService fallback');
         final sats = await _yadioService.convertToSats(
           amount: amount,
-          currency: _selectedCurrency,
+          currency: currency,
         );
-        print('[AMOUNT_SCREEN] YadioService conversion: $amount $_selectedCurrency = $sats sats');
+        print('[AMOUNT_SCREEN] YadioService conversion: $amount $currency = $sats sats');
         return sats;
       } catch (fallbackError) {
         print('[AMOUNT_SCREEN] All conversion methods failed: $fallbackError');
@@ -324,48 +365,84 @@ class _AmountScreenState extends State<AmountScreen> {
 
   Future<void> _processPayment() async {
     if (_isProcessingPayment) return;
-    
-    print('[AMOUNT_SCREEN] === STARTING PAYMENT PROCESS ===');
-    print('[AMOUNT_SCREEN] Amount: $_amount $_selectedCurrency');
-    print('[AMOUNT_SCREEN] Cached sats: $_cachedSatsAmount');
-    
-    // ALWAYS recalculate sats amount for payment to ensure accuracy
-    // Cache is only for display, payment must use fresh calculation
-    final satsAmount = await _getAmountInSats();
-    
-    print('[AMOUNT_SCREEN] Final sats amount for payment: $satsAmount');
-    
-    if (satsAmount <= 0) {
-      print('[AMOUNT_SCREEN] Invalid sats amount: $satsAmount');
-      _showErrorSnackBar(AppLocalizations.of(context)!.invalid_amount_error);
-      return;
-    }
 
     setState(() {
       _isProcessingPayment = true;
     });
 
+    var leavingScreen = false;
     try {
+      print('[AMOUNT_SCREEN] === STARTING PAYMENT PROCESS ===');
+      print('[AMOUNT_SCREEN] Amount: $_amount $_selectedCurrency');
+      print('[AMOUNT_SCREEN] Cached sats: $_cachedSatsAmount');
+
+      // ALWAYS recalculate sats amount for payment to ensure accuracy
+      // Cache is only for display, payment must use fresh calculation
+      final satsAmount = await _getAmountInSats();
+
+      if (!mounted) return;
+
+      print('[AMOUNT_SCREEN] Final sats amount for payment: $satsAmount');
+
+      if (satsAmount <= 0) {
+        print('[AMOUNT_SCREEN] Invalid sats amount: $satsAmount');
+        _showErrorSnackBar(AppLocalizations.of(context).invalid_amount_error);
+        return;
+      }
+
       // Process payment based on destination type (LNURL vs Lightning Address)
       print('[AMOUNT_SCREEN] Processing payment with $satsAmount sats');
-      
+      // Extract fiat data if user entered amount in fiat currency
+      final bool isFiat = _selectedCurrency != 'sats';
+      final double? fiatAmount = isFiat ? double.tryParse(_amount) : null;
+      final String? fiatCurrency = isFiat ? _selectedCurrency : null;
+      final double? fiatRate = (isFiat && fiatAmount != null && satsAmount > 0)
+          ? satsAmount / fiatAmount
+          : null;
+
+      if (fiatCurrency != null) {
+        print('[AMOUNT_SCREEN] Original fiat: $fiatAmount $fiatCurrency (rate: $fiatRate sats/$fiatCurrency)');
+      }
       if (widget.destinationType == 'bolt11') {
-        await _processBolt11Payment(satsAmount);
+        await _processBolt11Payment(satsAmount,
+            originalFiatCurrency: fiatCurrency,
+            originalFiatAmount: fiatAmount,
+            originalFiatRate: fiatRate);
       } else if (widget.destinationType == 'lnurl') {
-        await _processLNURLPayment(satsAmount);
+        leavingScreen = await _processLNURLPayment(
+          satsAmount,
+          originalFiatCurrency: fiatCurrency,
+          originalFiatAmount: fiatAmount,
+          originalFiatRate: fiatRate,
+        );
       } else if (widget.destinationType == 'lightning_address') {
-        await _processLightningAddressPayment(satsAmount);
+        leavingScreen = await _processLightningAddressPayment(
+          satsAmount,
+          originalFiatCurrency: fiatCurrency,
+          originalFiatAmount: fiatAmount,
+          originalFiatRate: fiatRate,
+        );
       }
     } catch (e) {
-      _showErrorSnackBar('${AppLocalizations.of(context)!.send_error_prefix}$e');
+      if (mounted) {
+        _showErrorSnackBar(
+          '${AppLocalizations.of(context).send_error_prefix}$e',
+        );
+      }
     } finally {
-      setState(() {
-        _isProcessingPayment = false;
-      });
+      if (mounted && !leavingScreen) {
+        setState(() {
+          _isProcessingPayment = false;
+        });
+      }
     }
   }
 
-  Future<void> _processBolt11Payment(int satsAmount) async {
+  Future<void> _processBolt11Payment(int satsAmount, {
+    String? originalFiatCurrency,
+    double? originalFiatAmount,
+    double? originalFiatRate,
+  }) async {
     if (widget.decodedInvoice == null) {
       throw Exception('Missing decodedInvoice for bolt11 payment');
     }
@@ -377,13 +454,21 @@ class _AmountScreenState extends State<AmountScreen> {
           builder: (context) => InvoiceConfirmScreen(
             decodedInvoice: widget.decodedInvoice!,
             overrideAmountSats: satsAmount,
+            originalFiatCurrency: originalFiatCurrency,
+            originalFiatAmount: originalFiatAmount,
+            originalFiatRate: originalFiatRate,
           ),
         ),
       );
     }
   }
 
-  Future<void> _processLNURLPayment(int satsAmount) async {
+  Future<bool> _processLNURLPayment(
+    int satsAmount, {
+    String? originalFiatCurrency,
+    double? originalFiatAmount,
+    double? originalFiatRate,
+  }) async {
     try {
       print('[AMOUNT_SCREEN] Processing LNURL payment: ${widget.destination}');
       print('[AMOUNT_SCREEN] Amount: $satsAmount sats');
@@ -393,17 +478,22 @@ class _AmountScreenState extends State<AmountScreen> {
       final walletProvider = context.read<WalletProvider>();
       
       if (authProvider.sessionData == null) {
-        throw Exception(AppLocalizations.of(context)!.invalid_session_error);
+        throw Exception(AppLocalizations.of(context).invalid_session_error);
       }
       
       if (walletProvider.primaryWallet == null) {
-        throw Exception(AppLocalizations.of(context)!.no_wallet_error);
+        throw Exception(AppLocalizations.of(context).no_wallet_error);
       }
       
       final session = authProvider.sessionData!;
       final wallet = walletProvider.primaryWallet!;
       
-      _showSuccessSnackBar(AppLocalizations.of(context)!.send_title);
+      // Snapshot what the receipt will show before the request goes out.
+      final commentText = _commentController.text.trim();
+      final comment = commentText.isEmpty ? null : commentText;
+      final fiatEquivalent = _selectedCurrency == 'sats'
+          ? null
+          : '$_amount $_selectedCurrency';
       
       // Send payment directly to LNURL using LNBits
       final paymentResult = await _invoiceService.sendPaymentToLNURL(
@@ -411,8 +501,13 @@ class _AmountScreenState extends State<AmountScreen> {
         adminKey: wallet.adminKey,
         lnurl: widget.destination,
         amountSats: satsAmount,
-        comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
+        comment: comment,
+        originalFiatCurrency: originalFiatCurrency,
+        originalFiatAmount: originalFiatAmount,
+        originalFiatRate: originalFiatRate,
       );
+
+      if (!mounted) return false;
       
       // Only the status is logged; the response carries payment secrets.
       print(
@@ -420,29 +515,19 @@ class _AmountScreenState extends State<AmountScreen> {
         '${paymentResult['status'] ?? 'unknown'}',
       );
       
-      // Check payment status from response to provide appropriate user feedback
-      final paymentStatus = paymentResult['status']?.toString()?.toLowerCase() ?? 'unknown';
-      final isPending = paymentStatus == 'pending';
-      final isSuccess = paymentStatus == 'complete' || paymentStatus == 'settled' || paymentStatus == 'paid';
-
-      if (isPending) {
-        _showPendingSnackBar(AppLocalizations.of(context)!.pending_label);
-      } else if (isSuccess) {
-        _showSuccessSnackBar(AppLocalizations.of(context)!.payment_success);
-      } else {
-        _showSuccessSnackBar('Pago LNURL enviado! Estado: $paymentStatus');
-      }
-      
-      // Wait for user to see success message before navigation
-      await Future.delayed(const Duration(seconds: 2));
-      
-      if (mounted) {
-        // Navigate back to home, skipping send screen
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
+      return _showPaymentResult(
+        paymentResult,
+        satsAmount,
+        walletProvider: walletProvider,
+        wallet: wallet,
+        serverUrl: session.serverUrl,
+        comment: comment,
+        fiatEquivalent: fiatEquivalent,
+      );
       
     } catch (e) {
       print('[AMOUNT_SCREEN] Error processing LNURL: $e');
+      if (!mounted) return false;
       
       // Show specific error message to user based on error type
       String errorMessage = 'Error procesando pago LNURL';
@@ -462,10 +547,16 @@ class _AmountScreenState extends State<AmountScreen> {
       }
       
       _showErrorSnackBar(errorMessage);
+      return false;
     }
   }
 
-  Future<void> _processLightningAddressPayment(int satsAmount) async {
+  Future<bool> _processLightningAddressPayment(
+    int satsAmount, {
+    String? originalFiatCurrency,
+    double? originalFiatAmount,
+    double? originalFiatRate,
+  }) async {
     try {
       print('[AMOUNT_SCREEN] Processing Lightning Address payment: ${widget.destination}');
       print('[AMOUNT_SCREEN] Amount: $satsAmount sats');
@@ -475,17 +566,22 @@ class _AmountScreenState extends State<AmountScreen> {
       final walletProvider = context.read<WalletProvider>();
       
       if (authProvider.sessionData == null) {
-        throw Exception(AppLocalizations.of(context)!.invalid_session_error);
+        throw Exception(AppLocalizations.of(context).invalid_session_error);
       }
       
       if (walletProvider.primaryWallet == null) {
-        throw Exception(AppLocalizations.of(context)!.no_wallet_error);
+        throw Exception(AppLocalizations.of(context).no_wallet_error);
       }
       
       final session = authProvider.sessionData!;
       final wallet = walletProvider.primaryWallet!;
       
-      _showSuccessSnackBar(AppLocalizations.of(context)!.send_title);
+      // Snapshot what the receipt will show before the request goes out.
+      final commentText = _commentController.text.trim();
+      final comment = commentText.isEmpty ? null : commentText;
+      final fiatEquivalent = _selectedCurrency == 'sats'
+          ? null
+          : '$_amount $_selectedCurrency';
       
       // Send payment directly to Lightning Address using LNBits
       final paymentResult = await _invoiceService.sendPaymentToLightningAddress(
@@ -493,8 +589,14 @@ class _AmountScreenState extends State<AmountScreen> {
         adminKey: wallet.adminKey,
         lightningAddress: widget.destination,
         amountSats: satsAmount,
-        comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
+        comment: comment,
+        invoiceKey: wallet.inKey,
+        originalFiatCurrency: originalFiatCurrency,
+        originalFiatAmount: originalFiatAmount,
+        originalFiatRate: originalFiatRate,
       );
+
+      if (!mounted) return false;
       
       // Only the status is logged; the response carries payment secrets.
       print(
@@ -502,29 +604,19 @@ class _AmountScreenState extends State<AmountScreen> {
         '${paymentResult['status'] ?? 'unknown'}',
       );
       
-      // Check payment status from response to provide appropriate user feedback
-      final paymentStatus = paymentResult['status']?.toString()?.toLowerCase() ?? 'unknown';
-      final isPending = paymentStatus == 'pending';
-      final isSuccess = paymentStatus == 'complete' || paymentStatus == 'settled' || paymentStatus == 'paid';
-
-      if (isPending) {
-        _showPendingSnackBar(AppLocalizations.of(context)!.pending_label);
-      } else if (isSuccess) {
-        _showSuccessSnackBar(AppLocalizations.of(context)!.payment_success);
-      } else {
-        _showSuccessSnackBar('Pago Lightning Address enviado! Estado: $paymentStatus');
-      }
-      
-      // Wait for user to see success message before navigation
-      await Future.delayed(const Duration(seconds: 2));
-      
-      if (mounted) {
-        // Navigate back to home, skipping send screen
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
+      return _showPaymentResult(
+        paymentResult,
+        satsAmount,
+        walletProvider: walletProvider,
+        wallet: wallet,
+        serverUrl: session.serverUrl,
+        comment: comment,
+        fiatEquivalent: fiatEquivalent,
+      );
       
     } catch (e) {
       print('[AMOUNT_SCREEN] Error processing Lightning Address: $e');
+      if (!mounted) return false;
       
       // Show specific error message to user based on error type
       String errorMessage = 'Error procesando pago';
@@ -544,43 +636,58 @@ class _AmountScreenState extends State<AmountScreen> {
       }
       
       _showErrorSnackBar(errorMessage);
+      return false;
     }
   }
 
-  void _showSuccessSnackBar(String message) {
-    final t = context.tokens;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            // White content on saturated status background; not a themable surface.
-            const Icon(Icons.check_circle, color: Colors.white),
-            const SizedBox(width: 8),
-            Text(message),
-          ],
-        ),
-        backgroundColor: t.statusHealthy.withValues(alpha: 0.9),
-        duration: const Duration(seconds: 3),
-      ),
-    );
-  }
+  /// Replaces this screen with the payment receipt. Returns `true` when the
+  /// screen is being left, `false` when the payment was reported as failed.
+  bool _showPaymentResult(
+    Map<String, dynamic> paymentResult,
+    int satsAmount, {
+    required WalletProvider walletProvider,
+    required WalletInfo wallet,
+    required String serverUrl,
+    String? comment,
+    String? fiatEquivalent,
+  }) {
+    final status = PaymentResultStatus.fromLnbits(paymentResult['status']);
+    if (status == PaymentResultStatus.failed) {
+      _showErrorSnackBar(AppLocalizations.of(context).payment_error_server);
+      return false;
+    }
 
-  void _showPendingSnackBar(String message) {
-    final t = context.tokens;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            // White content on saturated status background; not a themable surface.
-            const Icon(Icons.schedule, color: Colors.white),
-            const SizedBox(width: 8),
-            Text(message),
-          ],
+    // Refresh in the background: the receipt must not wait for the network.
+    unawaited(
+      walletProvider
+          .refreshPrimaryBalance(serverUrl: serverUrl)
+          .catchError((Object _) {}),
+    );
+
+    final rawFee = paymentResult['fee'];
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => PaymentResultScreen(
+          status: status,
+          amountSats: satsAmount,
+          fiatEquivalent: fiatEquivalent,
+          description: comment,
+          destination: widget.destination,
+          feeMsat: rawFee is num ? rawFee.toInt() : null,
+          timestamp: DateTime.now(),
+          pollStatus: status == PaymentResultStatus.pending
+              ? buildPaymentStatusPoller(
+                  invoiceService: _invoiceService,
+                  walletProvider: walletProvider,
+                  serverUrl: serverUrl,
+                  wallet: wallet,
+                  paymentHash: paymentResult['payment_hash'],
+                )
+              : null,
         ),
-        backgroundColor: t.statusWarning.withValues(alpha: 0.9),
-        duration: const Duration(seconds: 4),
       ),
     );
+    return true;
   }
 
   void _showErrorSnackBar(String message) {
@@ -782,15 +889,19 @@ class _AmountScreenState extends State<AmountScreen> {
                             child: Column(
                               children: [
                                 if (_selectedCurrency == 'sats')
-                                  Text(
-                                    _formatDisplayAmount(),
-                                    style: TextStyle(
-                                      fontSize: isMobile ? 38 : 48,
-                                      fontWeight: FontWeight.w700,
-                                      fontFeatures: const [FontFeature.tabularFigures()],
-                                      color: t.textPrimary,
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      _formatDisplayAmount(),
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        fontSize: isMobile ? 38 : 48,
+                                        fontWeight: FontWeight.w700,
+                                        fontFeatures: const [FontFeature.tabularFigures()],
+                                        color: t.textPrimary,
+                                      ),
+                                      textAlign: TextAlign.center,
                                     ),
-                                    textAlign: TextAlign.center,
                                   )
                                 else
                                   // Display fiat amount with sats conversion side by side
@@ -798,13 +909,17 @@ class _AmountScreenState extends State<AmountScreen> {
                                     alignment: WrapAlignment.center,
                                     crossAxisAlignment: WrapCrossAlignment.center,
                                     children: [
-                                      Text(
-                                        _formatDisplayAmount(),
-                                        style: TextStyle(
-                                          fontSize: isMobile ? 38 : 48,
-                                          fontWeight: FontWeight.w700,
-                                          fontFeatures: const [FontFeature.tabularFigures()],
-                                          color: t.textPrimary,
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          _formatDisplayAmount(),
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            fontSize: isMobile ? 38 : 48,
+                                            fontWeight: FontWeight.w700,
+                                            fontFeatures: const [FontFeature.tabularFigures()],
+                                            color: t.textPrimary,
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(width: 12),
@@ -951,70 +1066,91 @@ class _AmountScreenState extends State<AmountScreen> {
                           
                           const SizedBox(height: 16),
 
-                          SizedBox(
-                            width: double.infinity,
-                            height: 64,
-                            child: ElevatedButton(
-                              onPressed: (double.tryParse(_amount) ?? 0) > 0 && !_isProcessingPayment
-                                  ? _processPayment
-                                  : null,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: (double.tryParse(_amount) ?? 0) > 0
-                                    ? t.accentSolid
-                                    : t.surface,
-                                foregroundColor: t.accentForeground,
-                                elevation: (double.tryParse(_amount) ?? 0) > 0 ? 8 : 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  side: BorderSide(
-                                    color: (double.tryParse(_amount) ?? 0) > 0
-                                        ? t.accentSolid
-                                        : t.outline,
-                                    width: 1,
-                                  ),
-                                ),
-                                shadowColor: (double.tryParse(_amount) ?? 0) > 0
-                                    ? t.accentSolid.withValues(alpha: 0.3)
-                                    : Colors.transparent,
-                              ),
-                              child: _isProcessingPayment
-                                  ? Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        SizedBox(
-                                          width: 20,
-                                          height: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            valueColor: AlwaysStoppedAnimation<Color>(t.accentForeground),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Text(
-                                          AppLocalizations.of(context)!.processing_text.toUpperCase(),
-                                          style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w700,
-                                            color: t.accentForeground,
-                                          ),
-                                        ),
-                                      ],
-                                    )
-                                  : Text(
+                          if (widget.destinationType != 'bolt11')
+                            SlideToPay(
+                              label: isMobile
+                                  ? AppLocalizations.of(context).slide_to_pay
+                                  : AppLocalizations.of(context).send_amount_button(
                                       _selectedCurrency != 'sats'
-                                          ? 'SEND ${_formatDisplayAmount()}${_getConversionText()}'
-                                          : 'SEND ${_formatDisplayAmount()}',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
-                                        color: (double.tryParse(_amount) ?? 0) > 0
-                                            ? t.accentForeground
-                                            : t.textPrimary.withValues(alpha: 0.4),
-                                      ),
-                                      textAlign: TextAlign.center,
+                                          ? '${_formatDisplayAmount()}${_getConversionText()}'
+                                          : _formatDisplayAmount(),
                                     ),
+                              processingLabel:
+                                  AppLocalizations.of(context).processing_text,
+                              isLoading: _isProcessingPayment,
+                              isDisabled: (double.tryParse(_amount) ?? 0) <= 0,
+                              useButtonFallback: !isMobile,
+                              onConfirm: _processPayment,
+                            )
+                          else
+                            SizedBox(
+                              width: double.infinity,
+                              height: 64,
+                              child: ElevatedButton(
+                                onPressed: (double.tryParse(_amount) ?? 0) > 0 && !_isProcessingPayment
+                                    ? _processPayment
+                                    : null,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: (double.tryParse(_amount) ?? 0) > 0
+                                      ? t.accentSolid
+                                      : t.surface,
+                                  foregroundColor: t.accentForeground,
+                                  disabledBackgroundColor: _isProcessingPayment
+                                      ? t.accentSolid
+                                      : t.surface,
+                                  disabledForegroundColor: _isProcessingPayment
+                                      ? t.accentForeground
+                                      : t.textPrimary.withValues(alpha: 0.4),
+                                  elevation: (double.tryParse(_amount) ?? 0) > 0 ? 8 : 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                    side: BorderSide(
+                                      color: (double.tryParse(_amount) ?? 0) > 0
+                                          ? t.accentSolid
+                                          : t.outline,
+                                      width: 1,
+                                    ),
+                                  ),
+                                  shadowColor: (double.tryParse(_amount) ?? 0) > 0
+                                      ? t.accentSolid.withValues(alpha: 0.3)
+                                      : Colors.transparent,
+                                ),
+                                child: _isProcessingPayment
+                                    ? Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          SizedBox(
+                                            width: 20,
+                                            height: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              valueColor: AlwaysStoppedAnimation<Color>(t.accentForeground),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Text(
+                                            AppLocalizations.of(context).processing_text.toUpperCase(),
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w700,
+                                              color: t.accentForeground,
+                                            ),
+                                          ),
+                                        ],
+                                      )
+                                    : Text(
+                                        AppLocalizations.of(context).continue_button,
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                          color: (double.tryParse(_amount) ?? 0) > 0
+                                              ? t.accentForeground
+                                              : t.textPrimary.withValues(alpha: 0.4),
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                              ),
                             ),
-                          ),
 
 
                           // Compact loading indicator for exchange rates

@@ -571,6 +571,53 @@ class AppLocalizationsIt extends AppLocalizations {
   String get payment_error_server => 'Errore del server Lightning. Riprova.';
 
   @override
+  String get payment_result_completed_title => 'Pagamento inviato!';
+
+  @override
+  String get payment_result_completed_subtitle =>
+      'Il tuo pagamento Lightning è stato completato.';
+
+  @override
+  String get payment_result_pending_title => 'Pagamento in sospeso';
+
+  @override
+  String get payment_result_pending_subtitle =>
+      'Il tuo pagamento è ancora in corso. Puoi verificarne lo stato nella Cronologia.';
+
+  @override
+  String get payment_result_failed_title => 'Pagamento non riuscito';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'Il pagamento non è andato a buon fine. Controlla la cronologia prima di riprovare.';
+
+  @override
+  String get payment_result_destination_label => 'Destinazione';
+
+  @override
+  String get payment_result_fee_label => 'Commissione';
+
+  @override
+  String get payment_result_time_label => 'Data e ora';
+
+  @override
+  String get payment_result_done_button => 'Fatto';
+
+  @override
+  String get payment_received_title => 'Pagamento ricevuto!';
+
+  @override
+  String get payment_result_receipt_caption => 'Ricevuta di pagamento';
+
+  @override
+  String get payment_error_network =>
+      'Errore di connessione. Controlla la cronologia prima di riprovare.';
+
+  @override
+  String get payment_error_timeout =>
+      'Tempo scaduto. Controlla la cronologia prima di riprovare.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Errore sconosciuto ($code)';
   }
@@ -1203,4 +1250,83 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get continue_button => 'Continua';
+
+  @override
+  String get slide_to_pay => 'Scorri per pagare';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Invia $amount';
+  }
+
+  @override
+  String get qr_from_gallery_button => 'Galleria';
+
+  @override
+  String get qr_decoding => 'Decodifica QR in corso…';
+
+  @override
+  String get qr_not_found_in_image =>
+      'Nessun codice QR trovato nell\'immagine selezionata';
+
+  @override
+  String get error_loading_image =>
+      'Errore durante il caricamento dell\'immagine';
+
+  @override
+  String get history_then_label => 'Allora';
+
+  @override
+  String get history_now_label => 'Ora';
+
+  @override
+  String get history_today_header => 'Oggi';
+
+  @override
+  String get history_yesterday_header => 'Ieri';
+
+  @override
+  String get recent_activity_title => 'Attività recente';
+
+  @override
+  String get recent_activity_empty => 'Ancora nessuna transazione recente';
+
+  @override
+  String get recent_activity_error =>
+      'Impossibile caricare l\'attività recente';
+
+  @override
+  String get retry_button => 'Riprova';
+
+  @override
+  String get transaction_detail_date => 'Data';
+
+  @override
+  String get transaction_detail_original_amount => 'Importo originale';
+
+  @override
+  String get transaction_detail_original_rate => 'Tasso originale';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Importo del portafoglio';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Tasso del portafoglio';
+
+  @override
+  String get transaction_detail_fee => 'Commissione';
+
+  @override
+  String get clear_pending_invoice => 'Nascondi dalla cronologia';
+
+  @override
+  String get clear_pending_confirm_title => 'Nascondere la fattura in sospeso?';
+
+  @override
+  String get clear_pending_confirm_message =>
+      'Questa fattura in sospeso verrà nascosta dalla cronologia su questo dispositivo. Rimarrà sul server LNbits fino alla scadenza.';
+
+  @override
+  String get invoice_cleared_from_history =>
+      'Fattura nascosta dalla cronologia';
 }

@@ -559,6 +559,53 @@ class AppLocalizationsRu extends AppLocalizations {
       'Ошибка сервера Lightning. Попробуйте ещё раз.';
 
   @override
+  String get payment_result_completed_title => 'Платёж отправлен!';
+
+  @override
+  String get payment_result_completed_subtitle =>
+      'Ваш платёж Lightning выполнен.';
+
+  @override
+  String get payment_result_pending_title => 'Платёж в обработке';
+
+  @override
+  String get payment_result_pending_subtitle =>
+      'Ваш платёж ещё обрабатывается. Вы можете проверить его статус в Истории.';
+
+  @override
+  String get payment_result_failed_title => 'Платёж не выполнен';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'Платёж не прошёл. Проверьте историю, прежде чем повторять.';
+
+  @override
+  String get payment_result_destination_label => 'Получатель';
+
+  @override
+  String get payment_result_fee_label => 'Комиссия';
+
+  @override
+  String get payment_result_time_label => 'Дата и время';
+
+  @override
+  String get payment_result_done_button => 'Готово';
+
+  @override
+  String get payment_received_title => 'Платёж получен!';
+
+  @override
+  String get payment_result_receipt_caption => 'Квитанция об оплате';
+
+  @override
+  String get payment_error_network =>
+      'Ошибка подключения. Проверьте историю перед повторной попыткой.';
+
+  @override
+  String get payment_error_timeout =>
+      'Превышено время ожидания. Проверьте историю перед повторной попыткой.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Неизвестная ошибка ($code)';
   }
@@ -1175,4 +1222,81 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get continue_button => 'Продолжить';
+
+  @override
+  String get slide_to_pay => 'Проведите для оплаты';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Отправить $amount';
+  }
+
+  @override
+  String get qr_from_gallery_button => 'Галерея';
+
+  @override
+  String get qr_decoding => 'Декодирование QR…';
+
+  @override
+  String get qr_not_found_in_image =>
+      'QR-код не найден в выбранном изображении';
+
+  @override
+  String get error_loading_image => 'Ошибка загрузки изображения';
+
+  @override
+  String get history_then_label => 'Тогда';
+
+  @override
+  String get history_now_label => 'Сейчас';
+
+  @override
+  String get history_today_header => 'Сегодня';
+
+  @override
+  String get history_yesterday_header => 'Вчера';
+
+  @override
+  String get recent_activity_title => 'Недавняя активность';
+
+  @override
+  String get recent_activity_empty => 'Пока нет недавних транзакций';
+
+  @override
+  String get recent_activity_error =>
+      'Не удалось загрузить недавнюю активность';
+
+  @override
+  String get retry_button => 'Повторить';
+
+  @override
+  String get transaction_detail_date => 'Дата';
+
+  @override
+  String get transaction_detail_original_amount => 'Исходная сумма';
+
+  @override
+  String get transaction_detail_original_rate => 'Исходный курс';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Сумма в кошельке';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Курс в кошельке';
+
+  @override
+  String get transaction_detail_fee => 'Комиссия';
+
+  @override
+  String get clear_pending_invoice => 'Скрыть из истории';
+
+  @override
+  String get clear_pending_confirm_title => 'Скрыть ожидающий счёт?';
+
+  @override
+  String get clear_pending_confirm_message =>
+      'Этот ожидающий счёт будет скрыт из истории на этом устройстве. Он останется на сервере LNbits до истечения срока действия.';
+
+  @override
+  String get invoice_cleared_from_history => 'Счёт скрыт из истории';
 }

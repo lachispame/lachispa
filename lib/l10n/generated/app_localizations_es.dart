@@ -562,6 +562,53 @@ class AppLocalizationsEs extends AppLocalizations {
       'Error del servidor Lightning. Intenta de nuevo.';
 
   @override
+  String get payment_result_completed_title => '¡Pago enviado!';
+
+  @override
+  String get payment_result_completed_subtitle =>
+      'Tu pago Lightning se ha completado.';
+
+  @override
+  String get payment_result_pending_title => 'Pago pendiente';
+
+  @override
+  String get payment_result_pending_subtitle =>
+      'Tu pago sigue en proceso. Puedes consultar su estado en el Historial.';
+
+  @override
+  String get payment_result_failed_title => 'Pago fallido';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'El pago no se completó. Revisa el Historial antes de reintentar.';
+
+  @override
+  String get payment_result_destination_label => 'Destino';
+
+  @override
+  String get payment_result_fee_label => 'Comisión';
+
+  @override
+  String get payment_result_time_label => 'Fecha y hora';
+
+  @override
+  String get payment_result_done_button => 'Listo';
+
+  @override
+  String get payment_received_title => '¡Pago recibido!';
+
+  @override
+  String get payment_result_receipt_caption => 'Comprobante de pago';
+
+  @override
+  String get payment_error_network =>
+      'Error de conexión. Revisa tu historial antes de reintentar.';
+
+  @override
+  String get payment_error_timeout =>
+      'Tiempo de espera agotado. Revisa tu historial antes de reintentar.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Error desconocido ($code)';
   }
@@ -1189,4 +1236,80 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get continue_button => 'Continuar';
+
+  @override
+  String get slide_to_pay => 'Desliza para pagar';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Enviar $amount';
+  }
+
+  @override
+  String get qr_from_gallery_button => 'Galería';
+
+  @override
+  String get qr_decoding => 'Decodificando QR…';
+
+  @override
+  String get qr_not_found_in_image =>
+      'No se encontró ningún código QR en la imagen seleccionada';
+
+  @override
+  String get error_loading_image => 'Error al cargar la imagen';
+
+  @override
+  String get history_then_label => 'Entonces';
+
+  @override
+  String get history_now_label => 'Ahora';
+
+  @override
+  String get history_today_header => 'Hoy';
+
+  @override
+  String get history_yesterday_header => 'Ayer';
+
+  @override
+  String get recent_activity_title => 'Actividad reciente';
+
+  @override
+  String get recent_activity_empty => 'Aún no hay transacciones recientes';
+
+  @override
+  String get recent_activity_error => 'No se pudo cargar la actividad reciente';
+
+  @override
+  String get retry_button => 'Reintentar';
+
+  @override
+  String get transaction_detail_date => 'Fecha';
+
+  @override
+  String get transaction_detail_original_amount => 'Monto original';
+
+  @override
+  String get transaction_detail_original_rate => 'Tasa original';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Monto en billetera';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Tasa en billetera';
+
+  @override
+  String get transaction_detail_fee => 'Comisión';
+
+  @override
+  String get clear_pending_invoice => 'Ocultar del historial';
+
+  @override
+  String get clear_pending_confirm_title => '¿Ocultar factura pendiente?';
+
+  @override
+  String get clear_pending_confirm_message =>
+      'Esta factura pendiente se ocultará del historial en este dispositivo. Seguirá existiendo en el servidor LNbits hasta que expire.';
+
+  @override
+  String get invoice_cleared_from_history => 'Factura ocultada del historial';
 }

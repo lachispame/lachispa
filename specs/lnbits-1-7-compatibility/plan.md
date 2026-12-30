@@ -18,7 +18,7 @@ order is defined in [spec.md](./spec.md#delivery-order-and-issue-triage).
 
 ## Technical Context
 
-**Language/Version**: Dart 3.11.5+ / Flutter 3.41.9 (stable)
+**Language/Version**: Dart 3.11.5+ / Flutter 3.47.9 (stable)
 
 **Primary Dependencies**: `dio` 5.x, `provider` 6.x, `flutter_secure_storage`
 9.x, `shared_preferences` 2.x, `flutter_localizations` / `intl`, `qr_flutter`

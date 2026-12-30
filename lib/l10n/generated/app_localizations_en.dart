@@ -557,6 +557,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payment_error_server => 'Lightning server error. Try again.';
 
   @override
+  String get payment_result_completed_title => 'Payment sent!';
+
+  @override
+  String get payment_result_completed_subtitle =>
+      'Your Lightning payment is complete.';
+
+  @override
+  String get payment_result_pending_title => 'Payment pending';
+
+  @override
+  String get payment_result_pending_subtitle =>
+      'Your payment is still in flight. You can check its status in History.';
+
+  @override
+  String get payment_result_failed_title => 'Payment failed';
+
+  @override
+  String get payment_result_failed_subtitle =>
+      'The payment did not go through. Check History before retrying.';
+
+  @override
+  String get payment_result_destination_label => 'Destination';
+
+  @override
+  String get payment_result_fee_label => 'Fee';
+
+  @override
+  String get payment_result_time_label => 'Date & time';
+
+  @override
+  String get payment_result_done_button => 'Done';
+
+  @override
+  String get payment_received_title => 'Payment received!';
+
+  @override
+  String get payment_result_receipt_caption => 'Payment receipt';
+
+  @override
+  String get payment_error_network =>
+      'Connection error. Check your history before retrying.';
+
+  @override
+  String get payment_error_timeout =>
+      'Request timed out. Check your history before retrying.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Unknown error ($code)';
   }
@@ -1170,4 +1217,79 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get continue_button => 'Continue';
+
+  @override
+  String get slide_to_pay => 'Slide to pay';
+
+  @override
+  String send_amount_button(String amount) {
+    return 'Send $amount';
+  }
+
+  @override
+  String get qr_from_gallery_button => 'Gallery';
+
+  @override
+  String get qr_decoding => 'Decoding QR…';
+
+  @override
+  String get qr_not_found_in_image => 'No QR code found in the selected image';
+
+  @override
+  String get error_loading_image => 'Error loading image';
+
+  @override
+  String get history_then_label => 'Then';
+
+  @override
+  String get history_now_label => 'Now';
+
+  @override
+  String get history_today_header => 'Today';
+
+  @override
+  String get history_yesterday_header => 'Yesterday';
+
+  @override
+  String get recent_activity_title => 'Recent Activity';
+
+  @override
+  String get recent_activity_empty => 'No recent transactions yet';
+
+  @override
+  String get recent_activity_error => 'Could not load recent activity';
+
+  @override
+  String get retry_button => 'Retry';
+
+  @override
+  String get transaction_detail_date => 'Date';
+
+  @override
+  String get transaction_detail_original_amount => 'Original Amount';
+
+  @override
+  String get transaction_detail_original_rate => 'Original Rate';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Wallet Amount';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Wallet Rate';
+
+  @override
+  String get transaction_detail_fee => 'Fee';
+
+  @override
+  String get clear_pending_invoice => 'Hide from history';
+
+  @override
+  String get clear_pending_confirm_title => 'Hide pending invoice?';
+
+  @override
+  String get clear_pending_confirm_message =>
+      'This pending invoice will be hidden from history on this device. It will remain on the LNbits server until it expires.';
+
+  @override
+  String get invoice_cleared_from_history => 'Invoice hidden from history';
 }

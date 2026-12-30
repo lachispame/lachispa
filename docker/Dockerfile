@@ -1,4 +1,25 @@
-FROM ghcr.io/cirruslabs/flutter:3.41.9 AS build
+# Keep FLUTTER_VERSION in sync with .github/workflows/pr-checks.yml and release.yml.
+# Cirrus Labs stopped publishing ghcr.io/cirruslabs/flutter images in May 2026,
+# so we install the official Flutter SDK tag directly.
+# The web bundle is architecture-independent, so the build stage always runs on the
+# builder's native platform; only the final nginx stage is per target platform
+# (avoids running Flutter under QEMU for linux/arm64).
+FROM --platform=$BUILDPLATFORM debian:bookworm-slim AS build
+
+ARG FLUTTER_VERSION=3.47.9
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    git \
+    unzip \
+    xz-utils \
+  && rm -rf /var/lib/apt/lists/* \
+  && git clone --depth 1 --branch "${FLUTTER_VERSION}" https://github.com/flutter/flutter.git /opt/flutter
+
+ENV PATH="/opt/flutter/bin:${PATH}"
+
+RUN flutter config --no-analytics --enable-web && flutter precache --web
 
 WORKDIR /app
 
@@ -9,7 +30,10 @@ RUN --mount=type=cache,target=/root/.pub-cache \
 
 COPY . .
 
-RUN flutter build web --release
+# Same cache mount as `pub get`: the cache is not part of the image layers, so
+# without it this step would download every package again.
+RUN --mount=type=cache,target=/root/.pub-cache \
+    flutter build web --release
 
 FROM nginxinc/nginx-unprivileged:alpine
 
