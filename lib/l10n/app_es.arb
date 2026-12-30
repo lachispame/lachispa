@@ -474,6 +474,14 @@
   "qr_decoding": "Decodificando QR…",
   "qr_not_found_in_image": "No se encontró ningún código QR en la imagen seleccionada",
   "error_loading_image": "Error al cargar la imagen",
+  "history_today_header": "Hoy",
+  "@history_today_header": {
+    "description": "Encabezado de sección en el historial para las transacciones de hoy"
+  },
+  "history_yesterday_header": "Ayer",
+  "@history_yesterday_header": {
+    "description": "Encabezado de sección en el historial para las transacciones de ayer"
+  },
   "recent_activity_title": "Actividad reciente",
   "@recent_activity_title": {
     "description": "Title of the recent activity preview section on Home"
@@ -493,33 +501,6 @@
   "retry_button": "Reintentar",
   "@retry_button": {
     "description": "Generic retry action"
-  },
-  "transaction_date_today": "Hoy {time}",
-  "@transaction_date_today": {
-    "description": "Relative transaction date for transactions made today",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "transaction_date_yesterday": "Ayer {time}",
-  "@transaction_date_yesterday": {
-    "description": "Relative transaction date for transactions made yesterday",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "transaction_date_days_ago": "{days, plural, one{Hace 1 día} other{Hace {days} días}}",
-  "@transaction_date_days_ago": {
-    "description": "Relative transaction date in days for recent transactions",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
   },
   "transaction_detail_date": "Fecha",
   "@transaction_detail_date": {

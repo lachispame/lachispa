@@ -1250,6 +1250,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get error_loading_image => 'Erro ao carregar a imagem';
 
   @override
+  String get history_today_header => 'Hoje';
+
+  @override
+  String get history_yesterday_header => 'Ontem';
+
+  @override
   String get recent_activity_title => 'Atividade recente';
 
   @override
@@ -1264,27 +1270,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get retry_button => 'Tentar novamente';
-
-  @override
-  String transaction_date_today(String time) {
-    return 'Hoje $time';
-  }
-
-  @override
-  String transaction_date_yesterday(String time) {
-    return 'Ontem $time';
-  }
-
-  @override
-  String transaction_date_days_ago(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: 'Há $days dias',
-      one: 'Há 1 dia',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get transaction_detail_date => 'Data';

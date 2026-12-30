@@ -1237,6 +1237,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get error_loading_image => 'Ошибка загрузки изображения';
 
   @override
+  String get history_today_header => 'Сегодня';
+
+  @override
+  String get history_yesterday_header => 'Вчера';
+
+  @override
   String get recent_activity_title => 'Недавняя активность';
 
   @override
@@ -1251,29 +1257,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get retry_button => 'Повторить';
-
-  @override
-  String transaction_date_today(String time) {
-    return 'Сегодня $time';
-  }
-
-  @override
-  String transaction_date_yesterday(String time) {
-    return 'Вчера $time';
-  }
-
-  @override
-  String transaction_date_days_ago(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days дня назад',
-      many: '$days дней назад',
-      few: '$days дня назад',
-      one: '$days день назад',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get transaction_detail_date => 'Дата';

@@ -1231,6 +1231,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get error_loading_image => 'Error loading image';
 
   @override
+  String get history_today_header => 'Today';
+
+  @override
+  String get history_yesterday_header => 'Yesterday';
+
+  @override
   String get recent_activity_title => 'Recent Activity';
 
   @override
@@ -1244,27 +1250,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retry_button => 'Retry';
-
-  @override
-  String transaction_date_today(String time) {
-    return 'Today $time';
-  }
-
-  @override
-  String transaction_date_yesterday(String time) {
-    return 'Yesterday $time';
-  }
-
-  @override
-  String transaction_date_days_ago(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days days ago',
-      one: '1 day ago',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get transaction_detail_date => 'Date';

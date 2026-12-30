@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../core/utils/sats_formatter.dart';
-import '../core/utils/transaction_date_formatter.dart';
+import '../core/utils/transaction_day_grouper.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/transaction_info.dart';
 import '../theme/app_tokens.dart';
@@ -69,6 +69,20 @@ String transactionStatusValue(
     return l10n.failed_label;
   }
   return l10n.valid_status;
+}
+
+/// Localized day and local time of a transaction, e.g. `Ayer 23:30` or
+/// `10 dic 2026 12:00`. Shared by the recent activity preview and the detail
+/// sheet so both always show the exact time.
+String transactionDateTimeLabel(BuildContext context, DateTime timestamp) {
+  final l10n = AppLocalizations.of(context);
+  return formatTransactionDateTime(
+    timestamp: timestamp,
+    now: DateTime.now(),
+    todayLabel: l10n.history_today_header,
+    yesterdayLabel: l10n.history_yesterday_header,
+    locale: Localizations.localeOf(context).toLanguageTag(),
+  );
 }
 
 /// Opens the shared transaction detail bottom sheet.
@@ -153,6 +167,7 @@ Future<void> showTransactionDetailsSheet(
                                     color: iconColor.withValues(alpha: 0.8),
                                     fontSize: 18,
                                     fontWeight: FontWeight.w500,
+                                    fontFeatures: const [FontFeature.tabularFigures()],
                                   ),
                                 ),
                               if (transaction.originalFiatAmount != null &&
@@ -163,6 +178,7 @@ Future<void> showTransactionDetailsSheet(
                                     color: t.textSecondary,
                                     fontSize: 16,
                                     fontWeight: FontWeight.w400,
+                                    fontFeatures: const [FontFeature.tabularFigures()],
                                   ),
                                 ),
                             ],
@@ -182,7 +198,7 @@ Future<void> showTransactionDetailsSheet(
                   context,
                   t,
                   AppLocalizations.of(context).transaction_detail_date,
-                  formatTransactionDate(context, transaction.timestamp),
+                  transactionDateTimeLabel(context, transaction.timestamp),
                 ),
                 _buildDetailRow(
                   context,

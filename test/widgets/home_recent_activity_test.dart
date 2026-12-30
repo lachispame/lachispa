@@ -187,7 +187,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('shows up to five recent transactions with title and See all',
+  testWidgets('shows up to three recent transactions with title and See all',
       (tester) async {
     final service = _FakeWalletService(wallets: [_wallet('w1')]);
     final transactions = List.generate(
@@ -205,12 +205,13 @@ void main() {
 
     expect(find.text('Recent Activity'), findsOneWidget);
     expect(find.text('See all'), findsOneWidget);
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 3; i++) {
       expect(find.text('Payment $i'), findsOneWidget);
     }
-    expect(find.text('Payment 5'), findsNothing);
-    expect(find.text('Payment 6'), findsNothing);
-    expect(service.requestedLimits, contains(5));
+    for (var i = 3; i < 7; i++) {
+      expect(find.text('Payment $i'), findsNothing);
+    }
+    expect(service.requestedLimits, contains(3));
 
     await _disposeHome(tester);
   });
@@ -311,6 +312,36 @@ void main() {
     expect(find.text('Description'), findsOneWidget);
     expect(find.text('Payment Hash'), findsOneWidget);
     expect(find.text('Valid'), findsOneWidget);
+
+    await _disposeHome(tester);
+  });
+
+  testWidgets(
+      'row and detail sheet keep the exact time for transactions older than '
+      'yesterday', (tester) async {
+    final service = _FakeWalletService(wallets: [_wallet('w1')]);
+    final now = DateTime.now();
+    final threeDaysAgo = DateTime(now.year, now.month, now.day - 3, 12, 34);
+    service.handlers['w1'] = () async => [
+          _tx(
+            id: 'old',
+            memo: 'Old payment',
+            amountMsat: 25000,
+            timestamp: threeDaysAgo,
+          ),
+        ];
+    final provider = await _initializedProvider(service);
+
+    await _pumpHome(tester, provider);
+    expect(find.textContaining('12:34'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Old payment'));
+    await tester.tap(find.text('Old payment'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Home row + the Date row of the detail sheet.
+    expect(find.textContaining('12:34'), findsNWidgets(2));
 
     await _disposeHome(tester);
   });

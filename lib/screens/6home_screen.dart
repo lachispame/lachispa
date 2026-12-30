@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 import 'deposit_spark_controller.dart';
-import '../core/utils/transaction_date_formatter.dart';
 import '../models/transaction_info.dart';
 import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
@@ -53,7 +52,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   final TransactionDetector _transactionDetector = TransactionDetector();
   StreamSubscription? _sparkSubscription;
 
-  // Recent activity preview
+  // Recent activity preview: only the latest rows, History has the rest.
+  static const int _recentActivityLimit = 3;
   WalletProvider? _walletProvider;
   List<TransactionInfo> _recentTransactions = const [];
   bool _recentLoading = true;
@@ -421,7 +421,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     }
   }
 
-  /// Loads up to five recent transactions for the active wallet.
+  /// Loads up to [_recentActivityLimit] recent transactions for the active wallet.
   ///
   /// Responses (and errors) are discarded when they belong to a superseded
   /// request or to a wallet that is no longer active.
@@ -464,10 +464,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     });
 
     try {
-      final transactions = await walletProvider.getWalletTransactions(limit: 5);
+      final transactions = await walletProvider.getWalletTransactions(
+        limit: _recentActivityLimit,
+      );
       if (!_isCurrentRecentRequest(requestId, walletId)) return;
       setState(() {
-        _recentTransactions = transactions.take(5).toList(growable: false);
+        _recentTransactions = transactions
+            .take(_recentActivityLimit)
+            .toList(growable: false);
         _recentLoading = false;
         _recentHasError = false;
       });
@@ -843,7 +847,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
               MaterialPageRoute(
                 builder: (context) => SendScreen(initialPaymentData: payload),
               ),
-            );
+            ).then((_) {
+              if (mounted) _loadRecentTransactions(force: true);
+            });
           },
         ),
       ),
@@ -1868,7 +1874,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                     children: [
                       Flexible(
                         child: Text(
-                          formatTransactionDate(context, transaction.timestamp),
+                          transactionDateTimeLabel(
+                            context,
+                            transaction.timestamp,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
