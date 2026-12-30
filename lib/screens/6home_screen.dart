@@ -713,6 +713,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         setState(() {
           _isInHistory = false;
         });
+        // Pending invoices hidden in History must leave the preview too.
+        _loadRecentTransactions(force: true);
       }
     });
   }
