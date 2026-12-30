@@ -28,6 +28,26 @@ const MIME_TYPES = {
 const MOUNT_TIMEOUT_MS = 30_000;
 const SETTLE_DELAY_MS = 2_000;
 
+// The release bundle loads CanvasKit and fallback fonts from these CDNs, so
+// they must stay reachable. Every other external request is a backend call
+// (the default LNbits server health check, rates...) and is answered with a
+// stub: the smoke test must not depend on a running LNbits instance.
+const PASSTHROUGH_HOSTS = new Set(['www.gstatic.com', 'fonts.gstatic.com']);
+
+const STUB_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': '*',
+  'Access-Control-Allow-Headers': '*',
+};
+
+function parseUrl(url) {
+  try {
+    return new URL(url);
+  } catch {
+    return null;
+  }
+}
+
 function startStaticServer(rootDir) {
   const normalizedRoot = path.resolve(rootDir);
 
@@ -100,7 +120,9 @@ async function run() {
   const failedAssets = [];
   let mountError = null;
 
-  const isLocalOrigin = (url) => url.startsWith(origin);
+  const stubbedRequests = new Set();
+
+  const isLocalOrigin = (url) => parseUrl(url)?.origin === origin;
 
   let browser;
   try {
@@ -110,6 +132,28 @@ async function run() {
       ...(executablePath ? { executablePath } : {}),
     });
     const context = await browser.newContext();
+
+    await context.route(
+      (url) =>
+        /^https?:$/.test(url.protocol) &&
+        url.origin !== origin &&
+        !PASSTHROUGH_HOSTS.has(url.hostname),
+      async (route) => {
+        const request = route.request();
+        stubbedRequests.add(`${request.method()} ${request.url()}`);
+        if (request.method() === 'OPTIONS') {
+          await route.fulfill({ status: 204, headers: STUB_HEADERS });
+          return;
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: STUB_HEADERS,
+          body: '{}',
+        });
+      },
+    );
+
     const page = await context.newPage();
 
     page.on('pageerror', (err) => {
@@ -136,12 +180,12 @@ async function run() {
       }
     });
 
-    await page.goto(`${origin}/`, {
-      waitUntil: 'domcontentloaded',
-      timeout: MOUNT_TIMEOUT_MS,
-    });
-
     try {
+      await page.goto(`${origin}/`, {
+        waitUntil: 'domcontentloaded',
+        timeout: MOUNT_TIMEOUT_MS,
+      });
+
       await page.waitForFunction(
         () => {
           const el =
@@ -163,6 +207,10 @@ async function run() {
       await browser.close();
     }
     await new Promise((resolve) => server.close(resolve));
+  }
+
+  for (const stubbed of stubbedRequests) {
+    console.log(`Stubbed external request: ${stubbed}`);
   }
 
   const failures = [
