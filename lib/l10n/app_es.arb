@@ -204,6 +204,8 @@
   "payment_result_done_button": "Listo",
   "payment_received_title": "¡Pago recibido!",
   "payment_result_receipt_caption": "Comprobante de pago",
+  "payment_error_network": "Error de conexión. Revisa tu historial antes de reintentar.",
+  "payment_error_timeout": "Tiempo de espera agotado. Revisa tu historial antes de reintentar.",
   "payment_error_unknown": "Error desconocido ({code})",
   "confirm_payment_title": "Confirmar Pago",
   "invoice_description_label": "Descripción",
@@ -473,5 +475,53 @@
   "qr_from_gallery_button": "Galería",
   "qr_decoding": "Decodificando QR…",
   "qr_not_found_in_image": "No se encontró ningún código QR en la imagen seleccionada",
-  "error_loading_image": "Error al cargar la imagen"
+  "error_loading_image": "Error al cargar la imagen",
+  "history_today_header": "Hoy",
+  "@history_today_header": {
+    "description": "Encabezado de sección en el historial para las transacciones de hoy"
+  },
+  "history_yesterday_header": "Ayer",
+  "@history_yesterday_header": {
+    "description": "Encabezado de sección en el historial para las transacciones de ayer"
+  },
+  "recent_activity_title": "Actividad reciente",
+  "@recent_activity_title": {
+    "description": "Title of the recent activity preview section on Home"
+  },
+  "recent_activity_empty": "Aún no hay transacciones recientes",
+  "@recent_activity_empty": {
+    "description": "Empty state for the recent activity preview"
+  },
+  "recent_activity_error": "No se pudo cargar la actividad reciente",
+  "@recent_activity_error": {
+    "description": "Error state for the recent activity preview"
+  },
+  "retry_button": "Reintentar",
+  "@retry_button": {
+    "description": "Generic retry action"
+  },
+  "transaction_detail_date": "Fecha",
+  "@transaction_detail_date": {
+    "description": "Label for the transaction date in the detail sheet"
+  },
+  "transaction_detail_original_amount": "Monto original",
+  "@transaction_detail_original_amount": {
+    "description": "Label for the original fiat amount in the detail sheet"
+  },
+  "transaction_detail_original_rate": "Tasa original",
+  "@transaction_detail_original_rate": {
+    "description": "Label for the original fiat rate in the detail sheet"
+  },
+  "transaction_detail_wallet_amount": "Monto en billetera",
+  "@transaction_detail_wallet_amount": {
+    "description": "Label for the wallet fiat amount in the detail sheet"
+  },
+  "transaction_detail_wallet_rate": "Tasa en billetera",
+  "@transaction_detail_wallet_rate": {
+    "description": "Label for the wallet fiat rate in the detail sheet"
+  },
+  "transaction_detail_fee": "Comisión",
+  "@transaction_detail_fee": {
+    "description": "Label for the transaction fee in the detail sheet"
+  }
 }

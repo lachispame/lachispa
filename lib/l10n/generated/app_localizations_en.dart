@@ -596,6 +596,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payment_result_receipt_caption => 'Payment receipt';
 
   @override
+  String get payment_error_network =>
+      'Connection error. Check your history before retrying.';
+
+  @override
+  String get payment_error_timeout =>
+      'Request timed out. Check your history before retrying.';
+
+  @override
   String payment_error_unknown(Object code) {
     return 'Unknown error ($code)';
   }
@@ -1229,4 +1237,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get error_loading_image => 'Error loading image';
+
+  @override
+  String get history_today_header => 'Today';
+
+  @override
+  String get history_yesterday_header => 'Yesterday';
+
+  @override
+  String get recent_activity_title => 'Recent Activity';
+
+  @override
+  String get recent_activity_empty => 'No recent transactions yet';
+
+  @override
+  String get recent_activity_error => 'Could not load recent activity';
+
+  @override
+  String get retry_button => 'Retry';
+
+  @override
+  String get transaction_detail_date => 'Date';
+
+  @override
+  String get transaction_detail_original_amount => 'Original Amount';
+
+  @override
+  String get transaction_detail_original_rate => 'Original Rate';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Wallet Amount';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Wallet Rate';
+
+  @override
+  String get transaction_detail_fee => 'Fee';
 }

@@ -211,6 +211,8 @@
   "payment_result_done_button": "Done",
   "payment_received_title": "Payment received!",
   "payment_result_receipt_caption": "Payment receipt",
+  "payment_error_network": "Connection error. Check your history before retrying.",
+  "payment_error_timeout": "Request timed out. Check your history before retrying.",
   "payment_error_unknown": "Unknown error ({code})",
   "@payment_error_unknown": {
     "placeholders": {
@@ -430,5 +432,17 @@
   "qr_from_gallery_button": "Gallery",
   "qr_decoding": "Decoding QR…",
   "qr_not_found_in_image": "No QR code found in the selected image",
-  "error_loading_image": "Error loading image"
+  "error_loading_image": "Error loading image",
+  "history_today_header": "Today",
+  "history_yesterday_header": "Yesterday",
+  "recent_activity_title": "Recent Activity",
+  "recent_activity_empty": "No recent transactions yet",
+  "recent_activity_error": "Could not load recent activity",
+  "retry_button": "Retry",
+  "transaction_detail_date": "Date",
+  "transaction_detail_original_amount": "Original Amount",
+  "transaction_detail_original_rate": "Original Rate",
+  "transaction_detail_wallet_amount": "Wallet Amount",
+  "transaction_detail_wallet_rate": "Wallet Rate",
+  "transaction_detail_fee": "Fee"
 }
