@@ -24,12 +24,12 @@ LaChispa is a modern mobile application developed in Flutter that allows you to 
 
 - **🔐 Secure Authentication**: LNbits 1.6.x & 1.7.x login/registration, server-required 2FA (TOTP + recovery codes), session persistence, and automatic wallet-key rotation recovery
 - **💼 Wallet Management**: Support for multiple wallets with automatic selection
-- **⚡ Lightning Payments**: Send and receive instant Lightning payments (including amountless BOLT11 and NFC BoltCard charging)
+- **⚡ Lightning Payments**: Send and receive instant Lightning payments (including NFC BoltCard charging, SlideToPay confirmation, and dedicated payment receipts)
 - **📧 Lightning Address**: Create and manage personalized Lightning Addresses
-- **🎯 Multiple Formats**: Support for BOLT11, LNURL, Lightning Address, and LNURL-withdraw vouchers
-- **💱 Currency Conversion**: Integration with Yadio.io for USD, CUP, EUR and additional fiat currencies alongside sats
-- **📊 Complete History**: Detailed visualization of all transactions with invoice QR view
-- **🌍 7 Languages & 3 Themes**: Localized in Spanish, English, German, French, Italian, Portuguese and Russian, with Dark, Light and Pizza Day themes
+- **🎯 Multiple Formats**: Support for BOLT11, LNURL, Lightning Address, and LNURL-withdraw vouchers (plus QR scanning from camera or gallery)
+- **💱 Currency Conversion**: Integration with Yadio.io for USD, CUP, EUR and additional fiat currencies alongside sats, including historical vs. current fiat value on transactions
+- **📊 Complete History**: Day-grouped transaction history, recent activity on Home, invoice QR detail sheet, and local invoice hiding
+- **🌍 7 Languages & 4 Themes**: Localized in Spanish, English, German, French, Italian, Portuguese and Russian, with LaChispa, Light, Dark and Pizza Day themes
 - **🌐 Multiplatform**: Android, iOS, Web, Windows, macOS and Linux
 
 ## 🚀 Screenshots
@@ -49,8 +49,8 @@ LaChispa is a modern mobile application developed in Flutter that allows you to 
 ## 🔧 Technologies Used
 
 ### Frontend
-- **Flutter 3.41.7+**: Cross-platform framework
-- **Dart 3.11.5+**: Programming language
+- **Flutter 3.47.9**: Cross-platform framework
+- **Dart 3.13+**: Programming language
 - **Provider**: State management
 - **QR Flutter**: QR code generation
 - **Mobile Scanner**: QR code scanning
@@ -69,7 +69,7 @@ LaChispa is a modern mobile application developed in Flutter that allows you to 
 ## 📦 Installation
 
 ### Prerequisites
-- Flutter SDK (tested with 3.41.9)
+- Flutter SDK (tested with 3.47.9; Android builds use Gradle 8.14.3 / AGP 8.11.1 / Kotlin 2.2.20)
 - Dart SDK (`>=3.11.5 <4.0.0`)
 - Configured LNBits server (1.6.x or 1.7.x)
 
@@ -155,8 +155,14 @@ lib/
 │   ├── invoice_service.dart
 │   ├── server_version_service.dart
 │   └── nfc_charge_service.dart
-├── theme/                    # AppTokens and theme presets (Dark, Light, Pizza Day)
-└── widgets/                  # Reusable components
+├── theme/                    # AppTokens and theme presets (LaChispa, Light, Dark, Pizza Day)
+└── widgets/                  # Shared UI primitives & reusable components
+    ├── app_header.dart
+    ├── app_card.dart
+    ├── app_buttons.dart
+    ├── app_snackbar.dart
+    ├── slide_to_pay.dart
+    ├── transaction_detail_sheet.dart
     ├── qr_scanner_widget.dart
     └── spark_effect.dart
 ```

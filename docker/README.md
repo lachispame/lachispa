@@ -63,7 +63,7 @@ docker-compose down
 
 | Argument | Default | Description |
 |----------|---------|-------------|
-| `FLUTTER_WEB_RENDERER` | `html` | Flutter web renderer (`html` or `canvaskit`) |
+| `FLUTTER_VERSION` | `3.47.9` | Flutter SDK tag cloned during the multi-stage web build |
 
 ### Ports
 
@@ -255,7 +255,7 @@ docker-compose down
 
 | Argumento | Valor Predeterminado | Descripción |
 |-----------|---------------------|-------------|
-| `FLUTTER_WEB_RENDERER` | `html` | Renderizador web de Flutter (`html` o `canvaskit`) |
+| `FLUTTER_VERSION` | `3.47.9` | Etiqueta del SDK de Flutter clonada durante el build web multi-etapa |
 
 ### Puertos
 
