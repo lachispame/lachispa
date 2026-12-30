@@ -157,8 +157,19 @@ class InvoiceService {
       
       if (_isAndroid) {
         // Android-optimized endpoints tested manually
+        // Standard /api/v1/payments goes first: LNbits stores the request
+        // `extra` there, which carries the original fiat amount.
         endpoints = [
-          // Try LNBits LNURLP endpoint with fiat info (common pattern)
+          {
+            'url': '$baseUrl/api/v1/payments',
+            'data': {
+              'out': false,
+              'amount': amount,
+              'memo': memo ?? '',
+              'extra': extras,
+            }
+          },
+          // Try LNBits LNURLP endpoint with fiat info (fallback)
           if (originalFiatCurrency != null && originalFiatAmount != null) {
             'url': '$baseUrl/lnurlp/api/v1/invoice',
             'data': {
@@ -178,16 +189,7 @@ class InvoiceService {
               'memo': memo ?? '',
               'fiat_currency': originalFiatCurrency.toUpperCase(),
               'fiat_amount': originalFiatAmount,
-              'extras': comment != null && comment.isNotEmpty ? {'comment': comment} : null,
-            }
-          },
-          {
-            'url': '$baseUrl/api/v1/payments',
-            'data': {
-              'out': false,
-              'amount': amount,
-              'memo': memo ?? '',
-              'extras': extras,
+              'extra': comment != null && comment.isNotEmpty ? {'comment': comment} : null,
             }
           },
           // Try approach 2: fiat fields at root level
@@ -200,7 +202,7 @@ class InvoiceService {
               'fiat_currency': originalFiatCurrency,
               'fiat_amount': originalFiatAmount,
               'fiat_rate': originalFiatRate,
-              'extras': comment != null && comment.isNotEmpty ? {'comment': comment} : null,
+              'extra': comment != null && comment.isNotEmpty ? {'comment': comment} : null,
             }
           },
           // Try approach 3: using 'currency' parameter (common in some LNBits extensions)
@@ -212,7 +214,7 @@ class InvoiceService {
               'memo': memo ?? '',
               'currency': originalFiatCurrency,
               'currency_amount': originalFiatAmount,
-              'extras': extras,
+              'extra': extras,
             }
           },
           {
@@ -220,7 +222,7 @@ class InvoiceService {
             'data': {
               'amount': amount,
               'memo': memo ?? '',
-              'extras': extras,
+              'extra': extras,
             }
           },
           {
@@ -229,7 +231,7 @@ class InvoiceService {
               'out': false,
               'amount': amount,
               'description': memo ?? '',
-              'extras': extras,
+              'extra': extras,
             }
           },
           {
@@ -238,7 +240,7 @@ class InvoiceService {
               'out': false,
               'amount': amount,
               'memo': memo ?? '',
-              'extras': extras,
+              'extra': extras,
             }
           },
           {
@@ -247,7 +249,7 @@ class InvoiceService {
               'amount': amount,
               'description': memo ?? '',
               'unit': 'sat',
-              'extras': extras,
+              'extra': extras,
             }
           },
           {
@@ -256,7 +258,7 @@ class InvoiceService {
               'out': false,
               'amount': amount,
               'memo': memo ?? '',
-              'extras': extras,
+              'extra': extras,
             }
           },
           {
@@ -264,7 +266,7 @@ class InvoiceService {
             'data': {
               'amount': amount,
               'memo': memo ?? '',
-              'extras': extras,
+              'extra': extras,
             }
           },
           {
@@ -272,14 +274,25 @@ class InvoiceService {
             'data': {
               'amount': amount,
               'memo': memo ?? '',
-              'extras': extras,
+              'extra': extras,
             }
           },
         ];
       } else {
         // Web/Desktop-optimized endpoints
+        // Standard /api/v1/payments goes first (see the Android list above)
         endpoints = [
-          // Try LNURLP endpoint for web with fiat info
+          {
+            'url': '$baseUrl/api/v1/payments',
+            'data': {
+              'out': false,
+              'amount': amount,
+              'memo': memo ?? '',
+              'unit': 'sat',
+              'extra': extras,
+            }
+          },
+          // Try LNURLP endpoint for web with fiat info (fallback)
           if (originalFiatCurrency != null && originalFiatAmount != null) {
             'url': '$baseUrl/lnurlp/api/v1/invoice',
             'data': {
@@ -300,17 +313,7 @@ class InvoiceService {
               'unit': 'sat',
               'fiat_currency': originalFiatCurrency.toUpperCase(),
               'fiat_amount': originalFiatAmount,
-              'extras': comment != null && comment.isNotEmpty ? {'comment': comment} : null,
-            }
-          },
-          {
-            'url': '$baseUrl/api/v1/payments',
-            'data': {
-              'out': false,
-              'amount': amount,
-              'memo': memo ?? '',
-              'unit': 'sat',
-              'extras': extras,
+              'extra': comment != null && comment.isNotEmpty ? {'comment': comment} : null,
             }
           },
           {
@@ -320,7 +323,7 @@ class InvoiceService {
               'amount': amount,
               'memo': memo ?? '',
               'unit': 'sat',
-              'extras': extras,
+              'extra': extras,
             }
           },
           {
@@ -329,7 +332,7 @@ class InvoiceService {
               'amount': amount,
               'memo': memo ?? '',
               'unit': 'sat',
-              'extras': extras,
+              'extra': extras,
             }
           },
           {
@@ -338,7 +341,7 @@ class InvoiceService {
               'amount': amount,
               'memo': memo ?? '',
               'description': memo ?? '',
-              'extras': extras,
+              'extra': extras,
             }
           },
         ];
@@ -360,11 +363,11 @@ class InvoiceService {
           _debugLog('[INVOICE_SERVICE] Headers (redacted): ${redactForLog(headers)}');
           
           // Special logging for fiat endpoints
-          if (data.containsKey('fiat_currency') || data.containsKey('currency') || (data.containsKey('extras') && data['extras'] != null)) {
+          if (data.containsKey('fiat_currency') || data.containsKey('currency') || (data.containsKey('extra') && data['extra'] != null)) {
             _debugLog('[INVOICE_SERVICE] 💰 FIAT ENDPOINT ATTEMPT: Contains fiat data');
             _debugLog('[INVOICE_SERVICE] 💰 Fiat currency: ${data['fiat_currency'] ?? data['currency']}');
             _debugLog('[INVOICE_SERVICE] 💰 Fiat amount: ${data['fiat_amount'] ?? data['currency_amount']}');
-            _debugLog('[INVOICE_SERVICE] 💰 Extras: ${data['extras']}');
+            _debugLog('[INVOICE_SERVICE] 💰 Extras: ${data['extra']}');
           }
 
           final response = await _dio.post(
@@ -733,6 +736,9 @@ class InvoiceService {
     int? amount,
     String? memo,
     Map<String, dynamic>? extra,
+    String? originalFiatCurrency,
+    double? originalFiatAmount,
+    double? originalFiatRate,
   }) async {
     try {
       // Asegurar que la URL tenga HTTPS
@@ -753,7 +759,25 @@ class InvoiceService {
       final int? amountMsat = amount != null ? amount * 1000 : null;
       final String? trimmedMemo = memo?.trim();
       final bool hasMemo = trimmedMemo != null && trimmedMemo.isNotEmpty;
-      final bool hasExtra = extra != null && extra.isNotEmpty;
+      // Fiat metadata uses the same keys LNbits writes for fiat invoices
+      // (read back by TransactionInfo) and is merged with the caller's extra
+      // so keys such as `comment` are kept.
+      final bool hasFiat = originalFiatCurrency != null &&
+          originalFiatAmount != null &&
+          originalFiatAmount > 0;
+      final double? fiatRate = hasFiat
+          ? (originalFiatRate ??
+              (amount != null ? amount / originalFiatAmount : null))
+          : null;
+      final Map<String, dynamic> mergedExtra = {
+        if (extra != null) ...extra,
+        if (hasFiat) 'fiat_currency': originalFiatCurrency,
+        if (hasFiat) 'fiat_amount': originalFiatAmount,
+        if (fiatRate != null && fiatRate > 0) 'fiat_rate': fiatRate,
+        if (fiatRate != null && fiatRate > 0)
+          'btc_rate': 100000000 / fiatRate,
+      };
+      final bool hasExtra = mergedExtra.isNotEmpty;
 
       _debugLog('[INVOICE_SERVICE] Payment amount: ${amount != null ? "$amount sats ($amountMsat msat)" : "from invoice"}');
 
@@ -770,7 +794,7 @@ class InvoiceService {
               'bolt11': bolt11,
               if (amountMsat != null) 'amount': amountMsat,
               if (hasMemo) 'memo': trimmedMemo,
-              if (hasExtra) 'extra': extra,
+              if (hasExtra) 'extra': mergedExtra,
             }
           },
           {
@@ -779,7 +803,7 @@ class InvoiceService {
               'bolt11': bolt11,
               if (amountMsat != null) 'amount': amountMsat,
               if (hasMemo) 'memo': trimmedMemo,
-              if (hasExtra) 'extra': extra,
+              if (hasExtra) 'extra': mergedExtra,
             }
           },
           {
@@ -840,7 +864,7 @@ class InvoiceService {
               'bolt11': bolt11,
               if (amountMsat != null) 'amount': amountMsat,
               if (hasMemo) 'memo': trimmedMemo,
-              if (hasExtra) 'extra': extra,
+              if (hasExtra) 'extra': mergedExtra,
             }
           },
           {
@@ -850,7 +874,7 @@ class InvoiceService {
               'bolt11': bolt11,
               if (amountMsat != null) 'amount': amountMsat,
               if (hasMemo) 'memo': trimmedMemo,
-              if (hasExtra) 'extra': extra,
+              if (hasExtra) 'extra': mergedExtra,
             }
           },
           // Hold invoice endpoints
@@ -920,14 +944,15 @@ class InvoiceService {
             continue;
           }
 
-          // Any other server response (400/401/402/520/...) is definitive —
-          // the server parsed our request and rejected it. Stop retrying.
-          if (e is DioException && e.response != null) {
+          // Any other DioException (server response like 400/401/402/520/...
+          // or transport-level error without response such as timeout or
+          // connectionError) must stop immediately: retrying other paths on
+          // the same server masks timeouts and risks duplicate payment sends.
+          if (e is DioException) {
             throw PaymentError.fromDio(e);
           }
 
-          // Network/timeout/unknown: try the next endpoint.
-          continue;
+          rethrow;
         }
       }
       
@@ -957,7 +982,17 @@ class InvoiceService {
   /// [lightningAddress] - Target Lightning Address (user@domain.com)
   /// [amountSats] - Amount in satoshis
   /// [comment] - Optional comment
-  /// 
+  /// [invoiceKey] - Wallet invoice key, used only to decode the payee's
+  ///   invoice in the client-side flow; the admin key is used when absent
+  ///
+  /// `POST /api/v1/payments/lnurl` changed its body in LNbits 1.3: it takes
+  /// `res` or `lnurl` and has no field for client metadata. The legacy body
+  /// sent here (`callback`, `description_hash`, `description`) is answered
+  /// with 400 `Missing LNURL or LnurlPayResponse data.` before LNbits contacts
+  /// the payee. In that case the LNURL-pay flow is completed by the client and
+  /// the invoice is paid through `POST /api/v1/payments`, which stores `extra`
+  /// (comment and original fiat amount).
+  ///
   /// Returns payment data
   Future<Map<String, dynamic>> sendPaymentToLightningAddress({
     required String serverUrl,
@@ -965,7 +1000,14 @@ class InvoiceService {
     required String lightningAddress,
     required int amountSats,
     String? comment,
+    String? invoiceKey,
+    String? originalFiatCurrency,
+    double? originalFiatAmount,
+    double? originalFiatRate,
   }) async {
+    // Set once the pay request is fetched and validated, so the client-side
+    // flow can reuse it.
+    Map<String, dynamic>? payRequest;
     try {
       _debugLog('[INVOICE_SERVICE] 🚀 Sending payment to Lightning Address using native LNBits API');
       _debugLog('[INVOICE_SERVICE] Address: $lightningAddress');
@@ -1016,6 +1058,8 @@ class InvoiceService {
         throw Exception('Maximum amount: ${maxSendable ~/ 1000} sats');
       }
       
+      payRequest = metadata;
+
       // Calculate description_hash according to LNURL-pay protocol
       final metadataString = metadata['metadata'] as String;
       final bytes = utf8.encode(metadataString);
@@ -1063,6 +1107,24 @@ class InvoiceService {
       }
     } catch (e) {
       _debugLog('[INVOICE_SERVICE] ❌ Error sending payment to Lightning Address: $e');
+
+      // LNbits 1.3+ rejected the legacy body: nothing was paid, so complete
+      // the flow here.
+      if (payRequest != null && _isLegacyLnurlBodyRejected(e)) {
+        _debugLog('[INVOICE_SERVICE] 🔄 Legacy LNURL body rejected, paying through the callback');
+        return await _payLnurlPayRequest(
+          payRequest: payRequest,
+          serverUrl: serverUrl,
+          adminKey: adminKey,
+          invoiceKey: invoiceKey,
+          lightningAddress: lightningAddress,
+          amountSats: amountSats,
+          comment: comment,
+          originalFiatCurrency: originalFiatCurrency,
+          originalFiatAmount: originalFiatAmount,
+          originalFiatRate: originalFiatRate,
+        );
+      }
       
       // Fallback: Try manual method if native endpoint fails
       if (e.toString().contains('404') || e.toString().contains('405')) {
@@ -1073,11 +1135,99 @@ class InvoiceService {
           lightningAddress: lightningAddress,
           amountSats: amountSats,
           comment: comment,
+          originalFiatCurrency: originalFiatCurrency,
+          originalFiatAmount: originalFiatAmount,
+          originalFiatRate: originalFiatRate,
         );
       }
       
       rethrow;
     }
+  }
+
+  /// Detail LNbits 1.3+ answers when `POST /api/v1/payments/lnurl` receives
+  /// neither `res` nor `lnurl`. It is the first check of the handler, before
+  /// the payee is contacted or anything is paid.
+  static const String _legacyLnurlBodyRejectedDetail =
+      'Missing LNURL or LnurlPayResponse data';
+
+  /// Matches on the response body rather than the status code, because a
+  /// proxy in front of LNbits can replace the 400.
+  bool _isLegacyLnurlBodyRejected(Object error) {
+    final detail = error is DioException
+        ? ApiError.extractDetail(error.response?.data)
+        : null;
+    return (detail ?? error.toString())
+        .contains(_legacyLnurlBodyRejectedDetail);
+  }
+
+  /// Completes an LNURL-pay request (LUD-06) on the client: asks the payee's
+  /// callback for an invoice, checks that it is for the requested amount and
+  /// pays it through `POST /api/v1/payments`.
+  Future<Map<String, dynamic>> _payLnurlPayRequest({
+    required Map<String, dynamic> payRequest,
+    required String serverUrl,
+    required String adminKey,
+    required String lightningAddress,
+    required int amountSats,
+    String? invoiceKey,
+    String? comment,
+    String? originalFiatCurrency,
+    double? originalFiatAmount,
+    double? originalFiatRate,
+  }) async {
+    final amountMsat = amountSats * 1000;
+    final trimmedComment = comment?.trim() ?? '';
+    final lnurlComment = _sanitizeLnurlComment(
+      trimmedComment,
+      payRequest['commentAllowed'],
+    );
+
+    final callbackResponse = await _dio.get(
+      payRequest['callback'] as String,
+      queryParameters: {
+        'amount': amountMsat.toString(),
+        if (lnurlComment.isNotEmpty) 'comment': lnurlComment,
+      },
+    );
+    final callbackData = callbackResponse.data;
+    if (callbackData is! Map) {
+      throw Exception('Error generating invoice from Lightning Address');
+    }
+    if (callbackData['status'] == 'ERROR') {
+      throw Exception(
+        'Lightning Address error: ${callbackData['reason'] ?? 'unknown'}',
+      );
+    }
+    final bolt11 = callbackData['pr'];
+    if (bolt11 is! String || bolt11.isEmpty) {
+      throw Exception('Error generating invoice from Lightning Address');
+    }
+
+    // LUD-06: the invoice must be for exactly the amount the user confirmed.
+    final decoded = await decodeBolt11(
+      serverUrl: serverUrl,
+      invoiceKey: invoiceKey ?? adminKey,
+      bolt11: bolt11,
+    );
+    if (decoded.amount != BigInt.from(amountMsat)) {
+      throw Exception(
+        'Lightning Address returned an invoice for a different amount',
+      );
+    }
+
+    return sendPayment(
+      serverUrl: serverUrl,
+      adminKey: adminKey,
+      bolt11: bolt11,
+      memo: trimmedComment.isNotEmpty
+          ? trimmedComment
+          : 'Payment to $lightningAddress',
+      extra: trimmedComment.isNotEmpty ? {'comment': trimmedComment} : null,
+      originalFiatCurrency: originalFiatCurrency,
+      originalFiatAmount: originalFiatAmount,
+      originalFiatRate: originalFiatRate,
+    );
   }
 
   /// Manual fallback method for Lightning Address
@@ -1088,6 +1238,9 @@ class InvoiceService {
     required String lightningAddress,
     required int amountSats,
     String? comment,
+    String? originalFiatCurrency,
+    double? originalFiatAmount,
+    double? originalFiatRate,
   }) async {
     try {
       _debugLog('[INVOICE_SERVICE] 🔧 Using manual method for Lightning Address');
@@ -1113,6 +1266,9 @@ class InvoiceService {
             ? trimmedComment
             : 'Payment to $lightningAddress',
         extra: trimmedComment.isNotEmpty ? {'comment': trimmedComment} : null,
+        originalFiatCurrency: originalFiatCurrency,
+        originalFiatAmount: originalFiatAmount,
+        originalFiatRate: originalFiatRate,
       );
     } catch (e) {
       if (e.toString().contains('CORS') || e.toString().contains('XMLHttpRequest')) {
@@ -1138,6 +1294,9 @@ class InvoiceService {
     required String lnurl,
     required int amountSats,
     String? comment,
+    String? originalFiatCurrency,
+    double? originalFiatAmount,
+    double? originalFiatRate,
   }) async {
     try {
       _debugLog('[INVOICE_SERVICE] Resolving LNURL: ${lnurl.substring(0, 20)}...');
@@ -1163,6 +1322,9 @@ class InvoiceService {
         bolt11: bolt11,
         memo: trimmedComment.isNotEmpty ? trimmedComment : null,
         extra: trimmedComment.isNotEmpty ? {'comment': trimmedComment} : null,
+        originalFiatCurrency: originalFiatCurrency,
+        originalFiatAmount: originalFiatAmount,
+        originalFiatRate: originalFiatRate,
       );
     } catch (e) {
       _debugLog('[INVOICE_SERVICE] Error sending payment to LNURL: $e');

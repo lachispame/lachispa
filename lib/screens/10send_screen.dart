@@ -12,6 +12,8 @@ import '../providers/wallet_provider.dart';
 import '../widgets/qr_scanner_widget.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/app_header.dart';
+import '../widgets/app_snackbar.dart';
 
 class SendScreen extends StatefulWidget {
   final String? initialPaymentData;
@@ -288,31 +290,6 @@ class _SendScreenState extends State<SendScreen> {
     );
   }
 
-  // ignore: unused_element
-  void _showSuccessSnackBar(String message) {
-    final t = context.tokens;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            // White content on saturated status background; not a themable surface.
-            const Icon(Icons.check_circle, color: Colors.white),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                message,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 2,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: t.statusHealthy.withValues(alpha: 0.9),
-        duration: const Duration(seconds: 3),
-      ),
-    );
-  }
-
   String _localizePaymentError(PaymentError e) {
     final l = AppLocalizations.of(context)!;
     switch (e.kind) {
@@ -336,33 +313,17 @@ class _SendScreenState extends State<SendScreen> {
         return l.payment_error_lnurl_generic(e.rawDetail ?? '');
       case PaymentErrorKind.serverError:
         return l.payment_error_server;
+      case PaymentErrorKind.networkError:
+        return l.payment_error_network;
+      case PaymentErrorKind.timeout:
+        return l.payment_error_timeout;
       case PaymentErrorKind.unknown:
         return l.payment_error_unknown(e.statusCode ?? '?');
     }
   }
 
   void _showErrorSnackBar(String message) {
-    final t = context.tokens;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            // White content on saturated status background; not a themable surface.
-            const Icon(Icons.error, color: Colors.white),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                message,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 2,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: t.statusUnhealthy.withValues(alpha: 0.9),
-        duration: const Duration(seconds: 4),
-      ),
-    );
+    AppSnackBar.showError(context, message);
   }
 
   @override
@@ -381,59 +342,8 @@ class _SendScreenState extends State<SendScreen> {
             child: SafeArea(
               child: Column(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: t.surface,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: t.outline,
-                                  width: 1,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.1),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: IconButton(
-                                icon: Icon(
-                                  Icons.arrow_back,
-                                  color: t.textPrimary,
-                                  size: 20,
-                                ),
-                                onPressed: () {
-                                  Navigator.pop(context);
-                                },
-                                padding: EdgeInsets.zero,
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        SizedBox(height: isMobile ? 0 : 4),
-
-                        Text(
-                          AppLocalizations.of(context)!.send_title,
-                          style: TextStyle(
-                            fontSize: isMobile ? 40 : 48,
-                            fontWeight: FontWeight.w700,
-                            color: t.textPrimary,
-                            height: 1.1,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
+                  AppHeader(
+                    title: AppLocalizations.of(context)!.send_title,
                   ),
 
                   Expanded(
