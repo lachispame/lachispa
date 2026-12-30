@@ -8,6 +8,7 @@ import '../core/api/api_error_localization.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/app_buttons.dart';
 import '../widgets/app_header.dart';
 import '../widgets/app_snackbar.dart';
 
@@ -371,22 +372,12 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
         title: Text(title, style: TextStyle(color: t.textPrimary)),
         content: Text(message, style: TextStyle(color: t.textSecondary)),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(
-              l10n.two_factor_cancel,
-              style: TextStyle(color: t.textSecondary),
-            ),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor:
-                  destructive ? t.statusUnhealthy : t.accentSolid,
-              foregroundColor:
-                  destructive ? Colors.white : t.accentForeground,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(confirmLabel),
+          _DialogButtons(
+            secondaryLabel: l10n.two_factor_cancel,
+            onSecondary: () => Navigator.of(dialogContext).pop(false),
+            primaryLabel: confirmLabel,
+            onPrimary: () => Navigator.of(dialogContext).pop(true),
+            destructive: destructive,
           ),
         ],
       ),
@@ -499,13 +490,11 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: t.textPrimary,
-                          side: BorderSide(color: t.outline),
-                        ),
+                      AppSecondaryButton(
+                        icon: Icons.copy,
+                        label: l10n.two_factor_copy_recovery_codes,
+                        height: 48,
                         onPressed: () async {
-                          HapticFeedback.selectionClick();
                           await Clipboard.setData(
                             ClipboardData(text: codes.join('\n')),
                           );
@@ -519,8 +508,6 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
                             );
                           }
                         },
-                        icon: const Icon(Icons.copy, size: 18),
-                        label: Text(l10n.two_factor_copy_recovery_codes),
                       ),
                       const SizedBox(height: 8),
                       CheckboxListTile(
@@ -558,28 +545,14 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
                   ),
                 ),
                 actions: [
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: t.accentSolid,
-                      foregroundColor: t.accentForeground,
-                    ),
-                    onPressed: canProceed ? onConfirmSaved : null,
-                    child: isAcknowledging
-                        ? SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: t.accentForeground,
-                            ),
-                          )
-                        : Text(
-                            authExpired
-                                ? l10n.two_factor_continue
-                                : (ackError != null
-                                    ? l10n.two_factor_retry
-                                    : l10n.two_factor_recovery_saved_button),
-                          ),
+                  _DialogButtons(
+                    primaryLabel: authExpired
+                        ? l10n.two_factor_continue
+                        : (ackError != null
+                            ? l10n.two_factor_retry
+                            : l10n.two_factor_recovery_saved_button),
+                    onPrimary: canProceed ? onConfirmSaved : null,
+                    isLoading: isAcknowledging,
                   ),
                 ],
               ),
@@ -1509,33 +1482,118 @@ class _ReauthDialogState extends State<_ReauthDialog> {
           ),
         ),
         actions: [
-          TextButton(
-            onPressed:
+          _DialogButtons(
+            secondaryLabel: l10n.two_factor_cancel,
+            onSecondary:
                 _isSubmitting ? null : () => Navigator.of(context).pop(false),
-            child: Text(
-              l10n.two_factor_cancel,
-              style: TextStyle(color: t.textSecondary),
-            ),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: t.accentSolid,
-              foregroundColor: t.accentForeground,
-            ),
-            onPressed: _isSubmitting ? null : _submit,
-            child: _isSubmitting
-                ? SizedBox(
-                    height: 18,
-                    width: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: t.accentForeground,
-                    ),
-                  )
-                : Text(l10n.two_factor_continue),
+            primaryLabel: l10n.two_factor_continue,
+            onPrimary: _submit,
+            isLoading: _isSubmitting,
           ),
         ],
       ),
     );
+  }
+}
+
+/// Dialog actions laid out like the rest of the app: a single action spans
+/// the full width, and a cancel + confirm pair splits it into equal halves
+/// (secondary on the left, primary on the right). When a label would not fit
+/// in half the width (long German or Russian words), both buttons stack at
+/// full width with the primary action on top instead of truncating.
+class _DialogButtons extends StatelessWidget {
+  const _DialogButtons({
+    required this.primaryLabel,
+    required this.onPrimary,
+    this.secondaryLabel,
+    this.onSecondary,
+    this.destructive = false,
+    this.isLoading = false,
+  });
+
+  final String primaryLabel;
+  final VoidCallback? onPrimary;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
+  final bool destructive;
+  final bool isLoading;
+
+  static const double _height = 48;
+  static const double _gap = 12;
+
+  // AlertDialog defaults: 40 px horizontal inset, 560 px max width and 24 px
+  // actions padding; App*Button pads its label by 16 px on each side.
+  static const double _dialogInset = 40;
+  static const double _dialogMaxWidth = 560;
+  static const double _actionsPadding = 24;
+  static const double _labelPadding = 16;
+
+  /// AlertDialog sizes itself with IntrinsicWidth, which rules out a
+  /// LayoutBuilder here, so the width is estimated from the screen instead.
+  bool _labelsFitSideBySide(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final dialogWidth =
+        (screenWidth - 2 * _dialogInset).clamp(0.0, _dialogMaxWidth);
+    final halfLabelWidth =
+        (dialogWidth - 2 * _actionsPadding - _gap) / 2 - 2 * _labelPadding;
+    final style = DefaultTextStyle.of(context).style.merge(
+          const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        );
+    bool fits(String label) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width <= halfLabelWidth;
+    }
+
+    return fits(primaryLabel) && fits(secondaryLabel!);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = AppPrimaryButton(
+      label: primaryLabel,
+      onPressed: onPrimary,
+      isLoading: isLoading,
+      destructive: destructive,
+      height: _height,
+    );
+
+    Widget child;
+    if (secondaryLabel == null) {
+      child = primary;
+    } else {
+      final secondary = AppSecondaryButton(
+        label: secondaryLabel!,
+        onPressed: onSecondary,
+        height: _height,
+      );
+      child = _labelsFitSideBySide(context)
+          ? Row(
+              children: [
+                Expanded(child: secondary),
+                const SizedBox(width: _gap),
+                Expanded(child: primary),
+              ],
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                primary,
+                const SizedBox(height: 8),
+                secondary,
+              ],
+            );
+    }
+
+    // AlertDialog lays its actions out in an OverflowBar with loosened
+    // constraints; an infinite-width box takes the dialog's full width.
+    return SizedBox(width: double.infinity, child: child);
   }
 }

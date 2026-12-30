@@ -7,6 +7,7 @@ import 'package:lachispa/providers/auth_provider.dart';
 import 'package:lachispa/screens/19two_factor_settings_screen.dart';
 import 'package:lachispa/services/auth_service.dart';
 import 'package:lachispa/theme/themes.dart';
+import 'package:lachispa/widgets/app_buttons.dart';
 import 'package:provider/provider.dart';
 
 class _FakeAuthService extends AuthService {
@@ -147,12 +148,15 @@ Future<AuthProvider> _signedInProvider(_FakeAuthService service) async {
   return provider;
 }
 
-Widget _wrapScreen(AuthProvider provider) {
+Widget _wrapScreen(
+  AuthProvider provider, {
+  Locale locale = const Locale('en'),
+}) {
   return ChangeNotifierProvider<AuthProvider>.value(
     value: provider,
     child: MaterialApp(
       theme: chispaTheme(),
-      locale: const Locale('en'),
+      locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: const TwoFactorSettingsScreen(),
@@ -161,6 +165,64 @@ Widget _wrapScreen(AuthProvider provider) {
 }
 
 void main() {
+  group('confirmation dialog buttons', () {
+    Future<void> openDisableDialog(
+      WidgetTester tester, {
+      required double width,
+    }) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = Size(width, 900);
+      addTearDown(tester.view.reset);
+      final service = _FakeAuthService(
+        onGetStatus: (_) => const TwoFactorStatusResult.loaded(
+          TwoFactorStatus(
+            available: true,
+            mandatory: false,
+            enrolled: true,
+            challenge: false,
+            recoveryRemaining: 10,
+            recoverySaved: true,
+            verificationRequired: false,
+          ),
+        ),
+      );
+      final provider = await _signedInProvider(service);
+      await tester.pumpWidget(_wrapScreen(provider));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.remove_moderator_outlined));
+      await tester.pumpAndSettle();
+    }
+
+    Rect cancelRect(WidgetTester tester) => tester
+        .getRect(find.widgetWithText(AppSecondaryButton, 'Cancel'));
+    Rect disableRect(WidgetTester tester) => tester
+        .getRect(find.widgetWithText(AppPrimaryButton, 'Disable'));
+
+    testWidgets('share one row at equal width when the labels fit',
+        (tester) async {
+      await openDisableDialog(tester, width: 640);
+
+      final cancel = cancelRect(tester);
+      final disable = disableRect(tester);
+      expect(cancel.top, disable.top);
+      expect(cancel.width, moreOrLessEquals(disable.width, epsilon: 0.5));
+      expect(cancel.right, lessThan(disable.left));
+    });
+
+    testWidgets('stack at full width, primary on top, when a label is too wide',
+        (tester) async {
+      // The test font renders every glyph 16 px wide, so these labels
+      // overflow half of a phone-sized dialog.
+      await openDisableDialog(tester, width: 392);
+
+      final cancel = cancelRect(tester);
+      final disable = disableRect(tester);
+      expect(disable.bottom, lessThanOrEqualTo(cancel.top));
+      expect(cancel.width, moreOrLessEquals(disable.width, epsilon: 0.5));
+      expect(cancel.left, moreOrLessEquals(disable.left, epsilon: 0.5));
+    });
+  });
+
   testWidgets('shows unavailable message on LNbits 1.6.x (404)',
       (tester) async {
     final service = _FakeAuthService(
@@ -335,7 +397,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(
-      find.widgetWithText(FilledButton, 'Disable'),
+      find.widgetWithText(AppPrimaryButton, 'Disable'),
     );
     await tester.pumpAndSettle();
 
