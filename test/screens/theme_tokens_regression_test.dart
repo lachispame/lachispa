@@ -172,5 +172,42 @@ void main() {
         greaterThanOrEqualTo(2.0),
       );
     });
+
+    test('pizzaDayTokens inputFill is distinct and controls meet contrast targets', () {
+      expect(
+        pizzaDayTokens.inputFill,
+        isNot(equals(pizzaDayTokens.dialogBackground)),
+      );
+      expect(
+        pizzaDayTokens.inputFill,
+        isNot(equals(pizzaDayTokens.surface)),
+      );
+      expect(
+        contrastRatio(pizzaDayTokens.textPrimary, pizzaDayTokens.inputFill),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrastRatio(pizzaDayTokens.textSecondary, pizzaDayTokens.inputFill),
+        greaterThanOrEqualTo(4.5),
+      );
+      for (final stop in pizzaDayTokens.accentGradient.colors) {
+        expect(
+          contrastRatio(pizzaDayTokens.accentForeground, stop),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+      expect(
+        contrastRatio(pizzaDayTokens.statusHealthy, pizzaDayTokens.surface),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrastRatio(pizzaDayTokens.statusWarning, pizzaDayTokens.surface),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrastRatio(pizzaDayTokens.outline, pizzaDayTokens.surface),
+        greaterThanOrEqualTo(2.0),
+      );
+    });
   });
 }
