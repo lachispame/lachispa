@@ -531,5 +531,9 @@
   "transaction_detail_fee": "Comisión",
   "@transaction_detail_fee": {
     "description": "Label for the transaction fee in the detail sheet"
-  }
+  },
+  "clear_pending_invoice": "Ocultar del historial",
+  "clear_pending_confirm_title": "¿Ocultar factura pendiente?",
+  "clear_pending_confirm_message": "Esta factura pendiente se ocultará del historial en este dispositivo. Seguirá existiendo en el servidor LNbits hasta que expire.",
+  "invoice_cleared_from_history": "Factura ocultada del historial"
 }

@@ -446,5 +446,9 @@
   "transaction_detail_original_rate": "Original Rate",
   "transaction_detail_wallet_amount": "Wallet Amount",
   "transaction_detail_wallet_rate": "Wallet Rate",
-  "transaction_detail_fee": "Fee"
+  "transaction_detail_fee": "Fee",
+  "clear_pending_invoice": "Hide from history",
+  "clear_pending_confirm_title": "Hide pending invoice?",
+  "clear_pending_confirm_message": "This pending invoice will be hidden from history on this device. It will remain on the LNbits server until it expires.",
+  "invoice_cleared_from_history": "Invoice hidden from history"
 }

@@ -425,5 +425,9 @@
   "transaction_detail_original_rate": "Taux d'origine",
   "transaction_detail_wallet_amount": "Montant du portefeuille",
   "transaction_detail_wallet_rate": "Taux du portefeuille",
-  "transaction_detail_fee": "Frais"
+  "transaction_detail_fee": "Frais",
+  "clear_pending_invoice": "Masquer de l'historique",
+  "clear_pending_confirm_title": "Masquer la facture en attente ?",
+  "clear_pending_confirm_message": "Cette facture en attente sera masquée de l'historique sur cet appareil. Elle restera sur le serveur LNbits jusqu'à son expiration.",
+  "invoice_cleared_from_history": "Facture masquée de l'historique"
 }

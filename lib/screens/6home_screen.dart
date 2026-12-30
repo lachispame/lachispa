@@ -12,6 +12,7 @@ import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../providers/server_provider.dart';
 import '../services/transaction_detector.dart';
+import '../services/cleared_invoice_store.dart';
 import '../providers/currency_settings_provider.dart';
 import '../providers/theme_provider.dart';
 import '../services/app_info_service.dart';
@@ -56,6 +57,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
 
   // Recent activity preview: only the latest rows, History has the rest.
   static const int _recentActivityLimit = 3;
+  // Upper bound for the recent activity read when hidden invoices are skipped.
+  static const int _recentFetchMax = 50;
   WalletProvider? _walletProvider;
   List<TransactionInfo> _recentTransactions = const [];
   // Current rates (fiat per BTC) for the "Then"/"Now" values of the detail sheet.
@@ -446,12 +449,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     });
 
     try {
+      // Pending invoices hidden locally are skipped, so read enough extra rows
+      // to still fill the preview.
+      final hiddenStore = ClearedInvoiceStore.instance;
+      final fetchLimit = (_recentActivityLimit + hiddenStore.all.length)
+          .clamp(_recentActivityLimit, _recentFetchMax);
       final transactions = await walletProvider.getWalletTransactions(
-        limit: _recentActivityLimit,
+        limit: fetchLimit,
       );
       if (!_isCurrentRecentRequest(requestId, walletId)) return;
       setState(() {
-        _recentTransactions = transactions
+        _recentTransactions = filterVisibleHistoryTransactions(
+          transactions,
+          hiddenStore,
+        )
             .take(_recentActivityLimit)
             .toList(growable: false);
         _recentLoading = false;
@@ -702,6 +713,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         setState(() {
           _isInHistory = false;
         });
+        // Pending invoices hidden in History must leave the preview too.
+        _loadRecentTransactions(force: true);
       }
     });
   }

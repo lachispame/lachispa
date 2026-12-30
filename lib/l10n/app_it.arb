@@ -425,5 +425,9 @@
   "transaction_detail_original_rate": "Tasso originale",
   "transaction_detail_wallet_amount": "Importo del portafoglio",
   "transaction_detail_wallet_rate": "Tasso del portafoglio",
-  "transaction_detail_fee": "Commissione"
+  "transaction_detail_fee": "Commissione",
+  "clear_pending_invoice": "Nascondi dalla cronologia",
+  "clear_pending_confirm_title": "Nascondere la fattura in sospeso?",
+  "clear_pending_confirm_message": "Questa fattura in sospeso verrà nascosta dalla cronologia su questo dispositivo. Rimarrà sul server LNbits fino alla scadenza.",
+  "invoice_cleared_from_history": "Fattura nascosta dalla cronologia"
 }

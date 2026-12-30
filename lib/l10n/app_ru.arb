@@ -425,5 +425,9 @@
   "transaction_detail_original_rate": "Исходный курс",
   "transaction_detail_wallet_amount": "Сумма в кошельке",
   "transaction_detail_wallet_rate": "Курс в кошельке",
-  "transaction_detail_fee": "Комиссия"
+  "transaction_detail_fee": "Комиссия",
+  "clear_pending_invoice": "Скрыть из истории",
+  "clear_pending_confirm_title": "Скрыть ожидающий счёт?",
+  "clear_pending_confirm_message": "Этот ожидающий счёт будет скрыт из истории на этом устройстве. Он останется на сервере LNbits до истечения срока действия.",
+  "invoice_cleared_from_history": "Счёт скрыт из истории"
 }

@@ -16,6 +16,7 @@ import 'package:lachispa/providers/wallet_provider.dart';
 import 'package:lachispa/screens/6home_screen.dart';
 import 'package:lachispa/screens/7history_screen.dart';
 import 'package:lachispa/services/auth_service.dart';
+import 'package:lachispa/services/cleared_invoice_store.dart';
 import 'package:lachispa/services/currency_rates_service.dart';
 import 'package:lachispa/services/wallet_service.dart';
 import 'package:lachispa/theme/themes.dart';
@@ -244,6 +245,39 @@ void main() {
       expect(find.text('Payment $i'), findsNothing);
     }
     expect(service.requestedLimits, contains(3));
+
+    await _disposeHome(tester);
+  });
+
+  testWidgets(
+      'skips pending invoices hidden locally and still fills the preview (#107)',
+      (tester) async {
+    await ClearedInvoiceStore.instance.clear();
+    await ClearedInvoiceStore.instance.add('hash-hidden');
+    addTearDown(ClearedInvoiceStore.instance.clear);
+
+    final service = _FakeWalletService(wallets: [_wallet('w1')]);
+    service.handlers['w1'] = () async => [
+          _tx(
+            id: 'hidden',
+            memo: 'Hidden invoice',
+            amountMsat: 5000,
+            status: TransactionStatus.pending,
+          ),
+          for (var i = 0; i < 4; i++)
+            _tx(id: 'tx$i', memo: 'Payment $i', amountMsat: 1000000 + i),
+        ];
+    final provider = await _initializedProvider(service);
+
+    await _pumpHome(tester, provider);
+
+    expect(find.text('Hidden invoice'), findsNothing);
+    for (var i = 0; i < 3; i++) {
+      expect(find.text('Payment $i'), findsOneWidget);
+    }
+    expect(find.text('Payment 3'), findsNothing);
+    // One extra row is read to make up for the hidden one.
+    expect(service.requestedLimits, contains(4));
 
     await _disposeHome(tester);
   });

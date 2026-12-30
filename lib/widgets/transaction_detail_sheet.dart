@@ -118,8 +118,12 @@ Future<void> showTransactionDetailsSheet(
   TransactionInfo transaction, {
   double? Function(TransactionInfo transaction, String currency)?
       currentFiatValue,
+  VoidCallback? onHidePending,
 }) {
   final t = context.tokens;
+  final canHidePending = onHidePending != null &&
+      transaction.isPending &&
+      transaction.paymentHash != null;
   final iconColor = transactionColorFor(transaction, t);
   final hasOriginalFiat = transaction.originalFiatAmount != null &&
       transaction.originalFiatCurrency != null;
@@ -365,6 +369,30 @@ Future<void> showTransactionDetailsSheet(
                   AppLocalizations.of(context).invoice_status_label,
                   transactionStatusValue(context, transaction),
                 ),
+                if (canHidePending) ...[
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        onHidePending();
+                      },
+                      icon: const Icon(Icons.visibility_off_outlined, size: 18),
+                      label: Text(
+                        AppLocalizations.of(context).clear_pending_invoice,
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: t.statusWarning.withValues(alpha: 0.2),
+                        foregroundColor: t.statusWarning,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

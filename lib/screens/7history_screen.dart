@@ -7,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../providers/currency_settings_provider.dart';
 import '../models/transaction_info.dart';
+import '../services/cleared_invoice_store.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/app_header.dart';
@@ -124,6 +125,12 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
       }
       print('=== END DEBUG ===');
 
+      // Drop hashes that have since been settled so local storage stays compact.
+      final paidHashes = transactions
+          .where((tx) => !tx.isPending && tx.paymentHash != null)
+          .map((tx) => tx.paymentHash!);
+      unawaited(ClearedInvoiceStore.instance.prunePaid(paidHashes));
+
       if (mounted) {
         setState(() {
           _transactions = transactions;
@@ -147,14 +154,19 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
   }
 
   List<TransactionInfo> get _filteredTransactions {
+    final visible = filterVisibleHistoryTransactions(
+      _transactions,
+      ClearedInvoiceStore.instance,
+    );
+
     switch (_currentFilter) {
       case TransactionFilter.incoming:
-        return _transactions.where((tx) => tx.isIncoming).toList();
+        return visible.where((tx) => tx.isIncoming).toList();
       case TransactionFilter.outgoing:
-        return _transactions.where((tx) => tx.isOutgoing).toList();
+        return visible.where((tx) => tx.isOutgoing).toList();
       case TransactionFilter.all:
       default:
-        return _transactions;
+        return visible;
     }
   }
 
@@ -513,7 +525,8 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
 
   Widget _buildTransactionCard(TransactionInfo transaction, int index, AppTokens t, String localeTag) {
     final iconColor = transactionColorFor(transaction, t);
-    return Container(
+    final canHide = transaction.isPending && transaction.paymentHash != null;
+    final card = Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: t.surface,
@@ -527,6 +540,9 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
           context,
           transaction,
           currentFiatValue: _getCurrentFiatValue,
+          onHidePending: canHide
+              ? () => _confirmHidePendingTransaction(transaction)
+              : null,
         ),
         borderRadius: BorderRadius.circular(16),
         child: Padding(
@@ -661,8 +677,92 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
         ),
       ),
     );
+
+    if (canHide) {
+      return Dismissible(
+        key: ValueKey('pending_${transaction.paymentHash}'),
+        direction: DismissDirection.horizontal,
+        confirmDismiss: (direction) async {
+          await _confirmHidePendingTransaction(transaction);
+          return false;
+        },
+        background: _buildHideSwipeBackground(t, Alignment.centerLeft),
+        secondaryBackground: _buildHideSwipeBackground(t, Alignment.centerRight),
+        child: card,
+      );
+    }
+
+    return card;
   }
 
+  Widget _buildHideSwipeBackground(AppTokens t, Alignment alignment) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: t.statusWarning.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      alignment: alignment,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Icon(Icons.visibility_off_outlined, color: t.statusWarning, size: 28),
+    );
+  }
+
+  void _hidePendingTransaction(TransactionInfo transaction) {
+    final hash = transaction.paymentHash;
+    if (hash == null) return;
+
+    unawaited(ClearedInvoiceStore.instance.add(hash));
+
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context).invoice_cleared_from_history),
+      ),
+    );
+  }
+
+  Future<void> _confirmHidePendingTransaction(TransactionInfo transaction) async {
+    if (transaction.paymentHash == null) return;
+
+    final l = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.clear_pending_confirm_title),
+        content: Text(l.clear_pending_confirm_message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel_button),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.clear_pending_invoice),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    _hidePendingTransaction(transaction);
+  }
+}
+
+/// Filters out locally-hidden pending transactions while keeping settled ones
+/// visible (so an invoice hidden while pending reappears if it is later paid).
+List<TransactionInfo> filterVisibleHistoryTransactions(
+  List<TransactionInfo> transactions,
+  ClearedInvoiceStore store,
+) {
+  return transactions
+      .where(
+        (tx) => !(tx.isPending &&
+            tx.paymentHash != null &&
+            store.contains(tx.paymentHash)),
+      )
+      .toList();
 }
 
 enum TransactionFilter {

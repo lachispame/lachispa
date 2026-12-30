@@ -1299,4 +1299,17 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get transaction_detail_fee => 'Comissão';
+
+  @override
+  String get clear_pending_invoice => 'Ocultar do histórico';
+
+  @override
+  String get clear_pending_confirm_title => 'Ocultar fatura pendente?';
+
+  @override
+  String get clear_pending_confirm_message =>
+      'Esta fatura pendente será ocultada do histórico neste dispositivo. Continuará no servidor LNbits até expirar.';
+
+  @override
+  String get invoice_cleared_from_history => 'Fatura ocultada do histórico';
 }
