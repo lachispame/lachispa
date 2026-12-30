@@ -37,6 +37,13 @@ as the reference and confirm the version before citing it.
 - Localize new user-facing messages in every supported locale under `lib/l10n/`
   (`es`, `en`, `de`, `fr`, `it`, `pt`, `ru`) and keep generated localization
   files consistent. `app_es.arb` is the template ARB.
+- For UI work, follow [`style.md`](style.md): read colors from
+  `context.tokens`, build actions with `AppPrimaryButton` /
+  `AppSecondaryButton` (one action spans the full width; a cancel + confirm
+  pair shares the width equally and stacks when a label does not fit; never
+  Material's default right-aligned dialog actions), and check new screens and
+  strings in ES and a long locale (DE or RU) so no title, label or helper text
+  is truncated. Messages must match what the user is doing.
 - Prefer existing providers, services, models, and error-handling conventions.
   Keep API transport concerns out of widgets.
 - Add focused tests for changed behavior, especially login states, HTTP error
@@ -96,6 +103,8 @@ them.
 ## Validation checklist
 
 - Review generated localization keys and all seven ARB files.
+- For UI changes, check the affected screens in ES and a long locale (DE or
+  RU), and in all four themes, against `style.md`.
 - Verify no secret appears in logs, debug prints, or committed files.
 - For API work, cover successful and failure responses in the code paths,
   including LNbits 1.6.x compatibility where the endpoint is shared with 1.7.x.
