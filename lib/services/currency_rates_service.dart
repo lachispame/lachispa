@@ -2,11 +2,18 @@ import 'package:dio/dio.dart';
 import 'dart:convert';
 
 class CurrencyRatesService {
-  final Dio _dio = Dio();
+  final Dio _dio;
   static const String fallbackApiUrl = 'https://api.exchangerate-api.com/v4/latest/BTC';
-  
-  CurrencyRatesService() {
-    _configureDio();
+  static const int _satsPerBtc = 100000000;
+
+  CurrencyRatesService({Dio? dio}) : _dio = dio ?? Dio() {
+    if (dio == null) {
+      _configureDio();
+    }
+  }
+
+  String _normalizeServerUrl(String serverUrl) {
+    return serverUrl.trim().replaceFirst(RegExp(r'/+$'), '');
   }
 
   void _configureDio() {
@@ -198,22 +205,81 @@ class CurrencyRatesService {
     }
   }
 
+  /// Queries LNbits core `POST /api/v1/conversion` for 1 BTC (100,000,000 sats)
+  /// in [currency], returning the fiat-per-BTC rate when supported.
+  ///
+  /// Returns `endpointMissing: true` on 404/405 so older servers can fall back
+  /// to legacy extension routes such as `/lnurlp/api/v1/rate/<currency>`.
+  Future<({double? rate, bool endpointMissing})> _getRateFromConversionEndpoint(
+    String serverUrl,
+    String currency,
+  ) async {
+    final baseUrl = _normalizeServerUrl(serverUrl);
+    final endpoint = '$baseUrl/api/v1/conversion';
+    try {
+      final response = await _dio.post(
+        endpoint,
+        data: {
+          'from_': 'sat',
+          'amount': _satsPerBtc,
+          'to': currency,
+        },
+        options: Options(
+          validateStatus: (status) => status != null && status < 500,
+          sendTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 5),
+        ),
+      );
+
+      final status = response.statusCode;
+      if (status == 404 || status == 405) {
+        return (rate: null, endpointMissing: true);
+      }
+
+      if (status == 200 && response.data is Map) {
+        final data = response.data as Map;
+        final raw = data[currency] ??
+            data[currency.toUpperCase()] ??
+            data[currency.toLowerCase()];
+        if (raw is num && raw > 0) {
+          return (rate: raw.toDouble(), endpointMissing: false);
+        }
+      }
+
+      return (rate: null, endpointMissing: false);
+    } catch (e) {
+      print('[CURRENCY_RATES_SERVICE] Core conversion failed for $currency: $e');
+      return (rate: null, endpointMissing: false);
+    }
+  }
+
   /// Try to get rates from LNBits server
   Future<Map<String, double>> _getLNBitsRates(String serverUrl, List<String>? currencies) async {
+    final baseUrl = _normalizeServerUrl(serverUrl);
     print('[CURRENCY_RATES_SERVICE] Getting rates from LNBits server for currencies: $currencies');
     
-    // If we have specific currencies, try to get their rates from conversion endpoint first (more accurate)
+    // If we have specific currencies, query LNbits core POST /api/v1/conversion
+    // first (works on LNbits 1.6.x and 1.7.x without requiring lnurlp), then
+    // fall back to legacy /lnurlp/api/v1/rate/<currency> if needed.
     if (currencies != null && currencies.isNotEmpty) {
       final Map<String, double> rates = {};
       
       for (final currency in currencies) {
         try {
-          // Try direct rate endpoint
-          print('[CURRENCY_RATES_SERVICE] Getting rate for $currency from server endpoint');
-          
-          // Fallback to direct rate endpoint
-          final endpoint = '$serverUrl/lnurlp/api/v1/rate/$currency';
-          print('[CURRENCY_RATES_SERVICE] Trying direct rate endpoint: $endpoint');
+          final conversion = await _getRateFromConversionEndpoint(
+            baseUrl,
+            currency,
+          );
+          if (conversion.rate != null && conversion.rate! > 0) {
+            rates[currency] = conversion.rate!;
+            print('[CURRENCY_RATES_SERVICE] Got rate for $currency via /api/v1/conversion: ${conversion.rate}');
+            continue;
+          }
+
+          // Only fall back to the legacy lnurlp route when core conversion is
+          // missing or failed to return a rate.
+          final endpoint = '$baseUrl/lnurlp/api/v1/rate/$currency';
+          print('[CURRENCY_RATES_SERVICE] Trying legacy rate endpoint: $endpoint');
           
           final response = await _dio.get(endpoint);
           if (response.statusCode == 200 && response.data != null) {
@@ -249,8 +315,8 @@ class CurrencyRatesService {
     
     // Fallback: try other possible endpoints
     final endpoints = [
-      '$serverUrl/api/v1/rates',
-      '$serverUrl/api/v1/extension/fiat/rates',
+      '$baseUrl/api/v1/rates',
+      '$baseUrl/api/v1/extension/fiat/rates',
     ];
 
     for (final endpoint in endpoints) {
@@ -643,9 +709,26 @@ class CurrencyRatesService {
     if (currency == 'sats') return true; // sats is always available
     
     try {
-      print('[CURRENCY_RATES_SERVICE] Testing currency $currency on server $serverUrl');
-      
-      final endpoint = '$serverUrl/lnurlp/api/v1/rate/$currency';
+      final baseUrl = _normalizeServerUrl(serverUrl);
+      print('[CURRENCY_RATES_SERVICE] Testing currency $currency on server $baseUrl');
+
+      // Prefer LNbits core POST /api/v1/conversion (works without lnurlp).
+      final conversion = await _getRateFromConversionEndpoint(
+        baseUrl,
+        currency,
+      );
+      if (conversion.rate != null && conversion.rate! > 0) {
+        print('[CURRENCY_RATES_SERVICE] ✅ $currency is available via /api/v1/conversion (rate: ${conversion.rate})');
+        return true;
+      }
+      if (!conversion.endpointMissing) {
+        // Core conversion endpoint exists and rejected this currency.
+        print('[CURRENCY_RATES_SERVICE] ❌ $currency rejected by /api/v1/conversion');
+        return false;
+      }
+
+      // Fallback for older servers without /api/v1/conversion.
+      final endpoint = '$baseUrl/lnurlp/api/v1/rate/$currency';
       final response = await _dio.get(
         endpoint,
         options: Options(
