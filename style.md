@@ -134,17 +134,23 @@ a deliberate flat-layered system with high typographic contrast.
 - Accent is tomato: `accentSolid` `#BB3E00`, CTAs use the
   `#BB3E00 → #F7AD45` gradient with a cream label (`#FFF1D7`).
 - Payment celebrations use **pizza particles instead of sparks**
-  (`isPizzaDayTheme` in `lib/widgets/payment_celebration.dart`, and the deposit
-  effect in `lib/screens/6home_screen.dart`). This is the only place widget
-  code branches on the theme name; everything else reads tokens.
+  (`isPizzaDayTheme` in `lib/widgets/payment_celebration.dart`, used by
+  `payment_received_screen.dart` and `payment_result_screen.dart`, and the
+  deposit effect in `lib/screens/6home_screen.dart`).
+- Home also branches on Pizza Day for decoration: the balance uses
+  `accentSolid` instead of `textPrimary`, and a dough painter plus pizza
+  emoji background sit behind the content (`lib/screens/6home_screen.dart`).
+- These are the **current exceptions** to “read tokens, never branch on the
+  theme name”. New widget code must not add more: express the difference as a
+  token, or extend `isPizzaDayTheme` only for celebration effects.
 
 ---
 
 ## Components
 
 All components use the **same structure** across themes. Only token values
-change. Never branch on theme name in widget code — read tokens. (The single
-exception is the Pizza Day celebration effect, see § Themes → Pizza Day.)
+change. Never branch on theme name in new widget code — read tokens. (Existing
+Pizza Day exceptions are listed in § Themes → Pizza Day.)
 
 ### Buttons
 
@@ -157,7 +163,8 @@ the tokens, haptics, focus, semantics and loading state:
   delete): `statusUnhealthy` fill with a white label. `isLoading` swaps the
   label for a spinner and blocks taps.
 - **`AppSecondaryButton`** — secondary actions and Cancel. `surface` fill with
-  an `outline` border, same height and radius as the primary.
+  an `outlineStrong` border when enabled (`outline` when disabled), same
+  height and radius as the primary.
 - Do not build actions from bare `TextButton`, `FilledButton` or
   `OutlinedButton` in screens or dialogs. A plain `TextButton` is only for an
   inline link inside content (e.g. “Use a recovery code”).
@@ -175,9 +182,13 @@ Heights: 56px for the main screen CTAs (Home Send / Receive), 52px by default,
 48px inside dialogs.
 
 Reference implementations: Home Send / Receive
-(`lib/screens/6home_screen.dart`), Lightning Address Cancel / Connect
-(`lib/screens/7ln_address_screen.dart`) and the 2FA settings dialogs
+(`lib/screens/6home_screen.dart`) and the 2FA settings dialogs
 (`_DialogButtons` in `lib/screens/19two_factor_settings_screen.dart`).
+
+Not yet compliant, do not copy: the Lightning Address create form
+(`lib/screens/7ln_address_screen.dart`) has the right equal-width Cancel /
+Connect row, but builds it from local `ElevatedButton` / `OutlinedButton`
+helpers and never stacks long labels.
 
 ### Balance widget
 
@@ -190,10 +201,11 @@ Reference implementations: Home Send / Receive
 
 ### Send / Receive
 
-- Primary action: full-width 56px button using `accentGradient` (LaChispa) or
-  `accentSolid` (Light, Dark). 16px radius. Shadow per theme.
-- Secondary action: outlined or glass-style button using `outline` and
-  `surface`. Same height, same radius, lighter weight.
+- Primary action: 56px `AppPrimaryButton` using `accentGradient` in every
+  theme (in Light the gradient is solid `#4C63F7`). 16px radius. Shadow per
+  theme.
+- Secondary action: 56px `AppSecondaryButton` (`surface` fill,
+  `outlineStrong` border). Same height, same radius, lighter weight.
 - QR display: always rendered with a **white frame** for scanner reliability.
   In LaChispa and Dark, the frame includes a 12px white inset around the QR.
   In Light, the frame is the surface itself.
@@ -442,12 +454,19 @@ Literal colors that remain on purpose:
 - The paper receipt in `lib/screens/payment_result_screen.dart` and the
   snackbar foreground in `lib/widgets/app_snackbar.dart`, which are designed
   to look the same in every theme.
+- The amber star that marks the default Lightning Address
+  (`lib/screens/7ln_address_screen.dart`).
 
 Still to migrate to tokens:
 
 - `lib/screens/voucher_scan_screen.dart`: two focused borders hard-code the
   Chispa blue (`Color(0xFF4C63F7)`) instead of `t.accentSolid`, so Pizza Day
   shows blue there.
+- `lib/screens/16currency_settings_screen.dart`: the two information boxes use
+  `Colors.blue` for text, icon, border and background; the result snackbars
+  use `Colors.green` / `Colors.red`; the error box uses `Colors.red`. They
+  should read `textAccent` / `accentSolid`, `statusHealthy` and
+  `statusUnhealthy` (or go through `AppSnackBar`).
 
 ---
 
