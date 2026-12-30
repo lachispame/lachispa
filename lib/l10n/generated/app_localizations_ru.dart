@@ -1246,9 +1246,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get recent_activity_title => 'Недавняя активность';
 
   @override
-  String get see_all_button => 'Показать все';
-
-  @override
   String get recent_activity_empty => 'Пока нет недавних транзакций';
 
   @override

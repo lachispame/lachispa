@@ -1259,9 +1259,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get recent_activity_title => 'Atividade recente';
 
   @override
-  String get see_all_button => 'Ver tudo';
-
-  @override
   String get recent_activity_empty => 'Ainda não há transações recentes';
 
   @override

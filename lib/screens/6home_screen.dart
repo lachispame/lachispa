@@ -1704,35 +1704,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
             child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l.recent_activity_title,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: t.textPrimary,
-                    ),
-                  ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                l.recent_activity_title,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: t.textPrimary,
                 ),
-                TextButton(
-                  onPressed: () => _showTransactionHistory(context),
-                  style: TextButton.styleFrom(
-                    foregroundColor: t.accentBright,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(48, 36),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: Text(
-                    l.see_all_button,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
             const SizedBox(height: 4),
             if (showInitialLoading)

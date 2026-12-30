@@ -2340,12 +2340,6 @@ abstract class AppLocalizations {
   /// **'Actividad reciente'**
   String get recent_activity_title;
 
-  /// Action that opens the full transaction history
-  ///
-  /// In es, this message translates to:
-  /// **'Ver todo'**
-  String get see_all_button;
-
   /// Empty state for the recent activity preview
   ///
   /// In es, this message translates to:

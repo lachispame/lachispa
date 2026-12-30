@@ -434,7 +434,6 @@
   "history_today_header": "Today",
   "history_yesterday_header": "Yesterday",
   "recent_activity_title": "Recent Activity",
-  "see_all_button": "See all",
   "recent_activity_empty": "No recent transactions yet",
   "recent_activity_error": "Could not load recent activity",
   "retry_button": "Retry",

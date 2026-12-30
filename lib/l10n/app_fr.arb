@@ -413,7 +413,6 @@
   "history_today_header": "Aujourd'hui",
   "history_yesterday_header": "Hier",
   "recent_activity_title": "Activité récente",
-  "see_all_button": "Tout voir",
   "recent_activity_empty": "Aucune transaction récente pour l'instant",
   "recent_activity_error": "Impossible de charger l'activité récente",
   "retry_button": "Réessayer",

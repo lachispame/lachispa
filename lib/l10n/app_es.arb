@@ -486,10 +486,6 @@
   "@recent_activity_title": {
     "description": "Title of the recent activity preview section on Home"
   },
-  "see_all_button": "Ver todo",
-  "@see_all_button": {
-    "description": "Action that opens the full transaction history"
-  },
   "recent_activity_empty": "Aún no hay transacciones recientes",
   "@recent_activity_empty": {
     "description": "Empty state for the recent activity preview"

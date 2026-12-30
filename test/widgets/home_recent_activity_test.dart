@@ -187,7 +187,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('shows up to three recent transactions with title and See all',
+  testWidgets('shows up to three recent transactions under the title',
       (tester) async {
     final service = _FakeWalletService(wallets: [_wallet('w1')]);
     final transactions = List.generate(
@@ -204,7 +204,9 @@ void main() {
     await _pumpHome(tester, provider);
 
     expect(find.text('Recent Activity'), findsOneWidget);
-    expect(find.text('See all'), findsOneWidget);
+    // History is reached from the fixed bottom button, not from the card.
+    expect(find.text('See all'), findsNothing);
+    expect(find.byIcon(Icons.history), findsOneWidget);
     for (var i = 0; i < 3; i++) {
       expect(find.text('Payment $i'), findsOneWidget);
     }
@@ -392,7 +394,7 @@ void main() {
     await _disposeHome(tester);
   });
 
-  testWidgets('See all opens the full history screen', (tester) async {
+  testWidgets('the History button opens the full history screen', (tester) async {
     final service = _FakeWalletService(wallets: [_wallet('w1')]);
     service.handlers['w1'] = () async => [
           _tx(id: 'tx1', memo: 'Payment 1', amountMsat: 1000000),
@@ -401,8 +403,7 @@ void main() {
 
     await _pumpHome(tester, provider);
 
-    await tester.ensureVisible(find.text('See all'));
-    await tester.tap(find.text('See all'));
+    await tester.tap(find.byIcon(Icons.history));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
