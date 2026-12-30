@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lachispa/theme/app_tokens.dart';
 import 'package:lachispa/theme/themes.dart';
 import 'package:lachispa/widgets/app_buttons.dart';
 import 'package:lachispa/widgets/app_card.dart';
@@ -121,6 +122,32 @@ void main() {
       await tester.tap(find.byType(AppPrimaryButton));
       await tester.pump();
       expect(taps, 1);
+    });
+
+    testWidgets('primary loading spinner contrasts with its background',
+        (tester) async {
+      for (final theme in [
+        chispaTheme(),
+        lightTheme(),
+        darkTheme(),
+        pizzaDayTheme(),
+      ]) {
+        await tester.pumpWidget(
+          _wrap(
+            AppPrimaryButton(label: 'Send', isLoading: true, onPressed: () {}),
+            theme: theme,
+          ),
+        );
+        // MaterialApp animates between themes; wait for the new tokens.
+        await tester.pump(const Duration(milliseconds: 300));
+
+        final tokens = theme.extension<AppTokens>()!;
+        final spinner = tester.widget<CircularProgressIndicator>(
+          find.byType(CircularProgressIndicator),
+        );
+        expect(spinner.color, tokens.textPrimary);
+        expect(spinner.color, isNot(tokens.surface));
+      }
     });
 
     testWidgets('secondary button renders across all 4 themes', (tester) async {

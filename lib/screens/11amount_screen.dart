@@ -192,6 +192,7 @@ class _AmountScreenState extends State<AmountScreen> {
 
   void _onZerosPressed(String zeros) {
     if (_isProcessingPayment) return;
+    HapticFeedback.selectionClick();
     if (_amount == '0') return;
 
     final dotIndex = _amount.indexOf('.');
@@ -215,6 +216,7 @@ class _AmountScreenState extends State<AmountScreen> {
 
   void _toggleCurrency() {
     if (_isProcessingPayment) return;
+    HapticFeedback.selectionClick();
     // Get fresh currency list from provider
     final currencyProvider = context.read<CurrencySettingsProvider>();
     final availableCurrencies = currencyProvider.displaySequence;

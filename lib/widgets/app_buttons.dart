@@ -80,7 +80,10 @@ class AppPrimaryButton extends StatelessWidget {
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.2,
-                          color: t.accentForeground,
+                          // The loading state swaps the gradient for
+                          // t.surface, which equals t.accentForeground in
+                          // the Light and Pizza Day themes.
+                          color: t.textPrimary,
                         ),
                       )
                     : Row(
