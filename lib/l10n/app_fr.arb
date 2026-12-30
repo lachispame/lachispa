@@ -474,5 +474,6 @@
   "two_factor_unpersisted_session_warning": "Votre session mise à jour n'a pas pu être enregistrée sur cet appareil. Réessayez pour éviter d'être déconnecté au prochain démarrage.",
   "two_factor_save_session_retry_button": "Enregistrer la session",
   "two_factor_session_saved_success": "Session enregistrée sur cet appareil.",
-  "two_factor_status_reauth_button": "Confirmer l'identité"
+  "two_factor_status_reauth_button": "Confirmer l'identité",
+  "two_factor_status_reauth_message": "Confirmez votre identité pour voir l'état de la vérification en deux étapes."
 }

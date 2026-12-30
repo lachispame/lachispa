@@ -1485,4 +1485,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get two_factor_status_reauth_button => 'Confirmar identidade';
+
+  @override
+  String get two_factor_status_reauth_message =>
+      'Confirme sua identidade para ver o status da verificação em dois passos.';
 }

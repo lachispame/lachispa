@@ -538,6 +538,13 @@ void main() {
     await tester.pumpWidget(_wrapScreen(provider));
     await tester.pumpAndSettle();
 
+    expect(
+      find.text(
+        'Confirm your identity to see your two-step verification status.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('complete this change'), findsNothing);
     expect(find.text('Confirm identity'), findsOneWidget);
     await tester.tap(find.text('Confirm identity'));
     await tester.pumpAndSettle();

@@ -495,5 +495,6 @@
   "two_factor_unpersisted_session_warning": "Your updated session could not be saved on this device. Retry to avoid being signed out on next launch.",
   "two_factor_save_session_retry_button": "Save session",
   "two_factor_session_saved_success": "Session saved on this device.",
-  "two_factor_status_reauth_button": "Confirm identity"
+  "two_factor_status_reauth_button": "Confirm identity",
+  "two_factor_status_reauth_message": "Confirm your identity to see your two-step verification status."
 }

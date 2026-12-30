@@ -474,5 +474,6 @@
   "two_factor_unpersisted_session_warning": "Deine aktualisierte Sitzung konnte nicht auf diesem Gerät gespeichert werden. Versuche es erneut, um beim nächsten Start nicht abgemeldet zu werden.",
   "two_factor_save_session_retry_button": "Sitzung speichern",
   "two_factor_session_saved_success": "Sitzung auf diesem Gerät gespeichert.",
-  "two_factor_status_reauth_button": "Identität bestätigen"
+  "two_factor_status_reauth_button": "Identität bestätigen",
+  "two_factor_status_reauth_message": "Bestätige deine Identität, um den Status der Zwei-Faktor-Verifizierung zu sehen."
 }

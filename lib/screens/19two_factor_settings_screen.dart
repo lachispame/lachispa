@@ -725,13 +725,12 @@ class _TwoFactorSettingsScreenState extends State<TwoFactorSettingsScreen> {
       case TwoFactorStatusOutcome.unsupported:
         return _buildUnavailableView(t, l10n);
       case TwoFactorStatusOutcome.authRejected:
-        final message = result.apiError != null
-            ? result.apiError!.localizedMessageWithDetail(l10n)
-            : l10n.two_factor_reauth_required_error;
+        // Nothing is being changed yet: say what confirming is for, since the
+        // card's only way forward is the "Confirm identity" button.
         return _buildErrorCard(
           t,
           l10n,
-          message,
+          l10n.two_factor_status_reauth_message,
           offerReauth: true,
         );
       case TwoFactorStatusOutcome.failed:

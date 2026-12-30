@@ -2711,6 +2711,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Confirmar identidad'**
   String get two_factor_status_reauth_button;
+
+  /// No description provided for @two_factor_status_reauth_message.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirma tu identidad para ver el estado de la verificación en dos pasos.'**
+  String get two_factor_status_reauth_message;
 }
 
 class _AppLocalizationsDelegate

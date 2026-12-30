@@ -474,5 +474,6 @@
   "two_factor_unpersisted_session_warning": "Impossibile salvare la sessione aggiornata su questo dispositivo. Riprova per evitare la disconnessione al prossimo avvio.",
   "two_factor_save_session_retry_button": "Salva sessione",
   "two_factor_session_saved_success": "Sessione salvata su questo dispositivo.",
-  "two_factor_status_reauth_button": "Conferma identità"
+  "two_factor_status_reauth_button": "Conferma identità",
+  "two_factor_status_reauth_message": "Conferma la tua identità per vedere lo stato della verifica in due passaggi."
 }

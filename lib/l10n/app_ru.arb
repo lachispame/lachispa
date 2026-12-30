@@ -474,5 +474,6 @@
   "two_factor_unpersisted_session_warning": "Не удалось сохранить обновлённую сессию на этом устройстве. Повторите попытку, чтобы не выйти из аккаунта при следующем запуске.",
   "two_factor_save_session_retry_button": "Сохранить сессию",
   "two_factor_session_saved_success": "Сессия сохранена на этом устройстве.",
-  "two_factor_status_reauth_button": "Подтвердить личность"
+  "two_factor_status_reauth_button": "Подтвердить личность",
+  "two_factor_status_reauth_message": "Подтвердите личность, чтобы увидеть статус двухэтапной проверки."
 }

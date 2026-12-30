@@ -588,5 +588,6 @@
   "two_factor_unpersisted_session_warning": "No se pudo guardar tu sesión actualizada en el dispositivo. Reintenta para evitar que se cierre al reiniciar la app.",
   "two_factor_save_session_retry_button": "Guardar sesión",
   "two_factor_session_saved_success": "Sesión guardada en el dispositivo.",
-  "two_factor_status_reauth_button": "Confirmar identidad"
+  "two_factor_status_reauth_button": "Confirmar identidad",
+  "two_factor_status_reauth_message": "Confirma tu identidad para ver el estado de la verificación en dos pasos."
 }

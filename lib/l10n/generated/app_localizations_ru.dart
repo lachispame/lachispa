@@ -1471,4 +1471,8 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get two_factor_status_reauth_button => 'Подтвердить личность';
+
+  @override
+  String get two_factor_status_reauth_message =>
+      'Подтвердите личность, чтобы увидеть статус двухэтапной проверки.';
 }
