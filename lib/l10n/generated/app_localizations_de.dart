@@ -1268,4 +1268,35 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get history_yesterday_header => 'Gestern';
+
+  @override
+  String get recent_activity_title => 'Letzte Aktivität';
+
+  @override
+  String get recent_activity_empty => 'Noch keine letzten Transaktionen';
+
+  @override
+  String get recent_activity_error =>
+      'Letzte Aktivität konnte nicht geladen werden';
+
+  @override
+  String get retry_button => 'Erneut versuchen';
+
+  @override
+  String get transaction_detail_date => 'Datum';
+
+  @override
+  String get transaction_detail_original_amount => 'Ursprünglicher Betrag';
+
+  @override
+  String get transaction_detail_original_rate => 'Ursprünglicher Kurs';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Wallet-Betrag';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Wallet-Kurs';
+
+  @override
+  String get transaction_detail_fee => 'Gebühr';
 }

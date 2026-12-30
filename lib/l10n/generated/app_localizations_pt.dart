@@ -1254,4 +1254,35 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get history_yesterday_header => 'Ontem';
+
+  @override
+  String get recent_activity_title => 'Atividade recente';
+
+  @override
+  String get recent_activity_empty => 'Ainda não há transações recentes';
+
+  @override
+  String get recent_activity_error =>
+      'Não foi possível carregar a atividade recente';
+
+  @override
+  String get retry_button => 'Tentar novamente';
+
+  @override
+  String get transaction_detail_date => 'Data';
+
+  @override
+  String get transaction_detail_original_amount => 'Valor original';
+
+  @override
+  String get transaction_detail_original_rate => 'Taxa original';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Valor na carteira';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Taxa da carteira';
+
+  @override
+  String get transaction_detail_fee => 'Comissão';
 }

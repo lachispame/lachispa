@@ -481,5 +481,45 @@
   "history_yesterday_header": "Ayer",
   "@history_yesterday_header": {
     "description": "Encabezado de sección en el historial para las transacciones de ayer"
+  },
+  "recent_activity_title": "Actividad reciente",
+  "@recent_activity_title": {
+    "description": "Title of the recent activity preview section on Home"
+  },
+  "recent_activity_empty": "Aún no hay transacciones recientes",
+  "@recent_activity_empty": {
+    "description": "Empty state for the recent activity preview"
+  },
+  "recent_activity_error": "No se pudo cargar la actividad reciente",
+  "@recent_activity_error": {
+    "description": "Error state for the recent activity preview"
+  },
+  "retry_button": "Reintentar",
+  "@retry_button": {
+    "description": "Generic retry action"
+  },
+  "transaction_detail_date": "Fecha",
+  "@transaction_detail_date": {
+    "description": "Label for the transaction date in the detail sheet"
+  },
+  "transaction_detail_original_amount": "Monto original",
+  "@transaction_detail_original_amount": {
+    "description": "Label for the original fiat amount in the detail sheet"
+  },
+  "transaction_detail_original_rate": "Tasa original",
+  "@transaction_detail_original_rate": {
+    "description": "Label for the original fiat rate in the detail sheet"
+  },
+  "transaction_detail_wallet_amount": "Monto en billetera",
+  "@transaction_detail_wallet_amount": {
+    "description": "Label for the wallet fiat amount in the detail sheet"
+  },
+  "transaction_detail_wallet_rate": "Tasa en billetera",
+  "@transaction_detail_wallet_rate": {
+    "description": "Label for the wallet fiat rate in the detail sheet"
+  },
+  "transaction_detail_fee": "Comisión",
+  "@transaction_detail_fee": {
+    "description": "Label for the transaction fee in the detail sheet"
   }
 }

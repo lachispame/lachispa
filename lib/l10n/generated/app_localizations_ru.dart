@@ -1241,4 +1241,35 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get history_yesterday_header => 'Вчера';
+
+  @override
+  String get recent_activity_title => 'Недавняя активность';
+
+  @override
+  String get recent_activity_empty => 'Пока нет недавних транзакций';
+
+  @override
+  String get recent_activity_error =>
+      'Не удалось загрузить недавнюю активность';
+
+  @override
+  String get retry_button => 'Повторить';
+
+  @override
+  String get transaction_detail_date => 'Дата';
+
+  @override
+  String get transaction_detail_original_amount => 'Исходная сумма';
+
+  @override
+  String get transaction_detail_original_rate => 'Исходный курс';
+
+  @override
+  String get transaction_detail_wallet_amount => 'Сумма в кошельке';
+
+  @override
+  String get transaction_detail_wallet_rate => 'Курс в кошельке';
+
+  @override
+  String get transaction_detail_fee => 'Комиссия';
 }

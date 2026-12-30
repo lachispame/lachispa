@@ -411,5 +411,15 @@
   "qr_not_found_in_image": "Nessun codice QR trovato nell'immagine selezionata",
   "error_loading_image": "Errore durante il caricamento dell'immagine",
   "history_today_header": "Oggi",
-  "history_yesterday_header": "Ieri"
+  "history_yesterday_header": "Ieri",
+  "recent_activity_title": "Attività recente",
+  "recent_activity_empty": "Ancora nessuna transazione recente",
+  "recent_activity_error": "Impossibile caricare l'attività recente",
+  "retry_button": "Riprova",
+  "transaction_detail_date": "Data",
+  "transaction_detail_original_amount": "Importo originale",
+  "transaction_detail_original_rate": "Tasso originale",
+  "transaction_detail_wallet_amount": "Importo del portafoglio",
+  "transaction_detail_wallet_rate": "Tasso del portafoglio",
+  "transaction_detail_fee": "Commissione"
 }
