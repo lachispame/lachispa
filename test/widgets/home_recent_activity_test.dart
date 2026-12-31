@@ -190,12 +190,19 @@ Widget _buildHomeApp(
 
 /// Pumps HomeScreen past the entrance stagger animation (1600 ms) and flushes
 /// the recent-activity load.
+///
+/// The recent activity card only shows the rows that fit above the History
+/// button, so the view is [height] logical pixels tall: enough for all three
+/// rows unless a test asks for less.
 Future<void> _pumpHome(
   WidgetTester tester,
   WalletProvider provider, {
   AuthProvider? authProvider,
   CurrencySettingsProvider? currencyProvider,
+  double height = 1000,
 }) async {
+  tester.view.physicalSize = Size(800, height) * tester.view.devicePixelRatio;
+  addTearDown(tester.view.resetPhysicalSize);
   await tester.pumpWidget(
     _buildHomeApp(
       provider,
@@ -383,6 +390,44 @@ void main() {
   });
 
   testWidgets(
+      'the detail sheet keeps its content clear of the system navigation bar',
+      (tester) async {
+    // A 48 dp three-button navigation bar drawn over the sheet.
+    final navigationBar = FakeViewPadding(
+      bottom: 48 * tester.view.devicePixelRatio,
+    );
+    tester.view.padding = navigationBar;
+    tester.view.viewPadding = navigationBar;
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+
+    final service = _FakeWalletService(wallets: [_wallet('w1')]);
+    service.handlers['w1'] = () async => [
+          _tx(id: 'coffee', memo: 'Coffee', amountMsat: 25000),
+        ];
+    final provider = await _initializedProvider(service);
+
+    await _pumpHome(tester, provider);
+
+    await tester.ensureVisible(find.text('Coffee'));
+    await tester.tap(find.text('Coffee'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final scrollView = tester.widget<SingleChildScrollView>(
+      find.descendant(
+        of: find.byType(DraggableScrollableSheet),
+        matching: find.byType(SingleChildScrollView),
+      ),
+    );
+    final contentPadding = scrollView.child! as Padding;
+
+    expect(contentPadding.padding.resolve(TextDirection.ltr).bottom, 24 + 48);
+
+    await _disposeHome(tester);
+  });
+
+  testWidgets(
       'row and detail sheet keep the exact time for transactions older than '
       'yesterday', (tester) async {
     final service = _FakeWalletService(wallets: [_wallet('w1')]);
@@ -495,6 +540,147 @@ void main() {
     expect(find.text('Address copied to clipboard'), findsOneWidget);
 
     await _disposeHome(tester);
+  });
+
+  testWidgets(
+      'the system navigation bar inset is not reserved twice above the History button',
+      (tester) async {
+    // A 48 dp three-button navigation bar under the app.
+    tester.view.padding = FakeViewPadding(
+      bottom: 48 * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.resetPadding);
+
+    final service = _FakeWalletService(wallets: [_wallet('w1')]);
+    service.handlers['w1'] = () async => [
+          _tx(id: 'tx1', memo: 'Payment 1', amountMsat: 1000000),
+        ];
+    final provider = await _initializedProvider(service);
+
+    await _pumpHome(tester, provider);
+
+    final scrollArea = tester.getRect(find.byType(RefreshIndicator));
+    final historyButton = tester.getRect(
+      find
+          .ancestor(
+            of: find.byIcon(Icons.history),
+            matching: find.byType(InkWell),
+          )
+          .first,
+    );
+
+    // The tappable area sits inside the button's 1 dp border.
+    const margin = 24.0;
+    const border = 1.0;
+    // Only the button's own margin separates it from the scroll area.
+    expect(historyButton.top - scrollArea.bottom, margin + border);
+    // The button itself still clears the navigation bar.
+    final screenHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(screenHeight - historyButton.bottom, margin + border + 48);
+
+    await _disposeHome(tester);
+  });
+
+  group('recent activity fits the space above the History button', () {
+    Future<WalletProvider> providerWithThreeRows() async {
+      final service = _FakeWalletService(wallets: [_wallet('w1')]);
+      service.handlers['w1'] = () async => List.generate(
+            3,
+            (i) => _tx(id: 'tx$i', memo: 'Payment $i', amountMsat: 1000 + i),
+          );
+      return _initializedProvider(service);
+    }
+
+    int visibleRows() => [0, 1, 2]
+        .where((i) => find.text('Payment $i').evaluate().isNotEmpty)
+        .length;
+
+    double maxScrollExtent(WidgetTester tester) => tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(RefreshIndicator),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position
+        .maxScrollExtent;
+
+    // Heights are for the test font and an 800 px wide view; each sits in the
+    // middle of the band that fits that many rows.
+    for (final (height, rows) in [(800.0, 3), (720.0, 2), (660.0, 1)]) {
+      testWidgets('a $height px tall view shows $rows whole row(s)',
+          (tester) async {
+        final provider = await providerWithThreeRows();
+
+        await _pumpHome(tester, provider, height: height);
+
+        expect(visibleRows(), rows);
+        // The newest rows are the ones kept.
+        for (var i = 0; i < rows; i++) {
+          expect(find.text('Payment $i'), findsOneWidget);
+        }
+        // The card is not cut by the History button and Home does not scroll.
+        final card = tester.getRect(
+          find
+              .ancestor(
+                of: find.text('Recent Activity'),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        final scrollArea = tester.getRect(find.byType(RefreshIndicator));
+        expect(card.bottom, lessThanOrEqualTo(scrollArea.bottom));
+        expect(maxScrollExtent(tester), 0);
+
+        await _disposeHome(tester);
+      });
+    }
+
+    testWidgets('the card is left out when not even one row fits',
+        (tester) async {
+      final provider = await providerWithThreeRows();
+
+      await _pumpHome(tester, provider, height: 580);
+
+      expect(find.text('Recent Activity'), findsNothing);
+      expect(visibleRows(), 0);
+      // History is still one tap away.
+      expect(find.byIcon(Icons.history), findsOneWidget);
+      expect(maxScrollExtent(tester), 0);
+
+      await _disposeHome(tester);
+    });
+
+    testWidgets('a view too short for the balance and actions still scrolls',
+        (tester) async {
+      final provider = await providerWithThreeRows();
+
+      await _pumpHome(tester, provider, height: 420);
+
+      expect(find.text('Recent Activity'), findsNothing);
+      expect(maxScrollExtent(tester), greaterThan(0));
+      expect(tester.takeException(), isNull);
+
+      await _disposeHome(tester);
+    });
+
+    testWidgets('larger system text gives up rows instead of cutting them',
+        (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final provider = await providerWithThreeRows();
+
+      await _pumpHome(tester, provider, height: 800);
+
+      expect(visibleRows(), lessThan(3));
+      expect(maxScrollExtent(tester), 0);
+      expect(tester.takeException(), isNull);
+
+      await _disposeHome(tester);
+    });
   });
 
   testWidgets('the History button opens the full history screen', (tester) async {

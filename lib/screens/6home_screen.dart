@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/services.dart';
 import '../core/utils/sats_formatter.dart';
 import 'package:flutter/gestures.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
+import 'dart:math' as math;
 import 'deposit_spark_controller.dart';
 import '../models/transaction_info.dart';
 import '../providers/auth_provider.dart';
@@ -20,6 +22,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/app_buttons.dart';
 import '../widgets/qr_scanner_widget.dart';
+import '../widgets/remaining_height_layout.dart';
 import '../widgets/transaction_detail_sheet.dart';
 import '7history_screen.dart';
 import '9receive_screen.dart';
@@ -57,6 +60,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
 
   // Recent activity preview: only the latest rows, History has the rest.
   static const int _recentActivityLimit = 3;
+
+  // Font sizes of the recent activity card. The card measures them to work
+  // out how many rows fit, so rows and measurement must share these values.
+  static const double _recentTitleFontSize = 16;
+  static const double _recentPrimaryFontSize = 14;
+  static const double _recentSecondaryFontSize = 12;
+  static const double _recentStateFontSize = 13;
   // Upper bound for the recent activity read when hidden invoices are skipped.
   static const int _recentFetchMax = 50;
   WalletProvider? _walletProvider;
@@ -942,6 +952,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                       if (context.read<ThemeProvider>().current == AppTheme.pizzaday)
                         _buildPizzaEmojiBackground(),
                       SafeArea(
+                        // The History button below owns the bottom inset.
+                        bottom: false,
                         child: Column(
                           children: [
                             // Animated header
@@ -992,13 +1004,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 24,
                                       ),
-                                      child: ConstrainedBox(
-                                        constraints: BoxConstraints(
-                                          minHeight: constraints.maxHeight,
-                                        ),
-                                        child: Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
+                                      child: RemainingHeightLayout(
+                                        minHeight: constraints.maxHeight,
+                                        top: Column(
+                                          mainAxisSize: MainAxisSize.min,
                                           children: [
                                             // Animated balance card
                                             AnimatedBuilder(
@@ -1041,31 +1050,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                                                 );
                                               },
                                             ),
-
-                                            const SizedBox(height: 32),
-
-                                            // Recent activity preview
-                                            AnimatedBuilder(
-                                              animation: _bottomNavAnimation,
-                                              builder: (context, child) {
-                                                return SlideTransition(
-                                                  position: Tween<Offset>(
-                                                    begin: const Offset(0, 0.3),
-                                                    end: Offset.zero,
-                                                  ).animate(_bottomNavAnimation),
-                                                  child: FadeTransition(
-                                                    opacity: _bottomNavAnimation,
-                                                    child:
-                                                        _buildRecentActivity(
-                                                      context,
-                                                    ),
-                                                  ),
-                                                );
-                                              },
-                                            ),
-
-                                            const SizedBox(height: 24),
                                           ],
+                                        ),
+                                        // Recent activity preview: as many
+                                        // whole rows as fit above History.
+                                        bottom: LayoutBuilder(
+                                          builder: (context, remaining) {
+                                            return _buildRecentActivitySlot(
+                                              context,
+                                              remaining.maxHeight,
+                                            );
+                                          },
                                         ),
                                       ),
                                     ),
@@ -1563,13 +1558,135 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     );
   }
   
-  Widget _buildRecentActivity(BuildContext context) {
+  /// Height of one line of text at [fontSize] with the ambient font and the
+  /// user's text scale.
+  double _textLineHeight(BuildContext context, double fontSize) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: '0',
+        style: DefaultTextStyle.of(context)
+            .style
+            .merge(TextStyle(fontSize: fontSize)),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
+
+  /// Decides what the recent activity card can show in [maxHeight]: how many
+  /// whole rows and with which gaps around the card. Returns null when not
+  /// even one row (or the loading, empty or error state) fits, so the card is
+  /// left out instead of being cut by the History button.
+  ({int rows, double gapAbove, double gapBelow})? _fitRecentActivity(
+    BuildContext context,
+    double maxHeight,
+  ) {
+    final primary = _textLineHeight(context, _recentPrimaryFontSize);
+    final secondary = _textLineHeight(context, _recentSecondaryFontSize);
+    final stateText = 2 * _textLineHeight(context, _recentStateFontSize);
+    // Row: 8 + 8 padding around the taller of the icon and the two lines.
+    final rowHeight = 16 + math.max(36.0, primary + 2 + secondary);
+    // Card padding (12 + 12), title (6 + 6 padding) and the gap under it.
+    final chrome =
+        24 + 12 + _textLineHeight(context, _recentTitleFontSize) + 4;
+    final errorHeight = math.max(36.0, stateText);
+
+    final available = _recentTransactions.length;
+    final showError = !_recentLoading && _recentHasError;
+
+    // Rows shown in [room], or null when the card has nothing to show there.
+    int? rowsFor(double room) {
+      if (available > 0) {
+        final errorPart = showError ? errorHeight + 4 : 0.0;
+        final rows = ((room - errorPart + 0.01) / rowHeight)
+            .floor()
+            .clamp(0, available);
+        if (rows > 0) return rows;
+        return showError && room >= errorHeight ? 0 : null;
+      }
+      final stateHeight = _recentLoading
+          ? 62.0
+          : showError
+              ? errorHeight
+              : 32 + math.max(20.0, stateText);
+      return room >= stateHeight ? 0 : null;
+    }
+
+    const regular = (gapAbove: 32.0, gapBelow: 24.0);
+    const compact = (gapAbove: 16.0, gapBelow: 12.0);
+    int? rowsWith(({double gapAbove, double gapBelow}) gaps) =>
+        rowsFor(maxHeight - gaps.gapAbove - gaps.gapBelow - chrome);
+
+    final regularRows = rowsWith(regular);
+    if (regularRows != null && regularRows >= available) {
+      return (
+        rows: regularRows,
+        gapAbove: regular.gapAbove,
+        gapBelow: regular.gapBelow,
+      );
+    }
+    // Tighten the gaps before giving up a row.
+    final compactRows = rowsWith(compact);
+    if (compactRows != null && compactRows > (regularRows ?? -1)) {
+      return (
+        rows: compactRows,
+        gapAbove: compact.gapAbove,
+        gapBelow: compact.gapBelow,
+      );
+    }
+    if (regularRows == null) return null;
+    return (
+      rows: regularRows,
+      gapAbove: regular.gapAbove,
+      gapBelow: regular.gapBelow,
+    );
+  }
+
+  Widget _buildRecentActivitySlot(BuildContext context, double maxHeight) {
+    final fit = _fitRecentActivity(context, maxHeight);
+    if (fit == null) return const SizedBox.shrink();
+
+    // The fit is computed from text metrics; if a row ends up a little taller
+    // (an emoji in a memo), let the card run into its bottom gap rather than
+    // overflow.
+    return OverflowBox(
+      alignment: Alignment.topCenter,
+      minHeight: 0,
+      maxHeight: double.infinity,
+      fit: OverflowBoxFit.deferToChild,
+      child: Padding(
+        padding: EdgeInsets.only(top: fit.gapAbove, bottom: fit.gapBelow),
+        child: AnimatedBuilder(
+          animation: _bottomNavAnimation,
+          builder: (context, child) {
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.3),
+                end: Offset.zero,
+              ).animate(_bottomNavAnimation),
+              child: FadeTransition(
+                opacity: _bottomNavAnimation,
+                child: _buildRecentActivity(context, rows: fit.rows),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecentActivity(BuildContext context, {required int rows}) {
     final t = context.tokens;
     final l = AppLocalizations.of(context);
-    final hasRows = _recentTransactions.isNotEmpty;
-    final showInitialLoading = _recentLoading && !hasRows;
+    final hasRows = rows > 0;
+    final showInitialLoading = _recentLoading && _recentTransactions.isEmpty;
     final showError = !_recentLoading && _recentHasError;
-    final showEmpty = !_recentLoading && !_recentHasError && !hasRows;
+    final showEmpty =
+        !_recentLoading && !_recentHasError && _recentTransactions.isEmpty;
 
     return Center(
       child: Container(
@@ -1592,7 +1709,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
               child: Text(
                 l.recent_activity_title,
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: _recentTitleFontSize,
                   fontWeight: FontWeight.w600,
                   color: t.textPrimary,
                 ),
@@ -1629,7 +1746,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                         l.recent_activity_error,
                         style: TextStyle(
                           color: t.textSecondary,
-                          fontSize: 13,
+                          fontSize: _recentStateFontSize,
                         ),
                       ),
                     ),
@@ -1643,7 +1760,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                       child: Text(
                         l.retry_button,
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: _recentStateFontSize,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1652,7 +1769,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                 ),
               if (showError && hasRows) const SizedBox(height: 4),
               if (hasRows)
-                ..._recentTransactions.map(
+                ..._recentTransactions.take(rows).map(
                   (transaction) =>
                       _buildRecentTransactionRow(context, transaction, t),
                 )
@@ -1672,7 +1789,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                           l.recent_activity_empty,
                           style: TextStyle(
                             color: t.textSecondary,
-                            fontSize: 13,
+                            fontSize: _recentStateFontSize,
                           ),
                         ),
                       ),
@@ -1750,7 +1867,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: t.textPrimary,
-                      fontSize: 14,
+                      fontSize: _recentPrimaryFontSize,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1767,7 +1884,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: t.textSecondary,
-                            fontSize: 12,
+                            fontSize: _recentSecondaryFontSize,
                           ),
                         ),
                       ),
@@ -1786,7 +1903,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                           l.pending_label,
                           style: TextStyle(
                             color: t.statusWarning,
-                            fontSize: 12,
+                            fontSize: _recentSecondaryFontSize,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -1807,7 +1924,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                   ),
                   style: TextStyle(
                     color: iconColor,
-                    fontSize: 14,
+                    fontSize: _recentPrimaryFontSize,
                     fontWeight: FontWeight.w700,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
@@ -1818,7 +1935,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                     '${transaction.type == TransactionType.incoming ? '+' : '-'}${transaction.fiatAmount!.toStringAsFixed(2)} ${transaction.fiatCurrency}',
                     style: TextStyle(
                       color: iconColor.withValues(alpha: 0.8),
-                      fontSize: 12,
+                      fontSize: _recentSecondaryFontSize,
                       fontWeight: FontWeight.w500,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
