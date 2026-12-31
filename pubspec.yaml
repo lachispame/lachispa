@@ -1,7 +1,7 @@
 name: lachispa
 description: "LaChispa - Lightning Network wallet using LNBits backend"
 publish_to: 'none'
-version: 0.5.0+6
+version: 0.6.0+7
 
 environment:
   sdk: '>=3.11.5 <4.0.0'
