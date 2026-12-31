@@ -54,16 +54,15 @@ docker-compose down
 
 ### Environment Variables
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `NGINX_HOST` | `localhost` | Nginx host |
-| `NGINX_PORT` | `80` | Nginx port |
+The container reads no environment variables. Nginx listens on port `8080`
+(unprivileged container), fixed in `docker/nginx.conf`; change the published
+host port through the `ports` mapping in `docker-compose.yml`.
 
 ### Build Arguments
 
 | Argument | Default | Description |
 |----------|---------|-------------|
-| `FLUTTER_WEB_RENDERER` | `html` | Flutter web renderer (`html` or `canvaskit`) |
+| `FLUTTER_VERSION` | `3.47.9` | Flutter SDK tag cloned during the multi-stage web build |
 
 ### Ports
 
@@ -98,7 +97,7 @@ The container includes a health check that verifies the web server responds:
 
 ```yaml
 healthcheck:
-  test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/"]
+  test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/"]
   interval: 30s
   timeout: 10s
   retries: 3
@@ -246,16 +245,15 @@ docker-compose down
 
 ### Variables de Entorno
 
-| Variable | Valor Predeterminado | Descripción |
-|----------|---------------------|-------------|
-| `NGINX_HOST` | `localhost` | Host de Nginx |
-| `NGINX_PORT` | `80` | Puerto de Nginx |
+El contenedor no lee variables de entorno. Nginx escucha en el puerto `8080`
+(contenedor sin privilegios), fijado en `docker/nginx.conf`; cambia el puerto
+publicado en el host mediante el mapeo `ports` de `docker-compose.yml`.
 
 ### Argumentos de Build
 
 | Argumento | Valor Predeterminado | Descripción |
 |-----------|---------------------|-------------|
-| `FLUTTER_WEB_RENDERER` | `html` | Renderizador web de Flutter (`html` o `canvaskit`) |
+| `FLUTTER_VERSION` | `3.47.9` | Etiqueta del SDK de Flutter clonada durante el build web multi-etapa |
 
 ### Puertos
 
@@ -290,7 +288,7 @@ El contenedor incluye una verificación de salud que verifica que el servidor we
 
 ```yaml
 healthcheck:
-  test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/"]
+  test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/"]
   interval: 30s
   timeout: 10s
   retries: 3

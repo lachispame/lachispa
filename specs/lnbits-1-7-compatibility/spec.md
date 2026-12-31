@@ -2,7 +2,7 @@
 
 **Created**: 2026-12-07
 
-**Status**: Ready for implementation
+**Status**: Implemented (PRs #136–#144 merged into `main`; umbrella #121 closed)
 
 ## User Scenarios & Testing
 

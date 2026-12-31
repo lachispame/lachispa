@@ -110,7 +110,7 @@ lib/
 ├── screens/
 │   ├── 4login_screen.dart
 │   ├── 5signup_screen.dart
-│   ├── 4b_two_factor_screen.dart # new: verify + enrollment
+│   ├── 13two_factor_screen.dart # verify + enrollment (2FA TOTP)
 │   └── ...
 ├── services/
 │   ├── auth_service.dart

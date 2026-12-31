@@ -2,11 +2,15 @@
 This guide explains how to add a new language to the LaChispa Mobile Flutter application. The app uses Flutter's internationalization (i18n) system with ARB (Application Resource Bundle) files for translations.
 
 ## 📋 Overview
-The LaChispa Mobile app currently supports:
+The LaChispa Mobile app currently supports **7 languages**:
 
-- **Spanish (es)** - Primary language 🇪🇸
-- **English (en)** - Secondary language 🇺🇸  
-- **Portuguese (pt)** - Secondary language 🇵🇹
+- **Spanish (es)** - Template / primary language 🇪🇸
+- **English (en)** 🇺🇸
+- **German (de)** 🇩🇪
+- **French (fr)** 🇫🇷
+- **Italian (it)** 🇮🇹
+- **Portuguese (pt)** 🇵🇹
+- **Russian (ru)** 🇷🇺
 
 The localization system automatically detects the user's device language and displays the appropriate translations. As of the latest update, the app includes comprehensive localization for:
 
@@ -31,15 +35,23 @@ The localization files are organized as follows:
 ```
 lib/
 ├── l10n/                      # Translation source files (ARB)
-│   ├── app_es.arb            # Spanish translations (primary)
+│   ├── app_es.arb            # Spanish translations (template ARB in l10n.yaml)
 │   ├── app_en.arb            # English translations
+│   ├── app_de.arb            # German translations
+│   ├── app_fr.arb            # French translations
+│   ├── app_it.arb            # Italian translations
 │   ├── app_pt.arb            # Portuguese translations
+│   ├── app_ru.arb            # Russian translations
 │   └── app_[NEW].arb         # Your new language file
 ├── l10n/generated/           # Auto-generated files (do not edit)
 │   ├── app_localizations.dart         # Main localization class
 │   ├── app_localizations_es.dart      # Spanish implementation
 │   ├── app_localizations_en.dart      # English implementation
+│   ├── app_localizations_de.dart      # German implementation
+│   ├── app_localizations_fr.dart      # French implementation
+│   ├── app_localizations_it.dart      # Italian implementation
 │   ├── app_localizations_pt.dart      # Portuguese implementation
+│   ├── app_localizations_ru.dart      # Russian implementation
 │   └── app_localizations_[NEW].dart   # Auto-generated for new language
 ├── providers/
 │   └── language_provider.dart # Language management logic
@@ -56,20 +68,17 @@ cd lib/l10n/
 
 Create a new ARB file for your language using the ISO 639-1 language code:
 ```bash
-# Example for French
-touch app_fr.arb
+# Example for Japanese
+touch app_ja.arb
 
-# Example for German  
-touch app_de.arb
-
-# Example for Italian
-touch app_it.arb
+# Example for Dutch
+touch app_nl.arb
 ```
 
-Copy the structure from English as your starting template:
+Copy the structure from `app_es.arb` (the template ARB configured in `l10n.yaml`) or `app_en.arb` as your starting template:
 ```bash
-# Copy English file as template
-cp app_en.arb app_fr.arb  # Replace 'fr' with your language code
+# Copy template ARB
+cp app_es.arb app_ja.arb  # Replace 'ja' with your language code
 ```
 
 ### Step 2: Translate the Content
@@ -77,7 +86,7 @@ Open your new ARB file and update the locale identifier:
 
 ```json
 {
-  "@@locale": "fr",  // Change this to your language code
+  "@@locale": "ja",  // Change this to your language code
   // ... rest of translations
 }
 ```
@@ -86,23 +95,23 @@ Translate all string values while keeping the keys unchanged:
 
 ```json
 {
-  "@@locale": "fr",
-  "welcome_title": "Bienvenue à La Chispa!",        // Was: "Welcome to La Chispa!"
-  "login_title": "Se connecter",                     // Was: "Login"
-  "wallet_title": "Portefeuille",                   // Was: "Wallet"
-  "balance_label": "Solde",                         // Was: "Balance"
-  "send_button": "Envoyer",                         // Was: "Send"
-  "receive_button": "Recevoir",                     // Was: "Receive"
-  "lightning_address_title": "Adresse Lightning",  // Was: "Lightning Address"
-  // ... continue for all 200+ keys
+  "@@locale": "ja",
+  "welcome_title": "La Chispaへようこそ！",          // English: "Welcome to La Chispa!"
+  "login_title": "ログイン",                         // English: "Login"
+  "wallet_title": "ウォレット",                      // English: "Wallet"
+  "balance_label": "残高",                           // English: "Balance"
+  "send_button": "送る",                             // English: "Send"
+  "receive_button": "受け取る",                      // English: "Receive"
+  "lightning_address_title": "Lightningアドレス",    // English: "Lightning Address"
+  // ... continue for every key in the template
 }
 ```
 
 Handle parameterized strings carefully:
 ```json
 {
-  "payment_sent_status_prefix": "Paiement envoyé - Statut: ",
-  "invoice_generation_error_prefix": "Erreur lors de la génération de facture: "
+  "payment_sent_status_prefix": "支払い送信済み - ステータス: ",
+  "invoice_generation_error_prefix": "請求書の生成エラー: "
 }
 ```
 
@@ -114,7 +123,11 @@ static const List<Locale> supportedLocales = [
   Locale('es', ''),
   Locale('en', ''),
   Locale('pt', ''),
-  Locale('fr', ''),  // Add your new language
+  Locale('de', ''),
+  Locale('fr', ''),
+  Locale('it', ''),
+  Locale('ru', ''),
+  Locale('ja', ''),  // Add your new language
 ];
 ```
 
@@ -126,10 +139,9 @@ String getCurrentLanguageName() {
       return 'Español';
     case 'en':
       return 'English';
-    case 'pt':
-      return 'Português';
-    case 'fr':         // Add your language
-      return 'Français';
+    // ... existing cases (pt, de, fr, it, ru)
+    case 'ja':         // Add your language
+      return '日本語';
     default:
       return 'Español';
   }
@@ -144,10 +156,9 @@ String getCurrentLanguageFlag() {
       return '🇪🇸';
     case 'en':
       return '🇺🇸';
-    case 'pt':
-      return '🇵🇹';
-    case 'fr':         // Add your flag
-      return '🇫🇷';
+    // ... existing cases (pt, de, fr, it, ru)
+    case 'ja':         // Add your flag
+      return '🇯🇵';
     default:
       return '🇪🇸';
   }
@@ -163,10 +174,9 @@ List<Map<String, String>> getAvailableLanguages() {
         return {'code': 'es', 'name': 'Español', 'flag': '🇪🇸'};
       case 'en':
         return {'code': 'en', 'name': 'English', 'flag': '🇺🇸'};
-      case 'pt':
-        return {'code': 'pt', 'name': 'Português', 'flag': '🇵🇹'};
-      case 'fr':         // Add your language
-        return {'code': 'fr', 'name': 'Français', 'flag': '🇫🇷'};
+      // ... existing cases (pt, de, fr, it, ru)
+      case 'ja':         // Add your language
+        return {'code': 'ja', 'name': '日本語', 'flag': '🇯🇵'};
       default:
         return {'code': locale.languageCode, 'name': locale.languageCode, 'flag': '🌐'};
     }
@@ -182,38 +192,17 @@ supportedLocales: const [
   Locale('es', ''),
   Locale('en', ''),
   Locale('pt', ''),
-  Locale('fr', ''),  // Add your new language
+  Locale('de', ''),
+  Locale('fr', ''),
+  Locale('it', ''),
+  Locale('ru', ''),
+  Locale('ja', ''),  // Add your new language
 ],
 ```
 
-### Step 5: Update About Dialog (if needed)
-If you want custom About dialog text, update the hardcoded parts in:
+### Step 5: Generate Localization Files
+*(Note: The About dialog and settings screens use `AppLocalizations` directly; no hardcoded `switch` edits are required.)*
 
-**lib/screens/6home_screen.dart:**
-```dart
-switch (currentLanguage) {
-  case 'en':
-    subtitle = 'Lightning Wallet';
-    description = 'A mobile application to manage Bitcoin through Lightning Network using LNBits as backend.';
-    break;
-  case 'pt':
-    subtitle = 'Carteira Lightning';
-    description = 'Uma aplicação móvel para gerir Bitcoin através da Lightning Network usando LNBits como backend.';
-    break;
-  case 'fr':  // Add your language
-    subtitle = 'Portefeuille Lightning';
-    description = 'Une application mobile pour gérer Bitcoin via le Lightning Network en utilisant LNBits comme backend.';
-    break;
-  default: // es
-    subtitle = 'Billetera Lightning';
-    description = 'Una aplicación móvil para gestionar Bitcoin a través de Lightning Network usando LNBits como backend.';
-    break;
-}
-```
-
-**lib/screens/8settings_screen.dart:** (Similar switch statement)
-
-### Step 6: Generate Localization Files
 Run the following command to generate the Dart localization files:
 
 ```bash
@@ -225,7 +214,7 @@ Expected output:
 - `lib/l10n/generated/app_localizations_[your_language].dart` will be created
 - `lib/l10n/generated/app_localizations.dart` will be updated with new language support
 
-### Step 7: Test the Implementation
+### Step 6: Test the Implementation
 Build the app to ensure everything compiles:
 ```bash
 flutter clean
@@ -302,8 +291,8 @@ flutter gen-l10n
 
 **2. Language not appearing in app:**
 - Verify ARB file syntax is valid JSON
-- Check that locale code is correct (fr, de, it, etc.)
-- Ensure all translation keys match the English file exactly
+- Check that locale code is correct (ja, nl, ko, etc.)
+- Ensure all translation keys match the template file (`app_es.arb`) exactly
 - Verify LanguageProvider is updated with new language
 
 **3. Some strings still in original language:**
@@ -311,9 +300,9 @@ flutter gen-l10n
 - Search for untranslated strings: `grep -r "hardcoded text" lib/`
 - Ensure all Dart files use `AppLocalizations.of(context)!.keyName`
 
-**4. About dialog not updating:**
-- Check both `lib/screens/6home_screen.dart` and `lib/screens/8settings_screen.dart`
-- Ensure switch statements include your new language case
+**4. `flutter gen-l10n` reports untranslated messages:**
+- `l10n.yaml` writes the missing keys to `.dart_tool/untranslated_messages.txt`
+- Add every listed key to your ARB file; the PR checks fail while any locale is missing a key
 
 **5. Language selector not working:**
 - Verify LanguageProvider has all required methods updated
@@ -339,15 +328,9 @@ ls -la lib/l10n/generated/
 
 Based on Bitcoin/Lightning adoption and user base:
 
-### High Priority Languages:
-- **German (de)** 🇩🇪 - Strong Bitcoin community
-- **French (fr)** 🇫🇷 - Large French-speaking community
-- **Italian (it)** 🇮🇹 - Active European Bitcoin scene
+### High Priority Languages (next candidates):
 - **Japanese (ja)** 🇯🇵 - Major Bitcoin market
 - **Chinese Simplified (zh)** 🇨🇳 - Large user base
-- **Russian (ru)** 🇷🇺 - Significant crypto adoption
-
-### Medium Priority Languages:
 - **Dutch (nl)** 🇳🇱 - Bitcoin-friendly country
 - **Korean (ko)** 🇰🇷 - Active crypto market
 - **Arabic (ar)** - Large user base (RTL support needed)
@@ -358,13 +341,13 @@ Based on Bitcoin/Lightning adoption and user base:
 When helping with LaChispa localization:
 
 ### For Research Tasks:
-- Use `Read` tool to examine existing ARB files (`app_es.arb`, `app_en.arb`, `app_pt.arb`)
+- Use `Read` tool to examine existing ARB files (`app_es.arb` is the template; `app_en.arb`, `app_de.arb`, `app_fr.arb`, `app_it.arb`, `app_pt.arb`, `app_ru.arb`)
 - Use `Grep` tool to find hardcoded strings in Dart files
 - Use `LS` tool to understand file structure
 
 ### For Implementation Tasks:
 - **Create ARB file**: Use `Write` tool with proper JSON structure
-- **Copy from English**: Use `Read` to get English content, then `Write` new file
+- **Copy from the template**: Use `Read` to get the `app_es.arb` content (or `app_en.arb` as a translation reference), then `Write` new file
 - **Update LanguageProvider**: Use `Edit` tool to add new language support
 - **Update main.dart**: Use `Edit` tool to add locale to supportedLocales
 - **Generate files**: Use `Bash` tool to run `flutter gen-l10n`
@@ -378,7 +361,7 @@ When helping with LaChispa localization:
 - Update all three components: ARB file, LanguageProvider, and main.dart
 
 ### Example Workflow:
-1. `Read app_en.arb` to understand structure
+1. `Read app_es.arb` (template) to understand structure
 2. `Write app_[new].arb` with translated content
 3. `Edit lib/providers/language_provider.dart` to add language support
 4. `Edit lib/main.dart` to add locale to supportedLocales
@@ -402,16 +385,16 @@ When submitting localization contributions:
 5. **Update this guide** if you discover new steps or issues
 6. **Check Bitcoin terminology** with local Bitcoin communities
 
-## 📱 Example: Adding French Support
+## 📱 Example: Adding Japanese Support
 
 ```bash
-# 1. Create French ARB file
-cp lib/l10n/app_en.arb lib/l10n/app_fr.arb
+# 1. Create Japanese ARB file from the template
+cp lib/l10n/app_es.arb lib/l10n/app_ja.arb
 
-# 2. Edit app_fr.arb - change @@locale to "fr" and translate all strings
+# 2. Edit app_ja.arb - change @@locale to "ja" and translate all strings
 
 # 3. Update LanguageProvider in lib/providers/language_provider.dart
-# Add 'fr' to supportedLocales, getCurrentLanguageName(), getCurrentLanguageFlag(), getAvailableLanguages()
+# Add 'ja' to supportedLocales, getCurrentLanguageName(), getCurrentLanguageFlag(), getAvailableLanguages()
 
 # 4. Update main.dart supportedLocales
 
@@ -422,19 +405,23 @@ flutter gen-l10n
 flutter analyze
 flutter build apk --debug
 
-# 7. Test on French device or emulator
+# 7. Test on a Japanese-language device or emulator
 ```
 
-This will add French support to your LaChispa app! 🇫🇷
+This will add Japanese support to your LaChispa app! 🇯🇵
 
 ---
 
 ## ✅ Currently Supported Languages
 
-| Language | Code | Flag | Status | Version Added |
-|----------|------|------|--------|---------------|
-| Español | es | 🇪🇸 | ✅ Complete | v0.1.5 |
-| English | en | 🇺🇸 | ✅ Complete | v0.1.5 |
-| Português | pt | 🇵🇹 | ✅ Complete | v0.1.5 |
+| Language | Code | Flag | Status |
+|----------|------|------|--------|
+| Español | es | 🇪🇸 | ✅ Complete (template) |
+| English | en | 🇺🇸 | ✅ Complete |
+| Deutsch | de | 🇩🇪 | ✅ Complete |
+| Français | fr | 🇫🇷 | ✅ Complete |
+| Italiano | it | 🇮🇹 | ✅ Complete |
+| Português | pt | 🇵🇹 | ✅ Complete |
+| Русский | ru | 🇷🇺 | ✅ Complete |
 
 **LaChispa Mobile - Lightning for everyone, in every language! ⚡**
