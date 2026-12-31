@@ -497,6 +497,46 @@ void main() {
     await _disposeHome(tester);
   });
 
+  testWidgets(
+      'the system navigation bar inset is not reserved twice above the History button',
+      (tester) async {
+    // A 48 dp three-button navigation bar under the app.
+    tester.view.padding = FakeViewPadding(
+      bottom: 48 * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.resetPadding);
+
+    final service = _FakeWalletService(wallets: [_wallet('w1')]);
+    service.handlers['w1'] = () async => [
+          _tx(id: 'tx1', memo: 'Payment 1', amountMsat: 1000000),
+        ];
+    final provider = await _initializedProvider(service);
+
+    await _pumpHome(tester, provider);
+
+    final scrollArea = tester.getRect(find.byType(RefreshIndicator));
+    final historyButton = tester.getRect(
+      find
+          .ancestor(
+            of: find.byIcon(Icons.history),
+            matching: find.byType(InkWell),
+          )
+          .first,
+    );
+
+    // The tappable area sits inside the button's 1 dp border.
+    const margin = 24.0;
+    const border = 1.0;
+    // Only the button's own margin separates it from the scroll area.
+    expect(historyButton.top - scrollArea.bottom, margin + border);
+    // The button itself still clears the navigation bar.
+    final screenHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(screenHeight - historyButton.bottom, margin + border + 48);
+
+    await _disposeHome(tester);
+  });
+
   testWidgets('the History button opens the full history screen', (tester) async {
     final service = _FakeWalletService(wallets: [_wallet('w1')]);
     service.handlers['w1'] = () async => [

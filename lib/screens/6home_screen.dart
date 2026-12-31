@@ -942,6 +942,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                       if (context.read<ThemeProvider>().current == AppTheme.pizzaday)
                         _buildPizzaEmojiBackground(),
                       SafeArea(
+                        // The History button below owns the bottom inset.
+                        bottom: false,
                         child: Column(
                           children: [
                             // Animated header
