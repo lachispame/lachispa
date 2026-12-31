@@ -54,10 +54,9 @@ docker-compose down
 
 ### Environment Variables
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `NGINX_HOST` | `localhost` | Nginx host |
-| `NGINX_PORT` | `8080` | Nginx port (unprivileged container) |
+The container reads no environment variables. Nginx listens on port `8080`
+(unprivileged container), fixed in `docker/nginx.conf`; change the published
+host port through the `ports` mapping in `docker-compose.yml`.
 
 ### Build Arguments
 
@@ -246,10 +245,9 @@ docker-compose down
 
 ### Variables de Entorno
 
-| Variable | Valor Predeterminado | Descripción |
-|----------|---------------------|-------------|
-| `NGINX_HOST` | `localhost` | Host de Nginx |
-| `NGINX_PORT` | `8080` | Puerto de Nginx (contenedor sin privilegios) |
+El contenedor no lee variables de entorno. Nginx escucha en el puerto `8080`
+(contenedor sin privilegios), fijado en `docker/nginx.conf`; cambia el puerto
+publicado en el host mediante el mapeo `ports` de `docker-compose.yml`.
 
 ### Argumentos de Build
 

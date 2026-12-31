@@ -86,7 +86,7 @@ Open your new ARB file and update the locale identifier:
 
 ```json
 {
-  "@@locale": "fr",  // Change this to your language code
+  "@@locale": "ja",  // Change this to your language code
   // ... rest of translations
 }
 ```
@@ -95,23 +95,23 @@ Translate all string values while keeping the keys unchanged:
 
 ```json
 {
-  "@@locale": "fr",
-  "welcome_title": "Bienvenue à La Chispa!",        // Was: "Welcome to La Chispa!"
-  "login_title": "Se connecter",                     // Was: "Login"
-  "wallet_title": "Portefeuille",                   // Was: "Wallet"
-  "balance_label": "Solde",                         // Was: "Balance"
-  "send_button": "Envoyer",                         // Was: "Send"
-  "receive_button": "Recevoir",                     // Was: "Receive"
-  "lightning_address_title": "Adresse Lightning",  // Was: "Lightning Address"
-  // ... continue for all 200+ keys
+  "@@locale": "ja",
+  "welcome_title": "La Chispaへようこそ！",          // English: "Welcome to La Chispa!"
+  "login_title": "ログイン",                         // English: "Login"
+  "wallet_title": "ウォレット",                      // English: "Wallet"
+  "balance_label": "残高",                           // English: "Balance"
+  "send_button": "送る",                             // English: "Send"
+  "receive_button": "受け取る",                      // English: "Receive"
+  "lightning_address_title": "Lightningアドレス",    // English: "Lightning Address"
+  // ... continue for every key in the template
 }
 ```
 
 Handle parameterized strings carefully:
 ```json
 {
-  "payment_sent_status_prefix": "Paiement envoyé - Statut: ",
-  "invoice_generation_error_prefix": "Erreur lors de la génération de facture: "
+  "payment_sent_status_prefix": "支払い送信済み - ステータス: ",
+  "invoice_generation_error_prefix": "請求書の生成エラー: "
 }
 ```
 
@@ -123,7 +123,11 @@ static const List<Locale> supportedLocales = [
   Locale('es', ''),
   Locale('en', ''),
   Locale('pt', ''),
-  Locale('fr', ''),  // Add your new language
+  Locale('de', ''),
+  Locale('fr', ''),
+  Locale('it', ''),
+  Locale('ru', ''),
+  Locale('ja', ''),  // Add your new language
 ];
 ```
 
@@ -135,10 +139,9 @@ String getCurrentLanguageName() {
       return 'Español';
     case 'en':
       return 'English';
-    case 'pt':
-      return 'Português';
-    case 'fr':         // Add your language
-      return 'Français';
+    // ... existing cases (pt, de, fr, it, ru)
+    case 'ja':         // Add your language
+      return '日本語';
     default:
       return 'Español';
   }
@@ -153,10 +156,9 @@ String getCurrentLanguageFlag() {
       return '🇪🇸';
     case 'en':
       return '🇺🇸';
-    case 'pt':
-      return '🇵🇹';
-    case 'fr':         // Add your flag
-      return '🇫🇷';
+    // ... existing cases (pt, de, fr, it, ru)
+    case 'ja':         // Add your flag
+      return '🇯🇵';
     default:
       return '🇪🇸';
   }
@@ -172,10 +174,9 @@ List<Map<String, String>> getAvailableLanguages() {
         return {'code': 'es', 'name': 'Español', 'flag': '🇪🇸'};
       case 'en':
         return {'code': 'en', 'name': 'English', 'flag': '🇺🇸'};
-      case 'pt':
-        return {'code': 'pt', 'name': 'Português', 'flag': '🇵🇹'};
-      case 'fr':         // Add your language
-        return {'code': 'fr', 'name': 'Français', 'flag': '🇫🇷'};
+      // ... existing cases (pt, de, fr, it, ru)
+      case 'ja':         // Add your language
+        return {'code': 'ja', 'name': '日本語', 'flag': '🇯🇵'};
       default:
         return {'code': locale.languageCode, 'name': locale.languageCode, 'flag': '🌐'};
     }
@@ -191,7 +192,11 @@ supportedLocales: const [
   Locale('es', ''),
   Locale('en', ''),
   Locale('pt', ''),
-  Locale('fr', ''),  // Add your new language
+  Locale('de', ''),
+  Locale('fr', ''),
+  Locale('it', ''),
+  Locale('ru', ''),
+  Locale('ja', ''),  // Add your new language
 ],
 ```
 
@@ -209,7 +214,7 @@ Expected output:
 - `lib/l10n/generated/app_localizations_[your_language].dart` will be created
 - `lib/l10n/generated/app_localizations.dart` will be updated with new language support
 
-### Step 7: Test the Implementation
+### Step 6: Test the Implementation
 Build the app to ensure everything compiles:
 ```bash
 flutter clean
@@ -286,8 +291,8 @@ flutter gen-l10n
 
 **2. Language not appearing in app:**
 - Verify ARB file syntax is valid JSON
-- Check that locale code is correct (fr, de, it, etc.)
-- Ensure all translation keys match the English file exactly
+- Check that locale code is correct (ja, nl, ko, etc.)
+- Ensure all translation keys match the template file (`app_es.arb`) exactly
 - Verify LanguageProvider is updated with new language
 
 **3. Some strings still in original language:**
@@ -295,9 +300,9 @@ flutter gen-l10n
 - Search for untranslated strings: `grep -r "hardcoded text" lib/`
 - Ensure all Dart files use `AppLocalizations.of(context)!.keyName`
 
-**4. About dialog not updating:**
-- Check both `lib/screens/6home_screen.dart` and `lib/screens/8settings_screen.dart`
-- Ensure switch statements include your new language case
+**4. `flutter gen-l10n` reports untranslated messages:**
+- `l10n.yaml` writes the missing keys to `.dart_tool/untranslated_messages.txt`
+- Add every listed key to your ARB file; the PR checks fail while any locale is missing a key
 
 **5. Language selector not working:**
 - Verify LanguageProvider has all required methods updated
@@ -336,13 +341,13 @@ Based on Bitcoin/Lightning adoption and user base:
 When helping with LaChispa localization:
 
 ### For Research Tasks:
-- Use `Read` tool to examine existing ARB files (`app_es.arb`, `app_en.arb`, `app_pt.arb`)
+- Use `Read` tool to examine existing ARB files (`app_es.arb` is the template; `app_en.arb`, `app_de.arb`, `app_fr.arb`, `app_it.arb`, `app_pt.arb`, `app_ru.arb`)
 - Use `Grep` tool to find hardcoded strings in Dart files
 - Use `LS` tool to understand file structure
 
 ### For Implementation Tasks:
 - **Create ARB file**: Use `Write` tool with proper JSON structure
-- **Copy from English**: Use `Read` to get English content, then `Write` new file
+- **Copy from the template**: Use `Read` to get the `app_es.arb` content (or `app_en.arb` as a translation reference), then `Write` new file
 - **Update LanguageProvider**: Use `Edit` tool to add new language support
 - **Update main.dart**: Use `Edit` tool to add locale to supportedLocales
 - **Generate files**: Use `Bash` tool to run `flutter gen-l10n`
@@ -356,7 +361,7 @@ When helping with LaChispa localization:
 - Update all three components: ARB file, LanguageProvider, and main.dart
 
 ### Example Workflow:
-1. `Read app_en.arb` to understand structure
+1. `Read app_es.arb` (template) to understand structure
 2. `Write app_[new].arb` with translated content
 3. `Edit lib/providers/language_provider.dart` to add language support
 4. `Edit lib/main.dart` to add locale to supportedLocales
@@ -380,16 +385,16 @@ When submitting localization contributions:
 5. **Update this guide** if you discover new steps or issues
 6. **Check Bitcoin terminology** with local Bitcoin communities
 
-## 📱 Example: Adding French Support
+## 📱 Example: Adding Japanese Support
 
 ```bash
-# 1. Create French ARB file
-cp lib/l10n/app_en.arb lib/l10n/app_fr.arb
+# 1. Create Japanese ARB file from the template
+cp lib/l10n/app_es.arb lib/l10n/app_ja.arb
 
-# 2. Edit app_fr.arb - change @@locale to "fr" and translate all strings
+# 2. Edit app_ja.arb - change @@locale to "ja" and translate all strings
 
 # 3. Update LanguageProvider in lib/providers/language_provider.dart
-# Add 'fr' to supportedLocales, getCurrentLanguageName(), getCurrentLanguageFlag(), getAvailableLanguages()
+# Add 'ja' to supportedLocales, getCurrentLanguageName(), getCurrentLanguageFlag(), getAvailableLanguages()
 
 # 4. Update main.dart supportedLocales
 
@@ -400,10 +405,10 @@ flutter gen-l10n
 flutter analyze
 flutter build apk --debug
 
-# 7. Test on French device or emulator
+# 7. Test on a Japanese-language device or emulator
 ```
 
-This will add French support to your LaChispa app! 🇫🇷
+This will add Japanese support to your LaChispa app! 🇯🇵
 
 ---
 
