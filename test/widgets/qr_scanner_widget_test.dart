@@ -341,5 +341,38 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'keeps camera overlay controls white over dark scrim in Light theme (#193)',
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: lightTheme(),
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: QRScannerWidget(
+              onScanned: (_) {},
+              scannerBuilder: (_) => const SizedBox.expand(),
+            ),
+          ),
+        );
+
+        final galleryIcon = tester.widget<Icon>(
+          find.byIcon(Icons.photo_library_outlined),
+        );
+        final flashIcon = tester.widget<Icon>(find.byIcon(Icons.flash_on));
+        final flipIcon = tester.widget<Icon>(
+          find.byIcon(Icons.flip_camera_ios),
+        );
+        final backIcon = tester.widget<Icon>(find.byIcon(Icons.arrow_back));
+
+        expect(galleryIcon.color, Colors.white);
+        expect(flashIcon.color, Colors.white);
+        expect(flipIcon.color, Colors.white);
+        expect(backIcon.color, Colors.white);
+      },
+    );
   });
 }

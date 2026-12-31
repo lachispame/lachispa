@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_tokens.dart';
+import '../theme/readable_foreground.dart';
 
 /// Centralized SnackBar helper backed by [AppTokens], replacing duplicated
 /// `_showErrorSnackBar` / `_showSuccessSnackBar` helpers across screens.
@@ -18,7 +19,7 @@ class AppSnackBar {
       message: message,
       icon: Icons.error_outline,
       backgroundColor: t.statusUnhealthy,
-      foregroundColor: _foregroundFor(t.statusUnhealthy),
+      foregroundColor: readableForegroundOn(t.statusUnhealthy),
       duration: duration,
     );
   }
@@ -34,9 +35,9 @@ class AppSnackBar {
       message: message,
       icon: Icons.check_circle_outline,
       backgroundColor: t.statusHealthy,
-      // The success green is light in every theme; white text is hard to
-      // read on it, so success uses a dark foreground.
-      foregroundColor: _darkForeground,
+      // Most themes use a light success green that needs dark text, but Pizza
+      // Day's basil green is dark enough for white: pick by contrast.
+      foregroundColor: readableForegroundOn(t.statusHealthy),
       duration: duration,
     );
   }
@@ -52,19 +53,9 @@ class AppSnackBar {
       message: message,
       icon: Icons.info_outline,
       backgroundColor: t.accentSolid,
-      foregroundColor: _foregroundFor(t.accentSolid),
+      foregroundColor: readableForegroundOn(t.accentSolid),
       duration: duration,
     );
-  }
-
-  static const Color _darkForeground = Color(0xFF111827);
-
-  /// White text unless the background is too light for it: below a 3.5:1
-  /// contrast ratio against white (for example the Dark theme's error red)
-  /// the dark foreground is used instead.
-  static Color _foregroundFor(Color background) {
-    final contrastWithWhite = 1.05 / (background.computeLuminance() + 0.05);
-    return contrastWithWhite < 3.5 ? _darkForeground : Colors.white;
   }
 
   static void _show(

@@ -66,7 +66,10 @@ class _FakeWalletService extends WalletService {
 /// Has a default Lightning Address so the Receive screen shows its main
 /// card, and never touches the network.
 class _FakeLNAddressProvider extends LNAddressProvider {
-  _FakeLNAddressProvider() : super(LNAddressService('https://lnbits.test'));
+  _FakeLNAddressProvider({this.hasAddress = true})
+      : super(LNAddressService('https://lnbits.test'));
+
+  final bool hasAddress;
 
   final LNAddress _address = LNAddress(
     id: 'address-id',
@@ -90,10 +93,10 @@ class _FakeLNAddressProvider extends LNAddressProvider {
   String? get error => null;
 
   @override
-  LNAddress? get defaultAddress => _address;
+  LNAddress? get defaultAddress => hasAddress ? _address : null;
 
   @override
-  List<LNAddress> get currentWalletAddresses => [_address];
+  List<LNAddress> get currentWalletAddresses => hasAddress ? [_address] : const [];
 
   @override
   void setAuthHeaders(String invoiceKey, String adminKey) {}
@@ -161,8 +164,10 @@ class _FakeInvoiceService extends InvoiceService {
 
 Future<void> _pumpReceive(
   WidgetTester tester,
-  _FakeInvoiceService invoiceService,
-) async {
+  _FakeInvoiceService invoiceService, {
+  ThemeData? theme,
+  bool hasAddress = true,
+}) async {
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = const Size(420, 1100);
   tester.view.devicePixelRatio = 1.0;
@@ -193,7 +198,7 @@ Future<void> _pumpReceive(
         ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
         ChangeNotifierProvider<WalletProvider>.value(value: walletProvider),
         ChangeNotifierProvider<LNAddressProvider>(
-          create: (_) => _FakeLNAddressProvider(),
+          create: (_) => _FakeLNAddressProvider(hasAddress: hasAddress),
         ),
         ChangeNotifierProvider<CurrencySettingsProvider>(
           create: (_) => _FakeCurrencyProvider(),
@@ -201,7 +206,7 @@ Future<void> _pumpReceive(
       ],
       child: MaterialApp(
         navigatorKey: navigatorKey,
-        theme: chispaTheme(),
+        theme: theme ?? chispaTheme(),
         locale: const Locale('en'),
         localizationsDelegates: const [
           AppLocalizations.delegate,
@@ -336,4 +341,41 @@ void main() {
     expect(find.text('Second'), findsOneWidget);
     expect(find.text('First'), findsNothing);
   });
+
+  for (final entry in {
+    'Light': (lightTheme(), lightTokens),
+    'Pizza Day': (pizzaDayTheme(), pizzaDayTokens),
+  }.entries) {
+    testWidgets(
+      'no-address receive buttons use readable foreground tokens in ${entry.key} theme (#193)',
+      (tester) async {
+        final (theme, tokens) = entry.value;
+        await _pumpReceive(
+          tester,
+          _FakeInvoiceService(),
+          theme: theme,
+          hasAddress: false,
+        );
+
+        // Outlined "Lightning Address" button must use textPrimary, not
+        // accentForeground (which blends into light/cream surfaces).
+        final outlinedButton = tester.widget<OutlinedButton>(
+          find.byType(OutlinedButton),
+        );
+        final resolvedOutlinedFg =
+            outlinedButton.style?.foregroundColor?.resolve(<WidgetState>{});
+        expect(resolvedOutlinedFg, equals(tokens.textPrimary));
+
+        // Primary "Request amount" button on accentSolid must use
+        // accentForeground, not dark textPrimary.
+        final requestLabel = tester.widget<Text>(
+          find.descendant(
+            of: find.byType(ElevatedButton),
+            matching: find.byType(Text),
+          ),
+        );
+        expect(requestLabel.style?.color, equals(tokens.accentForeground));
+      },
+    );
+  }
 }

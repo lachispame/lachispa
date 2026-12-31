@@ -8,6 +8,7 @@ import '../services/invoice_service.dart';
 import '../models/wallet_info.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_tokens.dart';
+import '../theme/readable_foreground.dart';
 import '../widgets/universal_screen_wrapper.dart';
 import '../widgets/qr_scanner_widget.dart';
 
@@ -283,7 +284,7 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
                                 width: 40,
                                 height: 40,
                                 child: CircularProgressIndicator(
-                                  color: context.tokens.textPrimary,
+                                  color: context.tokens.accentForeground,
                                   strokeWidth: 3,
                                 ),
                               ),
@@ -291,9 +292,9 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
                               Text(
                                 AppLocalizations.of(context)!.voucher_processing,
                                 style: TextStyle(
-                                  color: context.tokens.textPrimary,
+                                  color: context.tokens.accentForeground,
                                   fontSize: 14,
-                                                                    fontWeight: FontWeight.w500,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
@@ -303,16 +304,16 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
                             children: [
                               Icon(
                                 Icons.qr_code_scanner,
-                                color: context.tokens.textPrimary,
+                                color: context.tokens.accentForeground,
                                 size: 48,
                               ),
                               const SizedBox(height: 12),
                               Text(
                                 AppLocalizations.of(context)!.voucher_scan_button,
                                 style: TextStyle(
-                                  color: context.tokens.textPrimary,
+                                  color: context.tokens.accentForeground,
                                   fontSize: 18,
-                                                                    fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],
@@ -347,9 +348,9 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
           child: OutlinedButton.icon(
             onPressed: _showManualInputDialog,
             style: OutlinedButton.styleFrom(
-              foregroundColor: context.tokens.accentForeground,
+              foregroundColor: context.tokens.textPrimary,
               side: BorderSide(
-                color: context.tokens.textTertiary,
+                color: context.tokens.outlineStrong,
                 width: 1.5,
               ),
               padding: const EdgeInsets.symmetric(vertical: 16),
@@ -576,6 +577,7 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: context.tokens.accentSolid,
+              foregroundColor: context.tokens.accentForeground,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -583,8 +585,8 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
             child: Text(
               AppLocalizations.of(context)!.process_button,
               style: TextStyle(
-                color: context.tokens.textPrimary,
-                                fontWeight: FontWeight.w600,
+                color: context.tokens.accentForeground,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -625,6 +627,7 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
               backgroundColor: context.tokens.accentSolid,
+              foregroundColor: context.tokens.accentForeground,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -632,8 +635,8 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
             child: Text(
               'OK',
               style: TextStyle(
-                color: context.tokens.textPrimary,
-                                fontWeight: FontWeight.w600,
+                color: context.tokens.accentForeground,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -858,6 +861,7 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: context.tokens.accentSolid,
+              foregroundColor: context.tokens.accentForeground,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -865,8 +869,8 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
             child: Text(
               AppLocalizations.of(context)!.voucher_claim_button,
               style: TextStyle(
-                color: context.tokens.textPrimary,
-                                fontWeight: FontWeight.w600,
+                color: context.tokens.accentForeground,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -1007,8 +1011,8 @@ class _VoucherScanScreenState extends State<VoucherScanScreen> {
             child: Text(
               AppLocalizations.of(context).continue_button,
               style: TextStyle(
-                color: context.tokens.textPrimary,
-                                fontWeight: FontWeight.w600,
+                color: readableForegroundOn(context.tokens.statusHealthy),
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),

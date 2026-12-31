@@ -378,9 +378,9 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
         child: OutlinedButton.icon(
           onPressed: _clearInvoice,
           style: OutlinedButton.styleFrom(
-            foregroundColor: context.tokens.accentForeground,
+            foregroundColor: context.tokens.textPrimary,
             side: BorderSide(
-              color: context.tokens.textTertiary,
+              color: context.tokens.outlineStrong,
               width: 1.5,
             ),
             padding: const EdgeInsets.symmetric(vertical: 16),
@@ -425,13 +425,13 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
               borderRadius: BorderRadius.circular(16),
             ),
           ),
-          icon: Icon(Icons.request_quote, color: context.tokens.textPrimary),
+          icon: Icon(Icons.request_quote, color: context.tokens.accentForeground),
           label: Text(
             AppLocalizations.of(context)!.amount_sats_label,
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: context.tokens.textPrimary,
+              color: context.tokens.accentForeground,
             ),
           ),
         ),
@@ -678,13 +678,13 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  icon: Icon(Icons.request_quote, color: context.tokens.textPrimary),
+                  icon: Icon(Icons.request_quote, color: context.tokens.accentForeground),
                   label: Text(
                     AppLocalizations.of(context)!.amount_sats_label,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: context.tokens.textPrimary,
+                      color: context.tokens.accentForeground,
                     ),
                   ),
                 ),
@@ -711,9 +711,9 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
                   );
                 },
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: context.tokens.accentForeground,
+                  foregroundColor: context.tokens.textPrimary,
                   side: BorderSide(
-                    color: context.tokens.textTertiary,
+                    color: context.tokens.outlineStrong,
                     width: 1.5,
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 16),
@@ -1209,8 +1209,8 @@ class _ReceiveScreenState extends State<ReceiveScreen> {
                                 child: OutlinedButton(
                                   onPressed: () => Navigator.pop(modalContext),
                                   style: OutlinedButton.styleFrom(
-                                    foregroundColor: context.tokens.accentForeground,
-                                    side: BorderSide(color: context.tokens.textTertiary),
+                                    foregroundColor: context.tokens.textPrimary,
+                                    side: BorderSide(color: context.tokens.outlineStrong),
                                     padding: const EdgeInsets.symmetric(vertical: 16),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(12),
@@ -1631,9 +1631,9 @@ class _NfcChargeSheetState extends State<_NfcChargeSheet> {
             child: OutlinedButton(
               onPressed: () => Navigator.of(context).pop(),
               style: OutlinedButton.styleFrom(
-                foregroundColor: context.tokens.accentForeground,
+                foregroundColor: context.tokens.textPrimary,
                 side: BorderSide(
-                  color: context.tokens.textTertiary,
+                  color: context.tokens.outlineStrong,
                   width: 1.5,
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 16),

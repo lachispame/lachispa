@@ -131,4 +131,83 @@ void main() {
       );
     }
   });
+
+  group('Light theme input and dialog contrast regression (#193)', () {
+    double contrastRatio(Color a, Color b) {
+      final l1 = a.computeLuminance();
+      final l2 = b.computeLuminance();
+      final lighter = l1 > l2 ? l1 : l2;
+      final darker = l1 > l2 ? l2 : l1;
+      return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    test('inputFill is visually distinct from dialogBackground and surface', () {
+      expect(lightTokens.inputFill, isNot(equals(lightTokens.dialogBackground)));
+      expect(lightTokens.inputFill, isNot(equals(lightTokens.surface)));
+    });
+
+    test('text and outline tokens meet contrast targets in light theme', () {
+      expect(
+        contrastRatio(lightTokens.textPrimary, lightTokens.inputFill),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrastRatio(lightTokens.textSecondary, lightTokens.inputFill),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrastRatio(lightTokens.textSecondary, lightTokens.dialogBackground),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrastRatio(lightTokens.textTertiary, lightTokens.surface),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrastRatio(lightTokens.outline, lightTokens.surface),
+        greaterThanOrEqualTo(1.5),
+      );
+      expect(
+        contrastRatio(lightTokens.outlineStrong, lightTokens.inputFill),
+        greaterThanOrEqualTo(2.0),
+      );
+    });
+
+    test('pizzaDayTokens inputFill is distinct and controls meet contrast targets', () {
+      expect(
+        pizzaDayTokens.inputFill,
+        isNot(equals(pizzaDayTokens.dialogBackground)),
+      );
+      expect(
+        pizzaDayTokens.inputFill,
+        isNot(equals(pizzaDayTokens.surface)),
+      );
+      expect(
+        contrastRatio(pizzaDayTokens.textPrimary, pizzaDayTokens.inputFill),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrastRatio(pizzaDayTokens.textSecondary, pizzaDayTokens.inputFill),
+        greaterThanOrEqualTo(4.5),
+      );
+      for (final stop in pizzaDayTokens.accentGradient.colors) {
+        expect(
+          contrastRatio(pizzaDayTokens.accentForeground, stop),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+      expect(
+        contrastRatio(pizzaDayTokens.statusHealthy, pizzaDayTokens.surface),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrastRatio(pizzaDayTokens.statusWarning, pizzaDayTokens.surface),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrastRatio(pizzaDayTokens.outline, pizzaDayTokens.surface),
+        greaterThanOrEqualTo(2.0),
+      );
+    });
+  });
 }

@@ -285,6 +285,10 @@ class _QRScannerWidgetState extends State<QRScannerWidget> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    // Camera overlay controls always sit on a dark scrim (`Colors.black @ 0.8`),
+    // so foreground ink must stay white across all themes (including Light and
+    // Pizza Day where `t.textPrimary` is dark).
+    const overlayForeground = Colors.white;
     return Scaffold(
       body: Stack(
         children: [
@@ -336,17 +340,17 @@ class _QRScannerWidgetState extends State<QRScannerWidget> {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: t.textPrimary.withValues(alpha: 0.2),
+                        color: overlayForeground.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: t.textPrimary.withValues(alpha: 0.3),
+                          color: overlayForeground.withValues(alpha: 0.3),
                           width: 1,
                         ),
                       ),
                       child: IconButton(
-                        icon: Icon(
+                        icon: const Icon(
                           Icons.arrow_back,
-                          color: t.textPrimary,
+                          color: overlayForeground,
                           size: 20,
                         ),
                         onPressed: () {
@@ -361,10 +365,10 @@ class _QRScannerWidgetState extends State<QRScannerWidget> {
                     // Title
                     Text(
                       AppLocalizations.of(context)!.qr_scanner_title,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
-                        color: t.textPrimary,
+                        color: overlayForeground,
                       ),
                     ),
                   ],
@@ -398,19 +402,19 @@ class _QRScannerWidgetState extends State<QRScannerWidget> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     decoration: BoxDecoration(
-                      color: t.textPrimary.withValues(alpha: 0.15),
+                      color: overlayForeground.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: t.textPrimary.withValues(alpha: 0.2),
+                        color: overlayForeground.withValues(alpha: 0.2),
                         width: 1,
                       ),
                     ),
                     child: Text(
                       AppLocalizations.of(context)!.qr_scanner_instructions,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w400,
-                        color: t.textPrimary,
+                        color: overlayForeground,
                         height: 1.4,
                       ),
                       textAlign: TextAlign.center,
@@ -428,17 +432,17 @@ class _QRScannerWidgetState extends State<QRScannerWidget> {
                         width: 56,
                         height: 56,
                         decoration: BoxDecoration(
-                          color: t.textPrimary.withValues(alpha: 0.15),
+                          color: overlayForeground.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: t.textPrimary.withValues(alpha: 0.2),
+                            color: overlayForeground.withValues(alpha: 0.2),
                             width: 1,
                           ),
                         ),
                         child: IconButton(
-                          icon: Icon(
+                          icon: const Icon(
                             Icons.flash_on,
-                            color: t.textPrimary,
+                            color: overlayForeground,
                             size: 24,
                           ),
                           onPressed: () async {
@@ -453,17 +457,17 @@ class _QRScannerWidgetState extends State<QRScannerWidget> {
                           width: 56,
                           height: 56,
                           decoration: BoxDecoration(
-                            color: t.textPrimary.withValues(alpha: 0.15),
+                            color: overlayForeground.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: t.textPrimary.withValues(alpha: 0.2),
+                              color: overlayForeground.withValues(alpha: 0.2),
                               width: 1,
                             ),
                           ),
                           child: IconButton(
-                            icon: Icon(
+                            icon: const Icon(
                               Icons.photo_library_outlined,
-                              color: t.textPrimary,
+                              color: overlayForeground,
                               size: 24,
                             ),
                             onPressed: _pickFromGallery,
@@ -477,17 +481,17 @@ class _QRScannerWidgetState extends State<QRScannerWidget> {
                         width: 56,
                         height: 56,
                         decoration: BoxDecoration(
-                          color: t.textPrimary.withValues(alpha: 0.15),
+                          color: overlayForeground.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: t.textPrimary.withValues(alpha: 0.2),
+                            color: overlayForeground.withValues(alpha: 0.2),
                             width: 1,
                           ),
                         ),
                         child: IconButton(
-                          icon: Icon(
+                          icon: const Icon(
                             Icons.flip_camera_ios,
-                            color: t.textPrimary,
+                            color: overlayForeground,
                             size: 24,
                           ),
                           onPressed: () async {

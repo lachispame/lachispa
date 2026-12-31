@@ -76,11 +76,11 @@ const AppTokens lightTokens = AppTokens(
   ),
   scaffoldBase: Color(0xFFF7F7F5),
   surface: Color(0xFFFFFFFF),
-  outline: Color(0xFFE5E5E0),
-  outlineStrong: Color(0xFFD1D1CC),
+  outline: Color(0xFFCECEC7),
+  outlineStrong: Color(0xFFA8A8A0),
   textPrimary: Color(0xFF0D0D0D),
-  textSecondary: Color(0xFF6B6B6B),
-  textTertiary: Color(0xFF9A9A9A),
+  textSecondary: Color(0xFF595959),
+  textTertiary: Color(0xFF737373),
   textAccent: Color(0xFF3B4FE0),
   // Light theme renders accents as flat solids — same color repeated so the
   // shared accentGradient API still works without showing a gradient.
@@ -99,7 +99,7 @@ const AppTokens lightTokens = AppTokens(
   statusWarningSoft: Color(0xFFFED7AA),
   ctaShadow: Color(0x140D0D0D),          // ink @ 0.08
   dialogBackground: Color(0xFFFFFFFF),
-  inputFill: Color(0xFFFFFFFF),
+  inputFill: Color(0xFFEFEFEB),
 );
 
 ThemeData lightTheme() {
@@ -134,7 +134,7 @@ const AppTokens pizzaDayTokens = AppTokens(
   ),
   scaffoldBase: Color(0xFFFFF0A0),         // queso amarillo fuerte
   surface: Color(0xFFFFF1D7),              // crema — palette 2
-  outline: Color(0xFFF7AD45),              // queso dorado — palette 2
+  outline: Color(0xFFD98A1C),              // queso dorado profundo
   outlineStrong: Color(0xFFBB3E00),        // tomate quemado — palette 2
   textPrimary: Color(0xFF2A1500),          // marrón oscuro cálido
   textSecondary: Color(0xFF7A3500),        // tomate oscuro
@@ -143,19 +143,19 @@ const AppTokens pizzaDayTokens = AppTokens(
   accentGradient: LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
-    colors: [Color(0xFFBB3E00), Color(0xFFF7AD45)],
+    colors: [Color(0xFF9A2F00), Color(0xFFBB3E00)],
   ),
   accentSolid: Color(0xFFBB3E00),          // tomate quemado — CTA principal
-  accentBright: Color(0xFF5F8D37),         // brócoli/albahaca — palette 2
+  accentBright: Color(0xFF3F6A1E),         // albahaca profunda
   accentForeground: Color(0xFFFFF1D7),     // crema sobre rojo
-  statusHealthy: Color(0xFF5F8D37),        // verde brócoli — palette 2
+  statusHealthy: Color(0xFF3F6A1E),        // verde albahaca profundo
   statusUnhealthy: Color(0xFF8B0000),      // rojo oscuro
-  statusChecking: Color(0x33F7AD45),       // queso @ 20%
-  statusWarning: Color(0xFFF7AD45),        // queso dorado
+  statusChecking: Color(0x33D98A1C),       // queso @ 20%
+  statusWarning: Color(0xFFA84B07),        // ámbar oscuro
   statusWarningSoft: Color(0xFFFFDDA0),    // queso suave
   ctaShadow: Color(0x33000000),
   dialogBackground: Color(0xFFFFF1D7),     // crema
-  inputFill: Color(0xFFFFF1D7),
+  inputFill: Color(0xFFF5DFB8),            // masa/crema tostada suave
 );
 
 ThemeData pizzaDayTheme() {

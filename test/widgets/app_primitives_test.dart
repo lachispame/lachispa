@@ -260,20 +260,37 @@ void main() {
 
     const dark = Color(0xFF111827);
 
-    testWidgets('success uses dark text in every theme', (tester) async {
-      for (final theme in [
-        chispaTheme(),
-        lightTheme(),
-        darkTheme(),
-        pizzaDayTheme(),
-      ]) {
+    double contrast(Color a, Color b) {
+      final la = a.computeLuminance();
+      final lb = b.computeLuminance();
+      final (hi, lo) = la > lb ? (la, lb) : (lb, la);
+      return (hi + 0.05) / (lo + 0.05);
+    }
+
+    testWidgets(
+        'success picks a readable foreground for each theme\'s green (#193)',
+        (tester) async {
+      // Pizza Day's basil green (#3F6A1E) is dark: the old fixed dark text
+      // gave 2.78:1 there. Every other theme keeps the dark foreground.
+      final expected = <(String, ThemeData, AppTokens, Color)>[
+        ('chispa', chispaTheme(), chispaTokens, dark),
+        ('light', lightTheme(), lightTokens, dark),
+        ('dark', darkTheme(), darkTokens, dark),
+        ('pizzaDay', pizzaDayTheme(), pizzaDayTokens, Colors.white),
+      ];
+      for (final (name, theme, tokens, expectedColor) in expected) {
         final color = await shownTextColor(
           tester,
           theme,
           (c) => AppSnackBar.showSuccess(c, 'Saved'),
           'Saved',
         );
-        expect(color, dark);
+        expect(color, expectedColor, reason: '$name theme');
+        expect(
+          contrast(color!, tokens.statusHealthy),
+          greaterThanOrEqualTo(4.5),
+          reason: '$name theme',
+        );
       }
     });
 
